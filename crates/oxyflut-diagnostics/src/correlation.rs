@@ -168,15 +168,23 @@ impl CorrelationEngine {
 
     /// Stamps and validates one context using the engine's current monotonic clock value.
     ///
+    /// The clock is read while the correlation-state lock is held, so engine-stamped timestamp
+    /// generation and reservation are atomic: concurrent callers are serialized by the lock and
+    /// can never reject one another as nonmonotonic.
+    ///
     /// # Errors
     ///
-    /// Returns the same bounded-lifetime and monotonic-order failures as [`Self::validate_context`].
+    /// Returns the same bounded-lifetime failures as [`Self::validate_context`]. Engine-stamped
+    /// timestamps cannot produce [`CorrelationRejection::NonMonotonicTimestamp`] because every
+    /// clock read is serialized after the previous reservation.
     pub fn validate_context_now(
         &self,
         context: DiagnosticContext,
         scope: DiagnosticScope,
     ) -> Result<CorrelationStamp, CorrelationRejection> {
-        self.validate_context(context, scope, self.monotonic_ns_now())
+        let mut state = self.lock_state()?;
+        let monotonic_ns = self.monotonic_ns_now();
+        reserve_stamp(&mut state, context, scope, monotonic_ns)
     }
 
     /// Validates and reserves one nondecreasing monotonic timestamp for a context and event scope.
@@ -194,27 +202,7 @@ impl CorrelationEngine {
         monotonic_ns: u64,
     ) -> Result<CorrelationStamp, CorrelationRejection> {
         let mut state = self.lock_state()?;
-        validate_membership(&state, context, scope)?;
-        if let Some(previous) = state.last_monotonic_ns
-            && monotonic_ns < previous
-        {
-            return Err(CorrelationRejection::NonMonotonicTimestamp);
-        }
-        state.last_monotonic_ns = Some(monotonic_ns);
-        let runtime_id = ScopedDiagnosticId::new(state.engine_scope, context.runtime.generation());
-        let view_id = context
-            .view
-            .map(|view| ScopedDiagnosticId::new(state.engine_scope, view.generation()));
-        let frame_id = context
-            .frame
-            .map(|frame| ScopedDiagnosticId::new(state.engine_scope, frame.generation()));
-        Ok(CorrelationStamp {
-            scope,
-            monotonic_ns,
-            runtime_id,
-            view_id,
-            frame_id,
-        })
+        reserve_stamp(&mut state, context, scope, monotonic_ns)
     }
 
     fn lock_state(&self) -> Result<MutexGuard<'_, CorrelationState>, CorrelationRejection> {
@@ -236,6 +224,35 @@ fn next_unique(counter: &AtomicU64) -> Result<u64, CorrelationRejection> {
             current.checked_add(1)
         })
         .map_err(|_| CorrelationRejection::IdentifierGenerationExhausted)
+}
+
+fn reserve_stamp(
+    state: &mut CorrelationState,
+    context: DiagnosticContext,
+    scope: DiagnosticScope,
+    monotonic_ns: u64,
+) -> Result<CorrelationStamp, CorrelationRejection> {
+    validate_membership(state, context, scope)?;
+    if let Some(previous) = state.last_monotonic_ns
+        && monotonic_ns < previous
+    {
+        return Err(CorrelationRejection::NonMonotonicTimestamp);
+    }
+    state.last_monotonic_ns = Some(monotonic_ns);
+    let runtime_id = ScopedDiagnosticId::new(state.engine_scope, context.runtime.generation());
+    let view_id = context
+        .view
+        .map(|view| ScopedDiagnosticId::new(state.engine_scope, view.generation()));
+    let frame_id = context
+        .frame
+        .map(|frame| ScopedDiagnosticId::new(state.engine_scope, frame.generation()));
+    Ok(CorrelationStamp {
+        scope,
+        monotonic_ns,
+        runtime_id,
+        view_id,
+        frame_id,
+    })
 }
 
 fn validate_membership(

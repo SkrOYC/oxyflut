@@ -154,12 +154,19 @@ fn file_sink_io_failure_is_counted_and_rejects_promptly() -> TestResult {
             return Err(TestFailure::new("file admission returned a memory sink"));
         }
     };
-    for _ in 0..100_000 {
-        let _ = sink.try_emit(SAMPLE_RECORD_JSON.as_bytes());
-        if file_sink.is_failed() {
-            break;
+    // Rotation failure is observed only after the background worker writes enough bytes to rotate
+    // and fails to replace the backup path. Wait on a finite wall-clock deadline with short sleeps
+    // so the test neither depends on CPU-versus-disk throughput ratios nor hangs forever.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    while !file_sink.is_failed() {
+        if std::time::Instant::now() >= deadline {
+            return Err(TestFailure::new(
+                "file sink did not observe the rotation failure before the deadline",
+            ));
         }
-        std::thread::yield_now();
+        if sink.try_emit(SAMPLE_RECORD_JSON.as_bytes()).is_err() {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
     }
     assert!(file_sink.is_failed());
     assert!(sink.drop_counts().sink_failures > 0);
@@ -404,6 +411,82 @@ fn correlation_enforces_monotonic_time_and_bounded_lifetimes() -> TestResult {
     let second = clock_engine.validate_context_now(clock_context, DiagnosticScope::Runtime)?;
     assert!(second.monotonic_ns() >= first.monotonic_ns());
     clock_engine.close_runtime(clock_runtime)?;
+    Ok(())
+}
+
+#[test]
+fn engine_stamped_emissions_are_atomic_under_concurrency() -> TestResult {
+    const THREADS: usize = 8;
+    const ROUNDS: usize = 200;
+
+    // Engine-stamped clock reads and reservations are atomic inside the correlation-state lock,
+    // so concurrent validators can never reject one another as nonmonotonic. Every thread starts
+    // at once to maximize overlap; post-fix this test cannot fail spuriously because serialized
+    // clock reads are nondecreasing by construction.
+    let engine = oxyflut_diagnostics::CorrelationEngine::new();
+    let runtime = engine.open_runtime()?;
+    let context = DiagnosticContext::runtime(runtime);
+    let barrier = std::sync::Barrier::new(THREADS);
+    std::thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for _ in 0..THREADS {
+            let barrier = &barrier;
+            let engine = &engine;
+            handles.push(scope.spawn(move || {
+                barrier.wait();
+                for _ in 0..ROUNDS {
+                    engine.validate_context_now(context, DiagnosticScope::Runtime)?;
+                }
+                Ok::<(), CorrelationRejection>(())
+            }));
+        }
+        for handle in handles {
+            match handle.join() {
+                Ok(result) => result?,
+                Err(_) => return Err(TestFailure::new("validate_context_now thread panicked")),
+            }
+        }
+        Ok::<(), TestFailure>(())
+    })?;
+    engine.close_runtime(runtime)?;
+
+    // The recorder's emit_now path uses the same atomic engine-stamped reservation, so concurrent
+    // producers never observe a correlation rejection regardless of field-validation timing.
+    let recorder = DiagnosticRecorder::new(memory_sink(1)?);
+    let recorder_runtime = recorder.correlation().open_runtime()?;
+    let recorder_context = DiagnosticContext::runtime(recorder_runtime);
+    let lifecycle_fields = [
+        ("state", DiagnosticValue::Integer(1)),
+        ("reason", DiagnosticValue::Integer(0)),
+    ];
+    let recorder_barrier = std::sync::Barrier::new(THREADS);
+    std::thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for _ in 0..THREADS {
+            let barrier = &recorder_barrier;
+            let recorder = &recorder;
+            let fields = &lifecycle_fields;
+            handles.push(scope.spawn(move || {
+                barrier.wait();
+                for _ in 0..ROUNDS {
+                    recorder.emit_now(
+                        DiagnosticEvent::RuntimeLifecycle,
+                        recorder_context,
+                        fields,
+                    )?;
+                }
+                Ok::<(), DiagnosticEmitError>(())
+            }));
+        }
+        for handle in handles {
+            match handle.join() {
+                Ok(result) => result?,
+                Err(_) => return Err(TestFailure::new("emit_now thread panicked")),
+            }
+        }
+        Ok::<(), TestFailure>(())
+    })?;
+    assert_eq!(recorder.drop_counts().correlation_errors, 0);
     Ok(())
 }
 
