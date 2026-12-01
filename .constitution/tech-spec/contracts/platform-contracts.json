@@ -333,7 +333,7 @@
     },
     "wayland": {
       "status": "ku-gating",
-      "reference": "thinkpadp14s x86_64 NixOS 26.05 Hyprland Wayland session with a required NixOS system closure pin",
+      "reference": "thinkpadp14s x86_64 NixOS 26.11 Hyprland Wayland session with a required NixOS system closure pin",
       "minimumVersion": {
         "status": "ku-gating",
         "value": null,
@@ -506,7 +506,7 @@
     },
     "x11": {
       "status": "ku-gating",
-      "reference": "thinkpadp14s x86_64 NixOS 26.05 Hyprland session with interactive Xwayland and headless Xvfb X11 paths and a required NixOS system closure pin",
+      "reference": "thinkpadp14s x86_64 NixOS 26.11 Hyprland session with interactive Xwayland and headless Xvfb X11 paths and a required NixOS system closure pin",
       "minimumVersion": {
         "status": "ku-gating",
         "value": null,

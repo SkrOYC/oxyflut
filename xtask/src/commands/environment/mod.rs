@@ -229,7 +229,7 @@ const fn reference_environment_pin(environment: EnvironmentId) -> ReferenceEnvir
         },
         EnvironmentId::Wayland | EnvironmentId::X11 => ReferenceEnvironmentPin {
             architecture: "x86_64",
-            operating_system: "nixos-26.05",
+            operating_system: "nixos-26.11",
             host_identity: Some("thinkpadp14s"),
             gpu_id: Some("amd-renoir-integrated-gpu"),
             compositor: Some("Hyprland"),
@@ -461,7 +461,7 @@ mod tests {
     use super::{
         EnvironmentCommandError, PlatformSource, companion_inventory_path, inspect_with_source,
         parse_arguments, publish_artifact_pair_with, reference_environment_pin,
-        validate_reference_environment, workspace_root,
+        validate_operating_system, validate_reference_environment, workspace_root,
     };
     use crate::CommandOutcome;
     use crate::commands::environment::fixtures::FixturePlatformSource;
@@ -755,6 +755,31 @@ mod tests {
         let result = inspect_with_source(&root, &source, &output);
         assert!(matches!(
             result,
+            Err(EnvironmentCommandError::EnvironmentMismatch)
+        ));
+        assert_no_evidence(&root, &output)?;
+        Ok(())
+    }
+
+    #[test]
+    fn old_nixos_release_fails_closed_without_writing_evidence() -> Result<(), Box<dyn Error>> {
+        let root = test_workspace_root()?;
+        let output = "qualification/evidence/old-release-test.json".parse::<RepositoryPath>()?;
+        assert_no_evidence(&root, &output)?;
+        let source = FixturePlatformSource::with_fixture(
+            &root,
+            EnvironmentId::Wayland,
+            "wayland-nixos-old-release",
+        );
+        let inventory = source.collect()?;
+        for environment in [EnvironmentId::Wayland, EnvironmentId::X11] {
+            assert!(matches!(
+                validate_operating_system(environment, &inventory),
+                Err(EnvironmentCommandError::EnvironmentMismatch)
+            ));
+        }
+        assert!(matches!(
+            inspect_with_source(&root, &source, &output),
             Err(EnvironmentCommandError::EnvironmentMismatch)
         ));
         assert_no_evidence(&root, &output)?;
