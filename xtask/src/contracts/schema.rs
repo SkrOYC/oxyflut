@@ -597,11 +597,20 @@ struct ContractInstance {
 #[cfg(test)]
 mod tests {
     use std::error::Error;
+    use std::fs;
     use std::path::{Path, PathBuf};
 
-    use oxyflut_qualification::schema::ValidationIssue;
+    use oxyflut_qualification::hash::{Sha256Digest, hash_file};
+    use oxyflut_qualification::schema::{SchemaError, SchemaRegistry, ValidationIssue};
+    use serde_json::json;
 
-    use super::{FixtureErrorLocation, error_locations_match, validate_workspace};
+    use super::{
+        FIXTURES_DIRECTORY, FixtureErrorLocation, compile_workspace, error_locations_match,
+        read_json, validate_workspace,
+    };
+
+    const PHASE_V1_SCHEMA: &str = "urn:oxyflut:schema:specification-phase:1";
+    const PHASE_V2_SCHEMA: &str = "urn:oxyflut:schema:specification-phase:2";
 
     #[test]
     fn schema_compiles_committed_contract_instances_and_fixture_corpus()
@@ -610,6 +619,77 @@ mod tests {
         assert_eq!(report.schema_count, 18);
         assert_eq!(report.instance_count, 6);
         assert!(report.fixture_count >= 80);
+        Ok(())
+    }
+
+    #[test]
+    fn specification_phase_v1_migrates_to_v2() -> Result<(), Box<dyn Error>> {
+        let root = workspace_root()?;
+        let migration = root
+            .join(FIXTURES_DIRECTORY)
+            .join("specification-phase/migration");
+        let source_path = migration.join("source.json");
+        let source_digest: Sha256Digest = fs::read_to_string(migration.join("source.sha256"))?
+            .trim()
+            .parse()?;
+        assert_eq!(hash_file(&source_path)?, source_digest);
+
+        let source = read_json(&source_path)?;
+        let historical = SchemaRegistry::from_directories(std::slice::from_ref(&migration))?;
+        let current = compile_workspace(&root)?;
+        historical.validate(PHASE_V1_SCHEMA, &source)?;
+        assert!(matches!(
+            current.validate(PHASE_V1_SCHEMA, &source),
+            Err(SchemaError::SupersededIdentity { superseded_by, .. })
+                if superseded_by == PHASE_V2_SCHEMA
+        ));
+
+        let mut derived = source.clone();
+        derived["schemaVersion"] = json!("2.0.0");
+        assert!(matches!(
+            current.validate(PHASE_V2_SCHEMA, &derived),
+            Err(SchemaError::Validation { issues, .. })
+                if error_locations_match(
+                    &[FixtureErrorLocation {
+                        instance_path: "/permittedStage4Scopes".to_owned(),
+                        keyword: "const".to_owned(),
+                    }],
+                    &issues,
+                )
+        ));
+
+        derived["permittedStage4Scopes"] = json!(["qualification", "shared-runtime"]);
+        current.validate(PHASE_V2_SCHEMA, &derived)?;
+        assert!(matches!(
+            historical.validate(PHASE_V1_SCHEMA, &derived),
+            Err(SchemaError::Validation { .. })
+        ));
+        Ok(())
+    }
+
+    #[test]
+    fn specification_phase_v2_retains_production_scopes() -> Result<(), Box<dyn Error>> {
+        let root = workspace_root()?;
+        let mut phase = read_json(
+            &root
+                .join(FIXTURES_DIRECTORY)
+                .join("readiness/production-3b/production-3b-phase.json"),
+        )?;
+        let current = compile_workspace(&root)?;
+        current.validate(PHASE_V2_SCHEMA, &phase)?;
+
+        phase["permittedStage4Scopes"] = json!(["qualification", "production", "shared-runtime"]);
+        assert!(matches!(
+            current.validate(PHASE_V2_SCHEMA, &phase),
+            Err(SchemaError::Validation { issues, .. })
+                if error_locations_match(
+                    &[FixtureErrorLocation {
+                        instance_path: "/permittedStage4Scopes/2".to_owned(),
+                        keyword: "enum".to_owned(),
+                    }],
+                    &issues,
+                )
+        ));
         Ok(())
     }
 
