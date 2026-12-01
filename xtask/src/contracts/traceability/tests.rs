@@ -526,6 +526,63 @@ fn platform_baseline_requires_preserved_fixture_backing() -> Result<(), Box<dyn 
         super::validate_platform_baseline(temporary.path(), &baseline, &active, &registry),
         "preserved-fixture-sidecar",
     );
+
+    let mut noncanonical_sidecar: Value = serde_json::from_slice(&original_sidecar)?;
+    *noncanonical_sidecar
+        .pointer_mut("/retrievalUrl")
+        .ok_or("sidecar retrieval URL must exist")? = Value::String(
+        "https://r.jina.ai/https://packages.ubuntu.com/resolute/libgtk-4-1".to_owned(),
+    );
+    fs::write(
+        &sidecar_path,
+        serde_json::to_vec_pretty(&noncanonical_sidecar)?,
+    )?;
+    assert_code(
+        super::validate_platform_baseline(temporary.path(), &baseline, &active, &registry),
+        "preserved-fixture-sidecar",
+    );
+    fs::write(&sidecar_path, &original_sidecar)?;
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+
+        let fixture_path = temporary
+            .path()
+            .join("qualification/fixtures/external-contracts/wayland/s01-ubuntu-libgtk-4-1.html");
+        let backing_copy = temporary
+            .path()
+            .join("qualification/fixtures/external-contracts/wayland/s01-backing-copy.html");
+        fs::copy(&fixture_path, &backing_copy)?;
+        fs::remove_file(&fixture_path)?;
+        symlink(&backing_copy, &fixture_path)?;
+        assert_code(
+            super::validate_platform_baseline(temporary.path(), &baseline, &active, &registry),
+            "preserved-fixture-regular-file",
+        );
+        fs::remove_file(&fixture_path)?;
+        fs::copy(&backing_copy, &fixture_path)?;
+        fs::remove_file(&backing_copy)?;
+    }
+
+    let unpinned_fixture = temporary
+        .path()
+        .join("qualification/fixtures/external-contracts/wayland/unpinned-fixture.xml");
+    fs::write(&unpinned_fixture, "<unpinned/>\n")?;
+    let mut unpinned_baseline = baseline.clone();
+    *unpinned_baseline
+        .pointer_mut("/environments/wayland/protocols/0/evidence/0/path")
+        .ok_or("Wayland GTK evidence path must exist")? = Value::String(
+        "qualification/fixtures/external-contracts/wayland/unpinned-fixture.xml".to_owned(),
+    );
+    *unpinned_baseline
+        .pointer_mut("/environments/wayland/protocols/0/evidence/0/sha256")
+        .ok_or("Wayland GTK evidence digest must exist")? =
+        Value::String(oxyflut_qualification::hash::hash_file(&unpinned_fixture)?.to_string());
+    assert_code(
+        super::validate_platform_baseline(temporary.path(), &unpinned_baseline, &active, &registry),
+        "preserved-fixture-unpinned",
+    );
     Ok(())
 }
 

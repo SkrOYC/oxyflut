@@ -713,6 +713,60 @@ fn collect_external_fixture_entries_at(
     Ok(())
 }
 
+/// The pinned-set membership and backing validation state for one preserved platform fixture.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum PreservedFixtureBackingStatus {
+    /// The fixture belongs to the pinned preservation set and satisfies its pinned sidecar metadata.
+    Valid,
+    /// The path lies outside the pinned preservation set.
+    Unpinned,
+    /// The fixture itself is missing, nonregular, or symlinked.
+    InvalidFixture,
+    /// The sidecar or digest backing does not satisfy the pinned fixture specification.
+    InvalidSidecar,
+}
+
+/// Classifies one repository-relative preserved-fixture path against the exact pinned fixture specifications.
+pub(crate) fn preserved_fixture_backing_status(
+    root: &Path,
+    repository_path: &str,
+) -> PreservedFixtureBackingStatus {
+    let Some(relative) = repository_path
+        .strip_prefix(FIXTURES_DIRECTORY)
+        .and_then(|path| path.strip_prefix('/'))
+    else {
+        return PreservedFixtureBackingStatus::Unpinned;
+    };
+    let Some((directory_name, file_name)) = relative.split_once('/') else {
+        return PreservedFixtureBackingStatus::Unpinned;
+    };
+    if file_name.is_empty() || file_name.contains('/') {
+        return PreservedFixtureBackingStatus::Unpinned;
+    }
+    let Some(directory) = EXTERNAL_FIXTURE_DIRECTORIES
+        .iter()
+        .find(|directory| directory.name == directory_name)
+    else {
+        return PreservedFixtureBackingStatus::Unpinned;
+    };
+    let Some(fixture) = directory
+        .fixtures
+        .iter()
+        .find(|fixture| fixture.file_name == file_name)
+    else {
+        return PreservedFixtureBackingStatus::Unpinned;
+    };
+
+    let directory_path = root.join(FIXTURES_DIRECTORY).join(directory.name);
+    match verify_external_fixture(&directory_path, fixture) {
+        Ok(()) => PreservedFixtureBackingStatus::Valid,
+        Err(ExternalContractsError::ExternalFixtureRegularFile { .. }) => {
+            PreservedFixtureBackingStatus::InvalidFixture
+        }
+        Err(_) => PreservedFixtureBackingStatus::InvalidSidecar,
+    }
+}
+
 fn verify_external_fixture(
     directory_path: &Path,
     fixture: &ExternalFixtureSpec,
@@ -1700,13 +1754,15 @@ const MACOS_EXTERNAL_FIXTURES: &[ExternalFixtureSpec] = &[
         commit: None,
         path: "docs/git-archive",
         retrieval_url: "https://git-scm.com/docs/git-archive",
-        license: "GPL-2.0-only",
-        license_note: None,
-        license_url: None,
+        license: "LicenseRef-git-scm-webpage-composite-license",
+        license_note: Some(
+            "The fixture captures a rendered git-scm webpage as evidence. The git-scm site states that the base site/design and imported reference-manual content are separately licensed, so the webpage capture does not have one canonical SPDX license identity.",
+        ),
+        license_url: Some("https://git-scm.com/site"),
         license_source: ExternalFixtureLicenseSource {
-            repository: Some("https://github.com/git/git"),
-            path: Some("COPYING"),
-            commit: None,
+            repository: Some("https://github.com/git/git-scm.com"),
+            path: Some("content/site/_index.html"),
+            commit: Some("caed5aae66bec2f15a3ad2afa14afa5ced97f88f"),
         },
         version: None,
     },
@@ -1716,13 +1772,15 @@ const MACOS_EXTERNAL_FIXTURES: &[ExternalFixtureSpec] = &[
         commit: None,
         path: "docs/git-archive",
         retrieval_url: "https://git-scm.com/docs/git-archive",
-        license: "GPL-2.0-only",
-        license_note: None,
-        license_url: None,
+        license: "LicenseRef-git-scm-webpage-composite-license",
+        license_note: Some(
+            "The fixture captures a rendered git-scm webpage as evidence. The git-scm site states that the base site/design and imported reference-manual content are separately licensed, so the webpage capture does not have one canonical SPDX license identity.",
+        ),
+        license_url: Some("https://git-scm.com/site"),
         license_source: ExternalFixtureLicenseSource {
-            repository: Some("https://github.com/git/git"),
-            path: Some("COPYING"),
-            commit: None,
+            repository: Some("https://github.com/git/git-scm.com"),
+            path: Some("content/site/_index.html"),
+            commit: Some("caed5aae66bec2f15a3ad2afa14afa5ced97f88f"),
         },
         version: None,
     },

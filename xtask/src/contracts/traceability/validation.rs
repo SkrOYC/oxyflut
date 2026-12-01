@@ -2,6 +2,10 @@
 
 use oxyflut_qualification::hash::hash_file;
 
+use crate::commands::external_contracts::{
+    PreservedFixtureBackingStatus, preserved_fixture_backing_status,
+};
+
 use super::edges::REQUIRED_ACCESSIBILITY_CATEGORIES;
 use super::tokens::symbol_resolves;
 use super::*;
@@ -11,20 +15,6 @@ const PRESERVED_FIXTURE_PREFIXES: &[&str] = &[
     "qualification/fixtures/external-contracts/wayland/",
     "qualification/fixtures/external-contracts/x11/",
 ];
-const PRESERVED_SIDECAR_KEYS: &[&str] = &[
-    "kind",
-    "repository",
-    "commit",
-    "path",
-    "retrievalUrl",
-    "license",
-    "licenseNote",
-    "licenseUrl",
-    "licenseSource",
-    "version",
-    "sha256",
-];
-const PRESERVED_LICENSE_SOURCE_KEYS: &[&str] = &["repository", "path", "commit"];
 
 pub(crate) fn validate_baseline_structure(
     root: &Path,
@@ -554,6 +544,11 @@ fn validate_preserved_fixture_sidecar(
     fixture_path: &str,
     expected_digest: &str,
 ) -> Result<(), TraceabilityError> {
+    let backing = preserved_fixture_backing_status(root, fixture_path);
+    if backing == PreservedFixtureBackingStatus::Unpinned {
+        return fail("preserved-fixture-unpinned");
+    }
+
     let sidecar_reference = format!("{fixture_path}.source.json");
     let sidecar_path =
         confined_regular_file(root, &sidecar_reference, "preserved-fixture-sidecar")?;
@@ -561,7 +556,6 @@ fn validate_preserved_fixture_sidecar(
     let object = sidecar
         .as_object()
         .ok_or_else(|| error("preserved-fixture-sidecar"))?;
-    validate_preserved_sidecar_shape(object)?;
     let recorded = object
         .get("sha256")
         .and_then(Value::as_str)
@@ -569,15 +563,13 @@ fn validate_preserved_fixture_sidecar(
     if recorded != expected_digest {
         return fail("preserved-fixture-digest");
     }
-    let fixture_local_path = root.join(fixture_path);
-    let actual = hash_file(&fixture_local_path).map_err(|source| TraceabilityError::Hash {
-        path: fixture_local_path.clone(),
-        source,
-    })?;
-    if actual != digest_from(expected_digest, "preserved-fixture-digest")? {
-        return fail("preserved-fixture-digest");
+
+    match backing {
+        PreservedFixtureBackingStatus::Valid => Ok(()),
+        PreservedFixtureBackingStatus::InvalidFixture => fail("preserved-fixture-regular-file"),
+        PreservedFixtureBackingStatus::InvalidSidecar => fail("preserved-fixture-sidecar"),
+        PreservedFixtureBackingStatus::Unpinned => fail("preserved-fixture-unpinned"),
     }
-    Ok(())
 }
 
 fn confined_regular_file(
@@ -611,142 +603,6 @@ fn confined_regular_file(
         return fail(code);
     }
     Ok(resolved)
-}
-
-fn validate_preserved_sidecar_shape(
-    object: &serde_json::Map<String, Value>,
-) -> Result<(), TraceabilityError> {
-    if object
-        .keys()
-        .any(|key| !PRESERVED_SIDECAR_KEYS.contains(&key.as_str()))
-    {
-        return fail("preserved-fixture-sidecar");
-    }
-    for key in [
-        "kind",
-        "repository",
-        "commit",
-        "path",
-        "retrievalUrl",
-        "license",
-        "licenseSource",
-        "version",
-        "sha256",
-    ] {
-        if !object.contains_key(key) {
-            return fail("preserved-fixture-sidecar");
-        }
-    }
-    if object.get("kind").and_then(Value::as_str) != Some("authoritative")
-        || !nonempty_string_field(object, "repository")
-        || !nullable_string_field(object, "commit")
-        || !nullable_string_field(object, "version")
-        || !optional_nullable_string_field(object, "licenseNote")
-        || !optional_nullable_string_field(object, "licenseUrl")
-    {
-        return fail("preserved-fixture-sidecar");
-    }
-    let Some(path) = object.get("path").and_then(Value::as_str) else {
-        return fail("preserved-fixture-sidecar");
-    };
-    if !is_upstream_relative_path(path)
-        || object
-            .get("retrievalUrl")
-            .and_then(Value::as_str)
-            .is_none_or(|url| !url.starts_with("https://"))
-        || object
-            .get("sha256")
-            .and_then(Value::as_str)
-            .is_none_or(|digest| digest.len() != 64)
-    {
-        return fail("preserved-fixture-sidecar");
-    }
-    let license = object
-        .get("license")
-        .and_then(Value::as_str)
-        .ok_or_else(|| error("preserved-fixture-sidecar"))?;
-    if license.is_empty() {
-        return fail("preserved-fixture-sidecar");
-    }
-    let license_source = object
-        .get("licenseSource")
-        .and_then(Value::as_object)
-        .ok_or_else(|| error("preserved-fixture-sidecar"))?;
-    if license_source
-        .keys()
-        .any(|key| !PRESERVED_LICENSE_SOURCE_KEYS.contains(&key.as_str()))
-        || !optional_nullable_string_field(license_source, "repository")
-        || !optional_nullable_string_field(license_source, "path")
-        || !optional_nullable_string_field(license_source, "commit")
-    {
-        return fail("preserved-fixture-sidecar");
-    }
-    if let Some(license_path) = license_source.get("path").and_then(Value::as_str)
-        && !is_upstream_relative_path(license_path)
-    {
-        return fail("preserved-fixture-sidecar");
-    }
-    if license.starts_with("LicenseRef-")
-        && object
-            .get("licenseNote")
-            .and_then(Value::as_str)
-            .is_none_or(str::is_empty)
-    {
-        return fail("preserved-fixture-sidecar");
-    }
-    if license == "LicenseRef-page-copyright-notice"
-        && object
-            .get("licenseUrl")
-            .and_then(Value::as_str)
-            .is_none_or(str::is_empty)
-    {
-        return fail("preserved-fixture-sidecar");
-    }
-    if !license.starts_with("LicenseRef-")
-        && license_source
-            .get("path")
-            .and_then(Value::as_str)
-            .is_none_or(str::is_empty)
-    {
-        return fail("preserved-fixture-sidecar");
-    }
-    Ok(())
-}
-
-fn nonempty_string_field(object: &serde_json::Map<String, Value>, key: &str) -> bool {
-    object
-        .get(key)
-        .and_then(Value::as_str)
-        .is_some_and(|value| !value.is_empty())
-}
-
-fn nullable_string_field(object: &serde_json::Map<String, Value>, key: &str) -> bool {
-    object
-        .get(key)
-        .is_some_and(|value| value.is_null() || value.as_str().is_some())
-}
-
-fn optional_nullable_string_field(object: &serde_json::Map<String, Value>, key: &str) -> bool {
-    object
-        .get(key)
-        .is_none_or(|value| value.is_null() || value.as_str().is_some())
-}
-
-fn is_upstream_relative_path(path: &str) -> bool {
-    if path.is_empty() || path.starts_with('/') || path.starts_with("qualification/") {
-        return false;
-    }
-    let components = path.split('/').collect::<Vec<_>>();
-    for (index, component) in components.iter().enumerate() {
-        let trailing_empty = component.is_empty() && index + 1 == components.len();
-        if component.is_empty() && !trailing_empty {
-            return false;
-        }
-        if *component == "." || *component == ".." || component.contains('\\') {
-            return false;
-        }
-    }
-    true
 }
 
 fn validate_accessibility_reference(
