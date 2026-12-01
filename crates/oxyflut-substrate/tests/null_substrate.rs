@@ -5,13 +5,13 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use oxyflut_substrate::{
     AlphaType, Color, ColorSpace, DisplayEpoch, FrameGeneration, FrameOpportunity, GenerationKind,
     HeadlessMetrics, ImeRequest, ImeRequestKind, ImeResponse, ImeResponseStatus, ImeTextSegment,
-    MAX_CALLBACK_PAYLOAD_BYTES, NativeTextIndexUnit, NativeTextRange, NullError,
-    NullPlatformServiceState, NullSubstrate, NullView, Paint, PaintSource, Path, PixelFormat,
-    PixelSize, PlatformEvent, PlatformService, Point, PresentationStatus, RecoveryFault,
-    RecoveryRequest, Rect, ResourceGeneration, SceneBuilder, SemanticsActionResult, SemanticsNode,
-    SemanticsTextSegment, Size, Submission, SubstrateAdapter, SubstrateEvents, SubstrateText,
-    TextAffinity, TextIndex, TextIndexUnit, TextLayoutGeneration, TextRange, TextStyleRun,
-    Transform, ViewGeneration, ViewMetrics,
+    MAX_CALLBACK_PAYLOAD_BYTES, MAX_CALLBACK_SEGMENTS, NativeTextIndexUnit, NativeTextRange,
+    NullError, NullPlatformServiceState, NullSubstrate, NullView, Paint, PaintSource, Path,
+    PixelFormat, PixelSize, PlatformEvent, PlatformService, Point, PresentationStatus,
+    RecoveryFault, RecoveryRequest, Rect, ResourceGeneration, SceneBuilder, SemanticsActionResult,
+    SemanticsNode, SemanticsTextSegment, Size, Submission, SubstrateAdapter, SubstrateEvents,
+    SubstrateText, TextAffinity, TextIndex, TextIndexUnit, TextLayoutGeneration, TextRange,
+    TextStyleRun, Transform, ViewGeneration, ViewMetrics,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1352,5 +1352,207 @@ fn deterministic_text_layout_exercises_geometry_hit_testing_and_conversion() -> 
             .layout_paragraph(&[invalid_run], "é", 100.0),
         Err(NullError::InvalidTextStyleRun)
     ));
+    Ok(())
+}
+
+#[test]
+fn newline_terminated_line_hit_testing_returns_pre_newline_boundary() -> Result<(), NullError> {
+    let mut substrate = NullSubstrate::new();
+    let text = "aé\nb";
+    let run = text_style_run(text)?;
+    let paragraph = substrate.text().layout_paragraph(&[run], text, 100.0)?;
+
+    let past_first_line_end = substrate
+        .text()
+        .hit_test(&paragraph, Point { x: 50.0, y: 1.0 })?;
+    assert_eq!(past_first_line_end.index, TextIndex::Logical(2));
+    assert_eq!(past_first_line_end.affinity, TextAffinity::Upstream);
+
+    let exact_first_line_end = substrate
+        .text()
+        .hit_test(&paragraph, Point { x: 12.0, y: 1.0 })?;
+    assert_eq!(exact_first_line_end.index, TextIndex::Logical(2));
+    assert_eq!(exact_first_line_end.affinity, TextAffinity::Upstream);
+
+    let second_line_start = substrate
+        .text()
+        .hit_test(&paragraph, Point { x: 1.0, y: 13.0 })?;
+    assert_eq!(second_line_start.index, TextIndex::Logical(3));
+    assert_eq!(second_line_start.affinity, TextAffinity::Downstream);
+
+    let past_final_line_end = substrate
+        .text()
+        .hit_test(&paragraph, Point { x: 50.0, y: 13.0 })?;
+    assert_eq!(past_final_line_end.index, TextIndex::Logical(4));
+    assert_eq!(past_final_line_end.affinity, TextAffinity::Upstream);
+
+    let pre_newline_caret =
+        substrate
+            .text()
+            .caret_rect(&paragraph, TextIndex::Logical(2), TextAffinity::Upstream)?;
+    assert_close(pre_newline_caret.origin.x, 12.0);
+    assert_close(pre_newline_caret.origin.y, 0.0);
+
+    let wrapped_text = "abcd";
+    let wrapped_run = text_style_run(wrapped_text)?;
+    let wrapped_paragraph =
+        substrate
+            .text()
+            .layout_paragraph(&[wrapped_run], wrapped_text, 13.0)?;
+    assert_eq!(wrapped_paragraph.line_count(), 2);
+    let past_wrapped_line_end = substrate
+        .text()
+        .hit_test(&wrapped_paragraph, Point { x: 50.0, y: 1.0 })?;
+    assert_eq!(past_wrapped_line_end.index, TextIndex::Logical(2));
+    assert_eq!(past_wrapped_line_end.affinity, TextAffinity::Upstream);
+    Ok(())
+}
+
+#[test]
+fn semantics_node_generation_zero_is_rejected_before_mutation() -> Result<(), NullError> {
+    let (mut substrate, _events, _view) = setup()?;
+    let zero_node = test_semantics_node(0, false, false, None);
+    assert!(matches!(
+        substrate.update_semantics(ViewGeneration(1), &[zero_node], &[]),
+        Err(NullError::InvalidGeneration {
+            kind: GenerationKind::SemanticsNode,
+            generation: 0,
+        })
+    ));
+    assert_eq!(substrate.semantics_node_count(ViewGeneration(1))?, 0);
+    assert!(substrate.semantics_node(ViewGeneration(1), 0)?.is_none());
+    Ok(())
+}
+
+#[test]
+fn empty_path_clip_clips_away_subsequent_drawing() -> Result<(), NullError> {
+    let mut substrate = NullSubstrate::new();
+    let mut builder = substrate.create_scene_builder()?;
+    let empty_path = Path {
+        verbs: Vec::new(),
+        points: Vec::new(),
+        fill_rule: 0,
+    };
+    builder.clip_path(&empty_path)?;
+    builder.draw_rect(rect(0.0, 0.0, 4.0, 4.0), &solid_paint(1.0, 0.0, 0.0, 1.0))?;
+    let scene = builder.build()?;
+    let metrics = HeadlessMetrics {
+        logical_size: Size {
+            width: 4.0,
+            height: 4.0,
+        },
+        physical_size: PixelSize {
+            width: 4,
+            height: 4,
+        },
+        device_pixel_ratio: 1.0,
+    };
+    let mut output = vec![0_u8; 64];
+    substrate.render_headless(&scene, metrics, &mut output)?;
+    assert!(output.iter().all(|byte| *byte == 0));
+
+    let mut unclipped_builder = substrate.create_scene_builder()?;
+    unclipped_builder.draw_rect(rect(0.0, 0.0, 4.0, 4.0), &solid_paint(1.0, 0.0, 0.0, 1.0))?;
+    let unclipped_scene = unclipped_builder.build()?;
+    let mut unclipped_output = vec![0_u8; 64];
+    substrate.render_headless(&unclipped_scene, metrics, &mut unclipped_output)?;
+    assert!(unclipped_output.iter().any(|byte| *byte != 0));
+    Ok(())
+}
+
+#[test]
+fn ime_response_payloads_are_validated_before_acknowledgement() -> Result<(), NullError> {
+    let (mut substrate, _events, _view) = setup()?;
+    let segments = [];
+    substrate.inject_ime_request(ViewGeneration(1), ime_request(60))?;
+
+    let mut inverted_selection = ime_response("text", &segments);
+    inverted_selection.selection = NativeTextRange { start: 2, end: 1 };
+    assert!(matches!(
+        substrate.respond_ime_request(60, ImeResponseStatus::Ok, Some(inverted_selection)),
+        Err(NullError::InvalidTextRange)
+    ));
+    assert_eq!(substrate.ime_response_status(60), None);
+
+    let mut inverted_text_range = ime_response("text", &segments);
+    inverted_text_range.text_range = Some(NativeTextRange { start: 3, end: 1 });
+    assert!(matches!(
+        substrate.respond_ime_request(60, ImeResponseStatus::Ok, Some(inverted_text_range)),
+        Err(NullError::InvalidTextRange)
+    ));
+    assert_eq!(substrate.ime_response_status(60), None);
+
+    let mut inverted_marked = ime_response("text", &segments);
+    inverted_marked.marked = Some(NativeTextRange { start: 4, end: 2 });
+    assert!(matches!(
+        substrate.respond_ime_request(60, ImeResponseStatus::Ok, Some(inverted_marked)),
+        Err(NullError::InvalidTextRange)
+    ));
+    assert_eq!(substrate.ime_response_status(60), None);
+
+    let inverted_segment = [ImeTextSegment {
+        range: NativeTextRange { start: 2, end: 0 },
+        attributes: 0,
+    }];
+    let segment_response = ime_response("text", &inverted_segment);
+    assert!(matches!(
+        substrate.respond_ime_request(60, ImeResponseStatus::Ok, Some(segment_response)),
+        Err(NullError::InvalidTextRange)
+    ));
+    assert_eq!(substrate.ime_response_status(60), None);
+
+    let mut negative_rect = ime_response("text", &segments);
+    negative_rect.text_rect = rect(0.0, 0.0, -1.0, 1.0);
+    assert!(matches!(
+        substrate.respond_ime_request(60, ImeResponseStatus::Ok, Some(negative_rect)),
+        Err(NullError::InvalidRect)
+    ));
+    assert_eq!(substrate.ime_response_status(60), None);
+
+    let mut nonfinite_rect = ime_response("text", &segments);
+    nonfinite_rect.text_rect = rect(0.0, 0.0, f32::NAN, 1.0);
+    assert!(matches!(
+        substrate.respond_ime_request(60, ImeResponseStatus::Ok, Some(nonfinite_rect)),
+        Err(NullError::InvalidRect)
+    ));
+    assert_eq!(substrate.ime_response_status(60), None);
+
+    let oversized_text = "x".repeat(MAX_CALLBACK_PAYLOAD_BYTES + 1);
+    let oversized_response = ime_response(&oversized_text, &segments);
+    assert!(matches!(
+        substrate.respond_ime_request(60, ImeResponseStatus::Ok, Some(oversized_response)),
+        Err(NullError::PayloadTooLarge {
+            maximum: MAX_CALLBACK_PAYLOAD_BYTES,
+            actual,
+        }) if actual == MAX_CALLBACK_PAYLOAD_BYTES + 1
+    ));
+    assert_eq!(substrate.ime_response_status(60), None);
+
+    let too_many_segments = vec![
+        ImeTextSegment {
+            range: NativeTextRange { start: 0, end: 0 },
+            attributes: 0,
+        };
+        MAX_CALLBACK_SEGMENTS + 1
+    ];
+    let many_segment_response = ime_response("text", &too_many_segments);
+    assert!(matches!(
+        substrate.respond_ime_request(60, ImeResponseStatus::Ok, Some(many_segment_response)),
+        Err(NullError::PayloadTooLarge {
+            maximum: MAX_CALLBACK_SEGMENTS,
+            actual,
+        }) if actual == MAX_CALLBACK_SEGMENTS + 1
+    ));
+    assert_eq!(substrate.ime_response_status(60), None);
+
+    let mut sparse = ime_response("text", &segments);
+    sparse.text_range = None;
+    sparse.marked = None;
+    sparse.character_index = None;
+    substrate.respond_ime_request(60, ImeResponseStatus::Ok, Some(sparse))?;
+    assert_eq!(
+        substrate.ime_response_status(60),
+        Some(ImeResponseStatus::Ok)
+    );
     Ok(())
 }

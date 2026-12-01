@@ -915,6 +915,9 @@ impl SubstrateAdapter for NullSubstrate {
                 has_response,
             });
         }
+        if let Some(payload) = response {
+            validate_ime_response_payload(&payload)?;
+        }
         let record = self
             .ime_requests
             .get_mut(&request_generation)
@@ -1187,6 +1190,24 @@ fn validate_optional_native_range(range: Option<NativeTextRange>) -> Result<(), 
     }
 }
 
+fn validate_ime_response_payload(response: &ImeResponse<'_>) -> Result<(), NullError> {
+    validate_payload_size(response.text.as_bytes())?;
+    if response.segments.len() > MAX_CALLBACK_SEGMENTS {
+        return Err(NullError::PayloadTooLarge {
+            maximum: MAX_CALLBACK_SEGMENTS,
+            actual: response.segments.len(),
+        });
+    }
+    validate_optional_native_range(response.text_range)?;
+    validate_native_range(response.selection)?;
+    validate_optional_native_range(response.marked)?;
+    for segment in response.segments {
+        validate_native_range(segment.range)?;
+    }
+    validate_rect(&response.text_rect)?;
+    Ok(())
+}
+
 fn copy_platform_event(
     event: &PlatformEvent<'_>,
 ) -> Result<(OwnedPlatformEvent, Option<ImeRequest>), NullError> {
@@ -1378,6 +1399,12 @@ fn borrowed_platform_event(event: &OwnedPlatformEvent) -> PlatformEvent<'_> {
 }
 
 fn validate_semantics_node(node: &SemanticsNode) -> Result<(), NullError> {
+    if node.generation == 0 {
+        return Err(NullError::InvalidGeneration {
+            kind: GenerationKind::SemanticsNode,
+            generation: node.generation,
+        });
+    }
     if (node.selection_utf16.is_some() || !node.attributed_text.is_empty())
         && node.text_layout.is_none()
     {
