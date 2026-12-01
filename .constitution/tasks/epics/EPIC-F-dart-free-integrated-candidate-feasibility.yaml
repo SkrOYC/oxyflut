@@ -41,7 +41,7 @@ tickets:
         - xtask
         - xtask/src/commands/candidate.rs
     verification:
-      command: "prettier --prose-wrap never --check '**/*.md' '!target/**' '!.devenv/**' '!qualification/fixtures/**'"
+      command: "prettier --prose-wrap never --check '**/*.md' '!target/**' '!.devenv/**' '!qualification/fixtures/**' '!.constitution/tasks/critical-path.md'"
       expected: "`exit 0` and the report exists at `.constitution/spikes/SPK-OXY-F001.md`."
     stop_conditions:
       - "STOP when the 3-point effort budget is exhausted; record an unresolved decision instead of extending the spike."

@@ -2,7 +2,7 @@
 verification_commands:
   - name: "docs"
     label: "Check repository Markdown and preserve digest-pinned fixtures"
-    command: "prettier --prose-wrap never --check '**/*.md' '!target/**' '!.devenv/**' '!qualification/fixtures/**'"
+    command: "prettier --prose-wrap never --check '**/*.md' '!target/**' '!.devenv/**' '!qualification/fixtures/**' '!.constitution/tasks/critical-path.md'"
     exists: true
   - name: "format"
     label: "Check workspace Rust formatting"
@@ -17,8 +17,36 @@ verification_commands:
     command: "cargo +1.98.0 test --workspace --all-features"
     exists: true
   - name: "test"
-    label: "Run all-feature tests for the named workspace crate"
-    command: "cargo +1.98.0 test -p CRATE --all-features"
+    label: "Run all-feature tests for oxyflut"
+    command: "cargo +1.98.0 test -p oxyflut --all-features"
+    exists: true
+  - name: "test"
+    label: "Run all-feature tests for oxyflut-diagnostics"
+    command: "cargo +1.98.0 test -p oxyflut-diagnostics --all-features"
+    exists: true
+  - name: "test"
+    label: "Run all-feature tests for oxyflut-layout"
+    command: "cargo +1.98.0 test -p oxyflut-layout --all-features"
+    exists: true
+  - name: "test"
+    label: "Run all-feature tests for oxyflut-platform"
+    command: "cargo +1.98.0 test -p oxyflut-platform --all-features"
+    exists: true
+  - name: "test"
+    label: "Run all-feature tests for oxyflut-runtime"
+    command: "cargo +1.98.0 test -p oxyflut-runtime --all-features"
+    exists: true
+  - name: "test"
+    label: "Run all-feature tests for oxyflut-scene"
+    command: "cargo +1.98.0 test -p oxyflut-scene --all-features"
+    exists: true
+  - name: "test"
+    label: "Run all-feature tests for oxyflut-substrate"
+    command: "cargo +1.98.0 test -p oxyflut-substrate --all-features"
+    exists: true
+  - name: "test"
+    label: "Run all-feature tests for oxyflut-text"
+    command: "cargo +1.98.0 test -p oxyflut-text --all-features"
     exists: true
   - name: "lint"
     label: "Check dependency licenses, bans, and sources"
@@ -42,7 +70,7 @@ verification_commands:
     exists: true
   - name: "other"
     label: "Publish the canonical candidate-neutral capability baseline"
-    command: "cargo +1.98.0 run -p xtask -- baseline validate --input INPUT_PATH --output OUTPUT_PATH"
+    command: "cargo +1.98.0 run -p xtask -- baseline validate --input qualification/fixtures/baselines/approved-capability-baseline.json --output qualification/evidence/baselines/approved-v0.15.0.json"
     exists: true
   - name: "other"
     label: "Validate one raw measurement or sample-validity record"
@@ -90,12 +118,17 @@ verification_commands:
     owner: "OXY-N015"
   - name: "probe"
     label: "Generate the six-fixture null-substrate Wayland layout suite"
-    command: "cargo +1.98.0 run -p oxyflut-layout --release --locked --example layout_prequalification -- --lock LOCK_PATH --corpus CORPUS_PATH --suite SUITE_PATH"
+    command: "cargo +1.98.0 run -p oxyflut-layout --release --locked --example layout_prequalification -- --lock qualification/evidence/layout-prequalification/lock-snapshot.json --corpus qualification/staged/layout-visit-corpus.json --suite qualification/evidence/layout-prequalification/suite.json"
     exists: false
     owner: "OXY-Q001"
   - name: "other"
-    label: "Validate the Wayland layout suite against its archived lock"
-    command: "cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock LOCK_PATH --corpus CORPUS_PATH --suite-schema SUITE_SCHEMA_PATH --suite SUITE_PATH --output RESULT_PATH"
+    label: "Validate the synthetic layout suite against its v7 lock fixture"
+    command: "cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock qualification/fixtures/layout-prequalification/valid/lock-snapshot.json --corpus qualification/fixtures/layout-prequalification/valid/corpus.json --suite-schema qualification/data-models/layout-prequalification-suite.schema.json --suite qualification/fixtures/layout-prequalification/valid/suite.json --output qualification/evidence/layout-prequalification/synthetic/suite-result.json"
+    exists: false
+    owner: "OXY-J010"
+  - name: "other"
+    label: "Validate the captured Wayland layout suite against its archived lock"
+    command: "cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock qualification/evidence/layout-prequalification/lock-snapshot.json --corpus qualification/staged/layout-visit-corpus.json --suite-schema qualification/data-models/layout-prequalification-suite.schema.json --suite qualification/evidence/layout-prequalification/suite.json --output qualification/evidence/layout-prequalification/suite-result.json"
     exists: false
     owner: "OXY-J010"
   - name: "build"
@@ -114,7 +147,7 @@ verification_commands:
     exists: false
     owner: "OXY-AA005"
   - name: "docs"
-    label: "Repeat the archived constitution-only Markdown check"
+    label: "Archived Markdown check for the recorded revisions"
     command: "prettier --prose-wrap never --check '.constitution/**/*.md'"
     exists: true
   - name: "test"
@@ -272,7 +305,7 @@ commit_convention: "Use Conventional Commits. Explain the compatibility effect i
 
 Phase 3A governs qualification infrastructure, common contract checks, candidate probes, evidence collection, and shared-runtime implementation. The machine-readable phase authority is `qualification/contracts/specification-phase.json`. It uses schema version `2.0.0`, retains product `specificationVersion: "0.15.0"`, and sets `productionReady` to `false`. The structured technical specification uses its own documentation version in [the technical changelog](changelog.yaml).
 
-Stage 4 can plan the substrate-neutral crates `oxyflut-runtime`, `oxyflut-layout`, `oxyflut-scene`, `oxyflut-text`, `oxyflut-semantics`, `oxyflut-input`, `oxyflut-platform`, `oxyflut-view`, and `oxyflut-diagnostics`, plus the candidate-neutral `oxyflut-substrate` contract crate, with a null or test substrate. Work against `qualification/contracts/oxyflut-public.rs` and `qualification/contracts/oxyflut-substrate.rs`. The product phase record authorizes this scope without an environment readiness flag.
+Stage 4 can plan the substrate-neutral crates `oxyflut-runtime`, `oxyflut-layout`, `oxyflut-scene`, `oxyflut-text`, `oxyflut-semantics`, `oxyflut-input`, `oxyflut-platform`, `oxyflut-view`, and `oxyflut-diagnostics`, plus the candidate-neutral `oxyflut-substrate` contract crate, with a null or test substrate. Work against `qualification/contracts/oxyflut-public.rs` and `qualification/contracts/oxyflut-substrate.rs`. The product phase record authorizes this scope and the reviewed facade without an environment readiness flag. The source-admission test still checks the gated adapters, engine bridge, and host directories against their qualification authority. Migrate that test with the v7 readiness reader in OXY-E011.
 
 Qualify Wayland, X11, macOS, and Windows in that order. Each environment's `candidateImplementationReady` gates its candidate adapter and engine bridge work. A pre-implementation known unknown (KU) can justify an unscored, nonproduction probe using the frozen evidence contract. Such a probe cannot emit comparative scores or select a candidate. Each environment's `measurementReady` gates comparable or scored measurements after completed candidate source identities are pinned. A changed pre-implementation input resets the affected environment's readiness. A changed completed source pin after measurements start requires a new lock lineage and reruns for affected evidence. [Environment-sequenced qualification readiness](adrs/ADR-0011-environment-sequenced-readiness.md)
 
@@ -314,6 +347,8 @@ OXY-AB016 can complete its migration notes and input ownership records while the
 - Keep callback intake and mutable application or view state on separate logical executors even when they share an operating-system thread. Drain intake at nonreentrant checkpoints. Use bounded message passing for worker and graphics-affine crossings.
 - Release locks before invoking application code, candidate or platform callbacks, or diagnostic sinks.
 - Keep measured steady-state paint traversal free from global heap allocation.
+
+Use local workspace paths for sibling crates and exact approved crates.io requirements for external direct dependencies. OXY-AD001 resolves the facade links and the approved shared-runtime dependencies. OXY-Q001, OXY-Z003, and OXY-AA004 own later Cargo.lock changes needed by their example, bridge, and smoke harness. The dependency order serializes those lockfile writes.
 
 The workspace's intended direct-use `smallvec` pin is `=1.15.1` with default features disabled. At the alignment baseline, `Cargo.lock` resolves `1.15.2` only through the transitive graph. Verify the exact direct-use version when a workspace member first selects it.
 
@@ -367,11 +402,11 @@ Run the declared Wayland and X11 capture commands from the locked shell. Use the
 
 Run `contracts validate` to check local schemas and instances, upstream sets, digests, Rust contracts, the authoritative C header and generated bindings, baselines, score arithmetic, selection, and promotion. Run `evidence verify PATH` to check the declared media type, schema, canonical derived form, and digests without rewriting original bytes. Run `external-contracts verify` for staged SPDX, in-toto, SLSA, and DSSE inputs using local snapshots only. For `evidence verify`, `baseline validate`, and `measurement validate`, replace `PATH` with the repository-relative artifact path.
 
-OXY-M007 publishes the approved 52-capability baseline under schema v5 using `baseline validate --input INPUT_PATH --output OUTPUT_PATH`. Replace the placeholders with the input and canonical draft paths. Qualification artifacts retain published capability keys. The PRD capability records map those keys to the structured capability IDs through `legacy_id`. Record project-owner approval in the baseline provenance before admission. `measurement validate` checks a raw-measurement or sample-validity record. To test one shared-runtime crate, replace `CRATE` in the per-crate command with its workspace package name. [Capability baseline approval](adrs/ADR-0011-environment-sequenced-readiness.md#capability-baseline-approval)
+OXY-M007 publishes the approved 52-capability baseline under schema v5 with the declared publication command. The approved source is `qualification/fixtures/baselines/approved-capability-baseline.json`, and the canonical output is `qualification/evidence/baselines/approved-v0.15.0.json`. Qualification artifacts retain published capability keys. The PRD capability records map those keys to the structured capability IDs through `legacy_id`. Record project-owner approval in the baseline provenance before admission. `measurement validate` checks a raw-measurement or sample-validity record. To test one shared-runtime crate, replace `CRATE` in the per-crate command with its workspace package name. [Capability baseline approval](adrs/ADR-0011-environment-sequenced-readiness.md#capability-baseline-approval)
 
 Supply `wayland`, `x11`, `macos`, or `windows` for `ENVIRONMENT`. Give `environment inspect` a repository-relative output under `qualification/evidence/`. It writes a projection and a content-bounded companion inventory. Fixture tests prove CLI validation and publication behavior. They do not establish a reference system's closure or protocol floors. Those require live captures on the authorized reference hardware. macOS and Windows remain blocked on accountable reference hosts. The staged toolchain evidence covers only `x86_64-unknown-linux-gnu`.
 
-Run the layout prequalification generator and its separate validator against the archived lock and frozen corpus. Replace `LOCK_PATH`, `CORPUS_PATH`, `SUITE_SCHEMA_PATH`, `SUITE_PATH`, and `RESULT_PATH` with the respective repository-relative paths. Write the suite and validation result under `qualification/evidence/layout-prequalification/`. Use the Wayland reference session and the shared layout crate with a null substrate. The validator enforces six complete fixture tuples, the archived lock and source identities, and the exact counters and timing calculation. [Layout-cap prequalification](adrs/ADR-0011-environment-sequenced-readiness.md#layout-cap-prequalification)
+OXY-J010 validates its checked-in synthetic suite and writes a result under `qualification/evidence/layout-prequalification/synthetic/`. OXY-Q001 runs the declared generator and live validator against its archived `lock-snapshot.json` and the staged corpus. The live suite and result belong under `qualification/evidence/layout-prequalification/`. Use the Wayland reference session and the shared layout crate with a null substrate. The validator enforces six complete fixture tuples, the archived lock and source identities, and the exact counters and timing calculation. [Layout-cap prequalification](adrs/ADR-0011-environment-sequenced-readiness.md#layout-cap-prequalification)
 
 Qualification commands write content-free diagnostics to standard error. Validation, evidence, inspection, build, probe, and qualification exit 0 on success and 1 on invalid input or failure. Lock status returns 0 for ready, 2 for valid but open, and 1 for invalid. Active lock v6 still has one global gate per status type. Planned lock v7 supports one environment at a time. When `--environment` is omitted under v7, report all environments and exit 2 if any gate remains open.
 
@@ -394,7 +429,7 @@ The check groups retain the requirement identifiers from the readiness reconcili
 | T3.3–T3.3b | Add typed lock policy references, path-bound layout digests, pathless layout identities, and known-unknown checks. Preserve source-required nulls. Verify `candidate_implementation_report`, `StagedInputRegistry::candidate_status_input_bindings`, `collect_measurement_policy`, `collect_known_unknowns`, and the readiness family in `validate_workspace`. |
 | T3.3c and T7.2 | OXY-L006 publishes and validates the typed Wayland projection, companion inventory, tool identities, system-closure proof, and 256 KiB bound. OXY-N015 admits the validated Wayland pair and freezes that floor with the other staged lock inputs. OXY-R027 captures and binds the X11 projection in its later readiness wave. Enforce `validate_lock_environment_projection` and check complete and truncated captures. |
 | T3.3d–T3.3f | OXY-N015 owns the public per-environment lock-status versions and exact exit codes. Admit the validated Wayland capture, approved v5 baseline, security inputs, and layout inputs together. Recompute affected active and derived digests. Report staged layout digests and identities. Preserve resolved-tool classification and check `verify_lock_resolved_tools_classified`. OXY-N023 owns the selection and promotion checks for candidate states, assessor conditions, and ordered snapshots. |
-| T3.4, T3.4a, and T3.4d | Land the layout counter and probe contracts in the public and qualification Rust surfaces and platform ADR. Add the external-client contract assertion. Keep the schema inventory in `qualification/data-models/README.md` current as schemas land. Check the `rust-contract` family and `contracts validate`. |
+| T3.4, T3.4a, and T3.4d | Land the layout counter and probe contracts in the public and qualification Rust surfaces and platform ADR. Add the external-client contract assertion. Keep the schema inventory in `.constitution/tech-spec/data-models/README.md` current as schemas land. Check the `rust-contract` family and `contracts validate`. |
 | T3.4b | OXY-J010 registers the public `layout-prequalification validate` command and runs it against a synthetic suite with a snapshot valid under committed lock v7. Exercise the command and custom-validator fixture corpus. |
 | T3.5 | Land the accessibility-map and lock migration notes and the split between Stage 3 schema and typing ownership and Stage 4 workload and scoring-anchor production. Preserve the offline advisory block while OD-02 is unresolved. Exercise `baseline validate`, `measurement validate`, `generate_templates`, and `digests::validate_workspace`. |
 | T4.1–T5.2 | Update active known-unknown arrays in one sorted transaction. Carry the B005 and B006 binding changes into readiness fixtures and preserve the exact open and cleared sets. Check `committed_candidate_gate_is_valid_but_open_with_the_exact_ku_set`, `clearing_a_ku_string_without_its_evidence_keeps_the_gate_open`, and the lock-status mutation assertions. |

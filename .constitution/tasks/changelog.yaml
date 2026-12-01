@@ -1,4 +1,15 @@
 entries:
+  - version: v0.6.1
+    date: 2026-12-01
+    upstream:
+      prd: v2.0.0
+      architecture: v2.0.0
+      tech-spec: v0.17.1
+    fixed:
+      - Assigned the supersession fixture and live schema readers to their migrations. Ordered I before N and assigned registry-count updates to each expansion of the schema set.
+      - "Bound verification to concrete crate and artifact paths. Gave the layout validator separate fixtures and synthetic output, and gave the reference-host run its own archived lock and output paths."
+      - "Prepared the facade path dependencies in AD001. Assigned later lockfile writes to Q001, Z003, and AA004 along their existing dependency chain. Kept Wayland admission independent of X11 readiness."
+      - "Assigned the v7 source-admission check to the lock migration and gave the raw measurement schema revision ownership of its typed reader, writer, and checked fixtures."
   - version: v0.6.0
     date: 2026-12-01
     by: migrate

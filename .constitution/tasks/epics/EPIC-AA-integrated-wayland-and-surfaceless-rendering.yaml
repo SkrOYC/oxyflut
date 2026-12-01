@@ -6,8 +6,11 @@ capabilities: [CAP-019, CAP-023, CAP-036]
 depends_on: [X, Z]
 scope:
   paths:
+    - Cargo.lock
     - crates/oxyflut-substrate-engine
+    - crates/oxyflut-substrate-engine/Cargo.toml
     - qualification/probes
+    - xtask/Cargo.toml
     - xtask/src/commands/probe.rs
   tech_spec_patchable: []
 estimated_diff_lines: 2300
@@ -21,8 +24,11 @@ tickets:
     category: Feature-Evolution
     scope:
       in:
+        - Cargo.lock
         - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-engine/Cargo.toml
         - qualification/probes
+        - xtask/Cargo.toml
         - xtask/src/commands/probe.rs
       out:
         - crates/oxyflut
@@ -46,8 +52,7 @@ tickets:
     stop_conditions:
       - "STOP if a public type or function would be needed that `qualification/contracts/oxyflut-public.rs` does not define; route the gap to Stage 3."
       - "STOP if the normalized Platform integration interface needs an undeclared callback, timestamp, or ownership rule; route the gap to Stage 3."
-      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
-    description: "Implement the Stage 3 `present-frame` smoke mode in `probe.rs`. Verify the Wayland candidate-implementation gate and execute the owned smoke harness. Use the bridge to create a runtime, view, and presentation mechanism. Submit one scene and consume the normalized Platform integration interface from OXY-X007. Record timing only as diagnostics. Leave the frozen full-matrix probe pending qualification harness implementation."
+    description: "Implement the Stage 3 `present-frame` smoke mode in `probe.rs`. Verify the Wayland candidate-implementation gate and execute the owned smoke harness. Use the bridge to create a runtime, view, and presentation mechanism. Submit one scene and consume the normalized Platform integration interface from OXY-X007. Record timing only as diagnostics. Leave the frozen full-matrix probe pending qualification harness implementation. If the candidate-neutral substrate and platform links and the approved smoke harness dependencies require a manifest change, resolve it with this ticket's Cargo.lock update. Preserve unrelated pins and run the workspace dependency-policy checks."
     acceptance:
       mode: gherkin
       evidence: |
@@ -90,8 +95,7 @@ tickets:
       expected: "`exit 0` and one passing `renders_without_display_services` test."
     stop_conditions:
       - "STOP if surfaceless output creates a window, contacts an interactive display service, or needs a public type absent from `qualification/contracts/oxyflut-public.rs`; route the gap to Stage 3."
-      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
-    description: "Implement CAP-VIEW-005 through the integrated adapter by recording and rendering one scene to owned pixels without a top-level window or interactive-display connection. Add the `surfaceless` integration test target to exercise the adapter with a bridge that detects display-service calls."
+    description: "Implement CAP-VIEW-005 through the integrated adapter by recording and rendering one scene to owned pixels without a top-level window or interactive-display connection. Add the `surfaceless` integration test target to exercise the adapter with a bridge that detects display-service calls. Use the adapter and smoke-harness dependencies settled in OXY-AA004."
     acceptance:
       mode: gherkin
       evidence: |

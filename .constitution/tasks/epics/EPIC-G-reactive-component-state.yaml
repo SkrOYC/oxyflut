@@ -39,8 +39,8 @@ tickets:
         - xtask/src/commands/candidate.rs
         - xtask/src/commands/probe.rs
     verification:
-      command: cargo +1.98.0 test -p CRATE --all-features
-      expected: "`exit 0` after replacing `CRATE` with `oxyflut-runtime`."
+      command: cargo +1.98.0 test -p oxyflut-runtime --all-features
+      expected: Exit 0 with the declared crate tests passing.
     stop_conditions:
       - "STOP if a public type or function would be needed that `qualification/contracts/oxyflut-public.rs` does not define; route the gap to Stage 3."
       - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."

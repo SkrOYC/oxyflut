@@ -39,8 +39,8 @@ tickets:
         - xtask/src/commands/candidate.rs
         - xtask/src/commands/probe.rs
     verification:
-      command: cargo +1.98.0 test -p CRATE --all-features
-      expected: "`exit 0` after replacing `CRATE` with `oxyflut-diagnostics`."
+      command: cargo +1.98.0 test -p oxyflut-diagnostics --all-features
+      expected: Exit 0 with the declared crate tests passing.
     stop_conditions:
       - "STOP if a diagnostic record, privacy classification, or public function is absent from `qualification/contracts/oxyflut-public.rs`; route the gap to Stage 3."
       - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."

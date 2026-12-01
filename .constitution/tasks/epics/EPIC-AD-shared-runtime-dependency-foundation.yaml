@@ -11,6 +11,7 @@ scope:
     - crates/oxyflut-layout/Cargo.toml
     - crates/oxyflut-runtime/Cargo.toml
     - crates/oxyflut-text/Cargo.toml
+    - crates/oxyflut/Cargo.toml
   tech_spec_patchable: []
 estimated_diff_lines: 40
 estimate_source: planned
@@ -27,8 +28,8 @@ tickets:
         - crates/oxyflut-layout/Cargo.toml
         - crates/oxyflut-runtime/Cargo.toml
         - crates/oxyflut-text/Cargo.toml
-      out:
         - crates/oxyflut/Cargo.toml
+      out:
         - crates/oxyflut-layout/src
         - crates/oxyflut-runtime/src
         - crates/oxyflut-text/src
@@ -38,10 +39,10 @@ tickets:
       expected: Exit 0 with the resolved workspace dependency graph accepted.
     stop_conditions:
       - "If the exact approved requirements or minimal features cannot resolve under the workspace dependency policy, route the resolution gap to Stage 3 before changing a pin or policy."
-    description: "Prepare the approved shared-runtime dependencies before OXY-G001, OXY-S003, and OXY-W006. Use exact workspace requirements for `proptest =1.11.0`, `slotmap =1.1.1`, and `unicode-segmentation =1.13.3` from the Stage 3 stack. Add Proptest with the `std` feature as a development dependency of the runtime and layout crates. Add SlotMap to the runtime crate for owner generations and Unicode Segmentation to the text crate for grapheme and word boundaries. Keep default features disabled and resolve the three packages in one Cargo.lock update."
+    description: "Prepare the approved shared-runtime dependencies before OXY-G001, OXY-S003, and OXY-W006. Use exact workspace requirements for `proptest =1.11.0`, `slotmap =1.1.1`, and `unicode-segmentation =1.13.3` from the Stage 3 stack. Add Proptest with the `std` feature as a development dependency of the runtime and layout crates. Add SlotMap to the runtime crate for owner generations and Unicode Segmentation to the text crate for grapheme and word boundaries. Keep default features disabled and resolve the three packages in one Cargo.lock update. Declare the facade's existing planned workspace links to oxyflut-runtime, oxyflut-layout, oxyflut-scene, oxyflut-diagnostics, oxyflut-text, and oxyflut-platform in the same lockfile resolution. Compile the facade with those manifests before its reexports land."
     acceptance:
       mode: runbook_probe
-      evidence: "The manifests distinguish Proptest development dependencies from the runtime SlotMap and text Unicode Segmentation dependencies. Cargo.lock resolves the three exact specified versions without substituting transitive versions for the direct requirements. Cargo Deny accepts the graph. Run `cargo +1.98.0 test -p CRATE --all-features` with `oxyflut-runtime`, `oxyflut-layout`, and `oxyflut-text` as CRATE. Each resolves and passes without another lockfile edit."
+      evidence: "The manifests distinguish Proptest development dependencies from the runtime SlotMap and text Unicode Segmentation dependencies. Cargo.lock resolves the three exact specified versions without substituting transitive versions for the direct requirements. Cargo Deny accepts the graph. Run the declared oxyflut-runtime, oxyflut-layout, and oxyflut-text crate tests. Each resolves and passes without another lockfile edit. Cargo metadata resolves the six facade links as workspace packages. The facade compiles with that lockfile and the existing scaffold sources."
     flows:
       - build-desktop-interface
       - create-custom-controls

@@ -6,9 +6,11 @@ capabilities: []
 depends_on: [E, J]
 scope:
   paths:
+    - ".constitution/tech-spec/data-models/README.md"
     - ".constitution/tech-spec/guidelines.md"
-    - qualification/data-models/README.md
-  tech_spec_patchable: [".constitution/tech-spec/guidelines.md"]
+  tech_spec_patchable:
+    - ".constitution/tech-spec/data-models/README.md"
+    - ".constitution/tech-spec/guidelines.md"
 estimated_diff_lines: 450
 estimate_source: planned
 tickets:
@@ -20,8 +22,8 @@ tickets:
     category: Dependency-Upgrade
     scope:
       in:
+        - ".constitution/tech-spec/data-models/README.md"
         - ".constitution/tech-spec/guidelines.md"
-        - qualification/data-models/README.md
       out:
         - crates/oxyflut
         - crates/oxyflut-assets
