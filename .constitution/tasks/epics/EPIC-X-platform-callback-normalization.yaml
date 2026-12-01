@@ -53,3 +53,42 @@ tickets:
     flows: [run-independent-windows]
     certainty: assumed
     status: done
+closeout:
+  tickets_completed: [OXY-X007]
+  tickets_deferred: []
+  points_completed: 3
+  spec_patches: []
+  changelog_entries: []
+  candidate_terms: []
+  routed_upstream: []
+  follow_ups:
+    - "Future host and candidate transport layers must serialize per-view callback submission or assign monotonic timestamps at submission time: concurrent producers that capture timestamps before acquiring the intake lock can invert order and trigger OxyError::InvalidInput under the documented per-owner nondecreasing-timestamp rule."
+    - "Milestone review general feedback, not proportionate to fix now: CallbackDrain::drain detaches with std::mem::take, so the preallocated VecDeque capacity is replaced after the first drain. Keeping a spare VecDeque on the drain side and swapping would retain the allocation if callback-intake allocation cost ever becomes measurable."
+  code_decisions:
+    - summary: "Crate-level mirror of the qualification-contract normalized types (ids, geometry, text, input, view metrics, frame instants, OxyError) with exact field-for-field shapes, plus inherent new/into_raw constructors for the private-field newtypes; Stage 3 alignment decides the single-source relationship with qualification/contracts/oxyflut-public.rs before OXY-AC001 publishes facade reexports."
+      kind: contract_shape
+      paths: [crates/oxyflut-platform/src/contract.rs]
+      commit: e494915d1dfdc18b5a2a4fa5872a2c1716d4227f
+    - summary: "Normalized callback taxonomy: one NormalizedEvent enum spanning window, display, input (pointer/key/scroll/focus/IME), lifecycle, and presentation-feedback families inside a sequenced NormalizedCallback envelope, with unvalidated RawCallback mirror types and strong OwnerIdentity/OwnerGeneration/DisplayId types that are Send + Sync while granting no object access."
+      kind: contract_shape
+      paths:
+        - crates/oxyflut-platform/src/normalized.rs
+        - crates/oxyflut-platform/src/raw.rs
+        - crates/oxyflut-platform/src/owner.rs
+      commit: e494915d1dfdc18b5a2a4fa5872a2c1716d4227f
+    - summary: "Bounded MPSC intake architecture: cloneable Send + Sync CallbackIntake producers carrying owner generations, a non-cloneable !Send + !Sync CallbackDrain singleton owning executor policy (register_owner, begin_teardown, finish_teardown with fresh-generation re-registration), mutex-protected wakeup-pending flag coalescing with the host hook invoked only after lock release, atomic queue detach before delivery, and drain-time owner revalidation that drops closing or stale entries."
+      kind: pattern
+      paths: [crates/oxyflut-platform/src/queue.rs]
+      commit: e494915d1dfdc18b5a2a4fa5872a2c1716d4227f
+    - summary: "Intake validation convention: finite numeric bounds with positive finite device-pixel ratio and nonnegative extents, ordered same-unit text ranges, nondecreasing per-owner monotonic timestamps (equal timestamps valid), strictly increasing IME transaction and query generations per owner generation, IME payload bounds MAX_IME_TEXT_BYTES = 16384 and MAX_IME_SEGMENTS = 256, ordering watermarks advance only on accepted submissions, and plain OxyError::ResourceLimit saturation with no operation-specific coalescing."
+      kind: convention
+      paths:
+        - crates/oxyflut-platform/src/normalize.rs
+        - crates/oxyflut-platform/src/limits.rs
+        - crates/oxyflut-platform/src/queue.rs
+      commit: e494915d1dfdc18b5a2a4fa5872a2c1716d4227f
+    - summary: "Contract-test mechanism for crate mirrors of qualification artifacts: the authoritative artifact is compiled into the test target through a #[path] module carrying only a targeted #[allow(clippy::enum_variant_names)], and exhaustive field-by-field pin constructors make contract-shape drift a compile failure."
+      kind: convention
+      paths: [crates/oxyflut-platform/tests/contract_shape.rs]
+      commit: e494915d1dfdc18b5a2a4fa5872a2c1716d4227f
+  settled: []
