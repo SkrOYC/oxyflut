@@ -23,7 +23,7 @@ use super::{EnvironmentCommandError, PlatformSource};
 const OUTPUT_LIMIT: usize = 16 * 1024;
 
 // These receipts directly bind the Xcode 26.6 build, Command Line Tools executables, and macOS
-// SDK 26.5 pinned by stack.md. Each receipt is queried individually, avoiding an unbounded
+// SDK 26.5 pinned by stack.yaml. Each receipt is queried individually, avoiding an unbounded
 // `pkgutil --pkgs` inventory before content limits apply.
 const MACOS_PACKAGE_REQUIREMENTS: &[&str] = &[
     "com.apple.pkg.CLTools_Executables",

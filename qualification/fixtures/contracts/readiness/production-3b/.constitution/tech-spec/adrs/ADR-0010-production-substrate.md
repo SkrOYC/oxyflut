@@ -1,6 +1,12 @@
-# Production rendering substrate
+---
+id: ADR-0010
+status: accepted
+date: 2026-08-26
+certainty: assumed
+assumption: This synthetic fixture uses a digest-bound qualification evidence record.
+---
 
-**Status:** accepted
+# Production rendering substrate
 
 ## Decision
 
@@ -8,4 +14,4 @@ Selected candidate: focused.
 
 ## Evidence
 
-- `evidence/selected-qualification.json` SHA-256: 160cb166868bf633de725ece2afec1b459098a40b4ee318924245266be27c8e8
+- `evidence/selected-qualification.json` SHA-256: 21798e9f0dce42c626c9f90b66cad6b713ae9e93f55bd77b36c1d0d8f65aa858

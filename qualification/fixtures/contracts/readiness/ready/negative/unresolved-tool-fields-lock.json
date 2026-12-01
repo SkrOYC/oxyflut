@@ -1,6 +1,6 @@
 {
   "$schema": "../data-models/qualification-lock.schema.json",
-  "schemaVersion": "5.0.0",
+  "schemaVersion": "6.0.0",
   "candidateImplementationReady": false,
   "measurementReady": false,
   "sourcePins": {
@@ -112,8 +112,8 @@
     "sampleValidityRules": "0000000000000000000000000000000000000000000000000000000000000000",
     "capabilityBaseline": {
       "path": "baselines/capability.json",
-      "sha256": "e8272b3e8c44cc52575894811c5f5706d4b710dc7992dbfc70690b3a981009ee",
-      "schemaVersion": "4.0.0",
+      "sha256": "4a91d0705981f37487a8a11c959152226d74f77e869038c0ade390e5dc4359a6",
+      "schemaVersion": "5.0.0",
       "provenance": "approved",
       "approvalEvidence": {
         "path": "evidence/approval.txt",

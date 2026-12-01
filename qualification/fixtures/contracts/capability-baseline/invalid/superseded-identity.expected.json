@@ -2,5 +2,5 @@
   "valid": false,
   "errorPaths": [],
   "kind": "superseded-identity",
-  "supersededBy": "urn:oxyflut:schema:capability-baseline:4"
+  "supersededBy": "urn:oxyflut:schema:capability-baseline:5"
 }

@@ -15,7 +15,7 @@ use thiserror::Error;
 use super::super::{CommandError, CommandOutcome};
 use crate::contracts::{schema, traceability};
 
-const LOCK_PATH: &str = ".constitution/tech-spec/contracts/qualification-lock.json";
+const LOCK_PATH: &str = "qualification/contracts/qualification-lock.json";
 
 /// Validates one raw-measurement or staged sample-validity record without executing a measurement.
 pub(crate) fn run(arguments: &[String]) -> CommandOutcome {
@@ -277,7 +277,7 @@ mod tests {
     #[test]
     fn measurement_confines_input_to_the_qualification_root() -> Result<(), Box<dyn Error>> {
         let root = workspace_root()?;
-        let input = ".constitution/tech-spec/contracts/qualification-lock.json"
+        let input = "qualification/contracts/qualification-lock.json"
             .parse()
             .map_err(|_| "test input path must be canonical")?;
         assert!(validate_at(&root, &input).is_err());

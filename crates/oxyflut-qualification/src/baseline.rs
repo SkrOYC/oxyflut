@@ -12,35 +12,37 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use thiserror::Error;
 
-use crate::identifiers::{CapabilityId, SpecificationVersion};
+use crate::identifiers::{CapabilityId, RepositoryPath, SpecificationVersion};
 
 const CAPABILITY_COUNT: usize = 52;
-const SCHEMA_VERSION: &str = "4.0.0";
-const FLOWS_DIRECTORY: &str = ".constitution/architecture/flows";
+const SCHEMA_VERSION: &str = "5.0.0";
 
-/// Supplies the exact active capability set used to validate one baseline.
+/// Supplies the exact active capabilities and their job flows used to validate one baseline.
 #[derive(Clone, Debug)]
-pub struct BaselineAuthority {
+pub struct BaselineAuthority<'a> {
     specification_version: SpecificationVersion,
-    capabilities: BTreeSet<CapabilityId>,
+    flows: &'a BTreeMap<CapabilityId, BTreeSet<RepositoryPath>>,
 }
 
-impl BaselineAuthority {
-    /// Creates an authority from the active specification version and the exact P0 capability set.
+impl<'a> BaselineAuthority<'a> {
+    /// Creates an authority from the active specification version and the job flows for each P0 capability.
     ///
     /// # Errors
     ///
-    /// Returns [`BaselineError::AuthorityCapabilityCount`] unless the caller supplies all 52 capability identifiers.
+    /// Returns [`BaselineError::AuthorityCapabilityCount`] unless the caller supplies all 52 capability identifiers and [`BaselineError::ArchitectureFlow`] if any capability has no flow.
     pub fn new(
         specification_version: SpecificationVersion,
-        capabilities: BTreeSet<CapabilityId>,
+        flows: &'a BTreeMap<CapabilityId, BTreeSet<RepositoryPath>>,
     ) -> Result<Self, BaselineError> {
-        if capabilities.len() != CAPABILITY_COUNT {
+        if flows.len() != CAPABILITY_COUNT {
             return Err(BaselineError::AuthorityCapabilityCount);
+        }
+        if flows.values().any(BTreeSet::is_empty) {
+            return Err(BaselineError::ArchitectureFlow);
         }
         Ok(Self {
             specification_version,
-            capabilities,
+            flows,
         })
     }
 }
@@ -75,7 +77,7 @@ impl CapabilityBaseline {
     pub fn validate_structure(
         &self,
         root: &Path,
-        authority: &BaselineAuthority,
+        authority: &BaselineAuthority<'_>,
     ) -> Result<(), BaselineError> {
         if self.schema_version != SCHEMA_VERSION {
             return Err(BaselineError::SchemaVersion);
@@ -93,18 +95,21 @@ impl CapabilityBaseline {
                 CapabilityId::parse(identifier).map_err(|_| BaselineError::CapabilityIdentifier)
             })
             .collect::<Result<BTreeSet<_>, _>>()?;
-        if capabilities != authority.capabilities {
+        if capabilities.iter().ne(authority.flows.keys()) {
             return Err(BaselineError::CapabilitySet);
         }
 
         for (identifier, entry) in &self.capabilities.0 {
             let capability =
                 CapabilityId::parse(identifier).map_err(|_| BaselineError::CapabilityIdentifier)?;
-            let expected_flow = format!(
-                "{FLOWS_DIRECTORY}/{}.md",
-                capability.as_str().to_ascii_lowercase()
-            );
-            if entry.flow != expected_flow || !root.join(&entry.flow).is_file() {
+            let flow =
+                RepositoryPath::parse(&entry.flow).map_err(|_| BaselineError::ArchitectureFlow)?;
+            if !authority
+                .flows
+                .get(&capability)
+                .is_some_and(|authorized| authorized.contains(&flow))
+                || !root.join(flow.as_str()).is_file()
+            {
                 return Err(BaselineError::ArchitectureFlow);
             }
             validate_unique_nonempty(&entry.test_vectors, BaselineError::TestVectors)?;
@@ -136,7 +141,7 @@ pub enum BaselineError {
     /// The supplied authoritative set did not contain the required 52 capabilities.
     #[error("capability baseline authority does not contain exactly 52 capabilities")]
     AuthorityCapabilityCount,
-    /// The baseline did not declare schema version 4.0.0.
+    /// The baseline did not declare schema version 5.0.0.
     #[error("capability baseline schema version is invalid")]
     SchemaVersion,
     /// The baseline specification version differed from the active specification version.
@@ -148,7 +153,7 @@ pub enum BaselineError {
     /// The baseline capability keys differed from the exact authoritative 52-key set.
     #[error("capability baseline capability keys do not match the authoritative set")]
     CapabilitySet,
-    /// A capability entry did not bind to its existing architecture flow.
+    /// A capability entry did not bind to one of its existing job flows.
     #[error("capability baseline architecture flow binding is invalid")]
     ArchitectureFlow,
     /// A capability entry did not contain a unique nonempty test-vector list.

@@ -29,8 +29,7 @@ fn exact_sets_bind_missing_duplicate_unknown_stale_and_physical_edge_fixtures()
 -> Result<(), Box<dyn Error>> {
     let root = workspace_root()?;
     let active = super::active_specification(&root)?;
-    let capabilities = super::prd_capabilities(&root)?;
-    let flows = super::architecture_flows(&root)?;
+    let flows = super::load_flow_bindings(&root)?;
     let original = super::read_json(&root.join(super::TRACEABILITY_PATH))?;
 
     let mut missing = original.clone();
@@ -41,7 +40,7 @@ fn exact_sets_bind_missing_duplicate_unknown_stale_and_physical_edge_fixtures()
         .pop()
         .ok_or("positive traceability must contain a mapping")?;
     assert_code(
-        super::validate_traceability(&root, &missing, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &missing, &active, &flows),
         "capability-set",
     );
 
@@ -55,7 +54,7 @@ fn exact_sets_bind_missing_duplicate_unknown_stale_and_physical_edge_fixtures()
         .pointer_mut("/mappings/1/capabilityId")
         .ok_or("second capability ID must exist")? = Value::String(duplicated_id);
     assert_code(
-        super::validate_traceability(&root, &duplicate, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &duplicate, &active, &flows),
         "traceability-capability-duplicate",
     );
 
@@ -64,7 +63,7 @@ fn exact_sets_bind_missing_duplicate_unknown_stale_and_physical_edge_fixtures()
         .pointer_mut("/mappings/0/capabilityId")
         .ok_or("first capability ID must exist")? = Value::String("CAP-UNKNOWN-001".to_owned());
     assert_code(
-        super::validate_traceability(&root, &unknown, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &unknown, &active, &flows),
         "traceability-flow-path",
     );
 
@@ -74,7 +73,18 @@ fn exact_sets_bind_missing_duplicate_unknown_stale_and_physical_edge_fixtures()
         .ok_or("first architecture flow must exist")? =
         Value::String(".constitution/architecture/flows/stale.md".to_owned());
     assert_code(
-        super::validate_traceability(&root, &stale_path, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &stale_path, &active, &flows),
+        "traceability-flow-path",
+    );
+
+    let mut wrong_job = original.clone();
+    let unrelated_flow = ".constitution/architecture/flows/create-custom-controls.md";
+    assert!(root.join(unrelated_flow).is_file());
+    *wrong_job
+        .pointer_mut("/mappings/0/architectureFlow")
+        .ok_or("first architecture flow must exist")? = json!(unrelated_flow);
+    assert_code(
+        super::validate_traceability(&root, &wrong_job, &active, &flows),
         "traceability-flow-path",
     );
 
@@ -85,7 +95,7 @@ fn exact_sets_bind_missing_duplicate_unknown_stale_and_physical_edge_fixtures()
         .ok_or("first binding set must exist")?
         .clear();
     assert_code(
-        super::validate_traceability(&root, &omitted_contract, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &omitted_contract, &active, &flows),
         "capability-contract-edge",
     );
 
@@ -95,7 +105,7 @@ fn exact_sets_bind_missing_duplicate_unknown_stale_and_physical_edge_fixtures()
         .ok_or("first physical symbol must exist")? =
         Value::String("MissingPhysicalSymbol".to_owned());
     assert_code(
-        super::validate_traceability(&root, &unresolved_symbol, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &unresolved_symbol, &active, &flows),
         "contract-symbol-text",
     );
 
@@ -105,7 +115,7 @@ fn exact_sets_bind_missing_duplicate_unknown_stale_and_physical_edge_fixtures()
         .ok_or("traceability specification version must exist")? =
         Value::String("0.0.0".to_owned());
     assert_code(
-        super::validate_traceability(&root, &stale_version, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &stale_version, &active, &flows),
         "traceability-specification-version",
     );
     Ok(())
@@ -115,8 +125,7 @@ fn exact_sets_bind_missing_duplicate_unknown_stale_and_physical_edge_fixtures()
 fn texture_reverse_ingress_and_contract_test_bijection_are_closed() -> Result<(), Box<dyn Error>> {
     let root = workspace_root()?;
     let active = super::active_specification(&root)?;
-    let capabilities = super::prd_capabilities(&root)?;
-    let flows = super::architecture_flows(&root)?;
+    let flows = super::load_flow_bindings(&root)?;
     let original = super::read_json(&root.join(super::TRACEABILITY_PATH))?;
 
     let mut texture = original.clone();
@@ -127,7 +136,7 @@ fn texture_reverse_ingress_and_contract_test_bijection_are_closed() -> Result<()
         "Canvas::draw_texture",
     )?;
     assert_code(
-        super::validate_traceability(&root, &texture, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &texture, &active, &flows),
         "capability-symbol-edge",
     );
 
@@ -139,7 +148,7 @@ fn texture_reverse_ingress_and_contract_test_bijection_are_closed() -> Result<()
         "OxySubstrateCallbacks.on_semantics_action",
     )?;
     assert_code(
-        super::validate_traceability(&root, &reverse, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &reverse, &active, &flows),
         "capability-symbol-edge",
     );
 
@@ -148,7 +157,7 @@ fn texture_reverse_ingress_and_contract_test_bijection_are_closed() -> Result<()
         .pointer_mut("/mappings/0/contractTests")
         .ok_or("contract tests must exist")? = json!([]);
     assert_code(
-        super::validate_traceability(&root, &missing, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &missing, &active, &flows),
         "contract-test-cardinality",
     );
 
@@ -162,7 +171,7 @@ fn texture_reverse_ingress_and_contract_test_bijection_are_closed() -> Result<()
         .pointer_mut("/mappings/0/contractTests")
         .ok_or("contract tests must exist")? = json!([contract_test, contract_test]);
     assert_code(
-        super::validate_traceability(&root, &duplicate, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &duplicate, &active, &flows),
         "contract-test-cardinality",
     );
 
@@ -172,7 +181,7 @@ fn texture_reverse_ingress_and_contract_test_bijection_are_closed() -> Result<()
         .ok_or("contract tests must exist")? =
         json!(["contract::cap_cmp_001", "contract::cap_extra_001"]);
     assert_code(
-        super::validate_traceability(&root, &extra, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &extra, &active, &flows),
         "contract-test-cardinality",
     );
 
@@ -181,7 +190,7 @@ fn texture_reverse_ingress_and_contract_test_bijection_are_closed() -> Result<()
         .pointer_mut("/mappings/0/contractTests/0")
         .ok_or("contract test must exist")? = Value::String("contract::cap_renamed_001".to_owned());
     assert_code(
-        super::validate_traceability(&root, &renamed, &active, &capabilities, &flows),
+        super::validate_traceability(&root, &renamed, &active, &flows),
         "contract-test-derivation",
     );
     Ok(())
@@ -210,7 +219,7 @@ fn artifact_paths_links_and_raw_sample_keys_fail_closed() -> Result<(), Box<dyn 
         assert_code(super::validate_artifact_manifest(&invalid), expected);
     }
 
-    let constraints = super::prd_constraints(&workspace_root()?)?;
+    let constraints = super::constraint_authority(&workspace_root()?)?;
     let raw = json!({"samples":[
         {"constraintId":"CON-PERF-001","launch":1,"ordinal":1},
         {"constraintId":"CON-PERF-001","launch":1,"ordinal":1}
@@ -544,7 +553,7 @@ fn digest_bound_capability_baselines_schema_validate_before_semantics() -> Resul
 {
     let root = workspace_root()?;
     let active = super::active_specification(&root)?;
-    let capabilities = super::prd_capabilities(&root)?;
+    let flows = super::load_flow_bindings(&root)?;
     let approved_path =
         "qualification/fixtures/contracts/traceability/synthetic-capability-baseline-approved.json";
     let mut lock = super::read_json(&root.join(super::LOCK_PATH))?;
@@ -552,9 +561,9 @@ fn digest_bound_capability_baselines_schema_validate_before_semantics() -> Resul
         .pointer_mut("/measurementPolicy/capabilityBaseline")
         .ok_or("lock baseline must exist")? = baseline_reference(
         approved_path,
-        "18b1568c013d20519f240991f28ba4b394c0d26ace136fe8d604b70937fc103e",
+        "3ddc4dd2643c1502e953fa07043536bd370ad8ec36b45ebce6fdcdfae5a938b7",
     );
-    super::validate_lock_baseline(&root, &lock, &active, &capabilities)?;
+    super::validate_lock_baseline(&root, &lock, &active, &flows)?;
 
     let mut synthetic = lock.clone();
     *synthetic
@@ -566,10 +575,10 @@ fn digest_bound_capability_baselines_schema_validate_before_semantics() -> Resul
     *synthetic
         .pointer_mut("/measurementPolicy/capabilityBaseline/sha256")
         .ok_or("lock baseline digest must exist")? = Value::String(
-        "47728d265ebbecffb8ba087f36410d8c1eb5f814f062971c846a121a181d337b".to_owned(),
+        "65e8a1d7b41c94ab7aaa820c16dc5d27ba3749eaa79d793cb7a1ae46d28e7342".to_owned(),
     );
     assert_code(
-        super::validate_lock_baseline(&root, &synthetic, &active, &capabilities),
+        super::validate_lock_baseline(&root, &synthetic, &active, &flows),
         "lock-baseline-provenance",
     );
 
@@ -580,19 +589,19 @@ fn digest_bound_capability_baselines_schema_validate_before_semantics() -> Resul
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_owned(),
     );
     assert_code(
-        super::validate_lock_baseline(&root, &mismatched_approval, &active, &capabilities),
+        super::validate_lock_baseline(&root, &mismatched_approval, &active, &flows),
         "lock-baseline-approval-evidence",
     );
 
     for (fixture, digest, expected_path) in [
         (
             "synthetic-capability-baseline-missing-schema-version.json",
-            "baa6ba1689308086e23e782251bda9edb03baac61c586f03419e483eeac23852",
+            "562acb6f8d425e2d60f0cd9e819b437d141c3ae8627b4b23112ff2470bbe8af0",
             "",
         ),
         (
             "synthetic-capability-baseline-malformed-entry.json",
-            "95bd06f985755ddf42bbf97797a7944e8db4c3909e98b3f73c660b0e72d9fa61",
+            "2c05a220189aa6349b3e3e10d0f85ca1bbd9830bed2b136b3d0e86de2a4aeb01",
             "/capabilities/CAP-CMP-001",
         ),
     ] {
@@ -605,7 +614,7 @@ fn digest_bound_capability_baselines_schema_validate_before_semantics() -> Resul
             .pointer_mut("/measurementPolicy/capabilityBaseline/sha256")
             .ok_or("lock baseline digest must exist")? = Value::String(digest.to_owned());
         assert_schema_failure(
-            super::validate_lock_baseline(&root, &invalid, &active, &capabilities),
+            super::validate_lock_baseline(&root, &invalid, &active, &flows),
             "capability-baseline-schema",
             &root.join(path),
             expected_path,
@@ -619,8 +628,10 @@ fn eligible_evidence_and_baseline_provenance_are_exact_and_digest_bound()
 -> Result<(), Box<dyn Error>> {
     let root = workspace_root()?;
     let active = super::active_specification(&root)?;
-    let capabilities = super::prd_capabilities(&root)?;
-    let constraints = super::prd_constraints(&root)?;
+    let capabilities = super::load_flow_bindings(&root)?
+        .into_keys()
+        .collect::<std::collections::BTreeSet<_>>();
+    let constraints = super::constraint_authority(&root)?;
     let registry = super::read_json(&root.join(super::REGISTRY_PATH))?;
     let evidence_reference = json!({
         "path": "qualification/fixtures/contracts/traceability/evidence.txt",
@@ -644,7 +655,7 @@ fn eligible_evidence_and_baseline_provenance_are_exact_and_digest_bound()
         "constraintResults": constraint_results
     });
     let platform_path: RepositoryPath =
-        ".constitution/tech-spec/contracts/platform-contracts.json".parse()?;
+        "qualification/contracts/platform-contracts.json".parse()?;
     super::validate_qualification_evidence(
         &root,
         &record,
@@ -687,28 +698,20 @@ fn eligible_evidence_and_baseline_provenance_are_exact_and_digest_bound()
         "eligible-gate-status",
     );
 
-    let baseline_capabilities = capabilities
-        .iter()
-        .map(|id| (id.as_str().to_owned(), json!({})))
-        .collect::<serde_json::Map<_, _>>();
     let synthetic = json!({
-        "specificationVersion":"0.15.0",
-        "provenance":{"kind":"synthetic","approvalEvidence":null},
-        "capabilities": baseline_capabilities.clone()
+        "provenance":{"kind":"synthetic","approvalEvidence":null}
     });
-    super::validate_capability_baseline(&root, &synthetic, &active, &capabilities)?;
+    super::validate_baseline_provenance(&root, &synthetic)?;
     let approved = json!({
-        "specificationVersion":"0.15.0",
-        "provenance":{"kind":"approved","approvalEvidence":evidence_reference},
-        "capabilities": baseline_capabilities
+        "provenance":{"kind":"approved","approvalEvidence":evidence_reference}
     });
-    super::validate_capability_baseline(&root, &approved, &active, &capabilities)?;
+    super::validate_baseline_provenance(&root, &approved)?;
     let mut missing_approval = approved;
     *missing_approval
         .pointer_mut("/provenance/approvalEvidence")
         .ok_or("approval evidence must exist")? = Value::Null;
     assert_code(
-        super::validate_capability_baseline(&root, &missing_approval, &active, &capabilities),
+        super::validate_baseline_provenance(&root, &missing_approval),
         "baseline-approval-evidence",
     );
     Ok(())

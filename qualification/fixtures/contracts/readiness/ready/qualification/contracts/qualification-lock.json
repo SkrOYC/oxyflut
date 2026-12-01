@@ -1,6 +1,6 @@
 {
   "$schema": "../data-models/qualification-lock.schema.json",
-  "schemaVersion": "5.0.0",
+  "schemaVersion": "6.0.0",
   "candidateImplementationReady": true,
   "measurementReady": true,
   "sourcePins": {
@@ -112,15 +112,15 @@
     "sampleValidityRules": "0000000000000000000000000000000000000000000000000000000000000000",
     "capabilityBaseline": {
       "path": "baselines/capability.json",
-      "sha256": "e474e70e4a64c4815f08bf6405d9d635d46c81cdbab8623fc9d98e1ddd515dff",
-      "schemaVersion": "4.0.0",
+      "sha256": "4a91d0705981f37487a8a11c959152226d74f77e869038c0ade390e5dc4359a6",
+      "schemaVersion": "5.0.0",
       "provenance": "approved",
       "approvalEvidence": {
         "path": "evidence/approval.txt",
         "sha256": "63a6f90690de4ad3609069b751a68488355e2d7b078bc70bcf8ca9d707daeb2f"
       }
     },
-    "platformContracts": "d9bbd262df08789fef4bcaa1165278db2dc607d65798555602d99d0a15be77c1",
+    "platformContracts": "2b14e6405fddaa63daededec5b4a54e54bd224b584494e4ed5593295b5fa2884",
     "scoringAnchors": "0000000000000000000000000000000000000000000000000000000000000000",
     "assessors": "0000000000000000000000000000000000000000000000000000000000000000",
     "fuzzCorpora": "0000000000000000000000000000000000000000000000000000000000000000",

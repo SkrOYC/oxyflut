@@ -9,16 +9,16 @@ use super::super::{CommandError, CommandOutcome};
 use crate::contracts as validators;
 use crate::toolchain;
 
-const DATA_MODELS_PATH: &str = ".constitution/tech-spec/data-models";
-const CONTRACTS_PATH: &str = ".constitution/tech-spec/contracts";
-const TRACEABILITY_PATH: &str = ".constitution/tech-spec/contracts/capability-traceability.json";
+const DATA_MODELS_PATH: &str = "qualification/data-models";
+const CONTRACTS_PATH: &str = "qualification/contracts";
+const TRACEABILITY_PATH: &str = "qualification/contracts/capability-traceability.json";
 const ACCESSIBILITY_GENERATION_PATH: &str =
-    ".constitution/tech-spec/data-models/accessibility-map.schema.json";
-const REGISTRY_PATH: &str = ".constitution/tech-spec/contracts/diagnostic-event-registry.json";
-const LOCK_PATH: &str = ".constitution/tech-spec/contracts/qualification-lock.json";
-const PHASE_PATH: &str = ".constitution/tech-spec/contracts/specification-phase.json";
-const RUST_CONTRACTS_PATH: &str = ".constitution/tech-spec/contracts";
-const HEADER_PATH: &str = ".constitution/tech-spec/contracts/oxyflut-substrate.h";
+    "qualification/data-models/accessibility-map.schema.json";
+const REGISTRY_PATH: &str = "qualification/contracts/diagnostic-event-registry.json";
+const LOCK_PATH: &str = "qualification/contracts/qualification-lock.json";
+const PHASE_PATH: &str = "qualification/contracts/specification-phase.json";
+const RUST_CONTRACTS_PATH: &str = "qualification/contracts";
+const HEADER_PATH: &str = "qualification/contracts/oxyflut-substrate.h";
 const BINDINGS_PATH: &str = "qualification/fixtures/generated-bindings/oxyflut-substrate.rs";
 const TOOLCHAIN_MANIFEST_PATH: &str = "qualification/tools/native-contract-toolchain.json";
 const UNSUPPORTED_HOST: &str = "unsupported host";
@@ -557,20 +557,20 @@ mod tests {
         assert_eq!(
             report.summary_lines(),
             vec![
-                "schema: ok (.constitution/tech-spec/data-models)",
-                "instance: ok (.constitution/tech-spec/contracts)",
-                "exact-set: ok (.constitution/tech-spec/contracts/capability-traceability.json)",
-                "contract-tests: deferred (52 pending candidate implementation; .constitution/tech-spec/contracts/capability-traceability.json)",
-                "accessibility-generation: deferred (schema lacks generation field; .constitution/tech-spec/data-models/accessibility-map.schema.json)",
-                "registry: ok (.constitution/tech-spec/contracts/diagnostic-event-registry.json)",
-                "digest: ok (.constitution/tech-spec/contracts)",
-                "readiness: ok (.constitution/tech-spec/contracts/qualification-lock.json)",
-                "promotion: ok (.constitution/tech-spec/contracts/specification-phase.json)",
-                "rust-contract: ok (.constitution/tech-spec/contracts)",
-                "c-cpp-header: ok (.constitution/tech-spec/contracts/oxyflut-substrate.h)",
+                "schema: ok (qualification/data-models)",
+                "instance: ok (qualification/contracts)",
+                "exact-set: ok (qualification/contracts/capability-traceability.json)",
+                "contract-tests: deferred (52 pending candidate implementation; qualification/contracts/capability-traceability.json)",
+                "accessibility-generation: deferred (schema lacks generation field; qualification/data-models/accessibility-map.schema.json)",
+                "registry: ok (qualification/contracts/diagnostic-event-registry.json)",
+                "digest: ok (qualification/contracts)",
+                "readiness: ok (qualification/contracts/qualification-lock.json)",
+                "promotion: ok (qualification/contracts/specification-phase.json)",
+                "rust-contract: ok (qualification/contracts)",
+                "c-cpp-header: ok (qualification/contracts/oxyflut-substrate.h)",
                 "binding: ok (qualification/fixtures/generated-bindings/oxyflut-substrate.rs)",
-                "symbol: ok (.constitution/tech-spec/contracts/oxyflut-substrate.h)",
-                "layout: ok (.constitution/tech-spec/contracts/oxyflut-substrate.h)",
+                "symbol: ok (qualification/contracts/oxyflut-substrate.h)",
+                "layout: ok (qualification/contracts/oxyflut-substrate.h)",
             ]
         );
         assert_eq!(report.outcome(), CommandOutcome::Success);
@@ -600,8 +600,8 @@ mod tests {
         assert_eq!(
             report.summary_lines(),
             vec![
-                "readiness: failed (resolved-tool-unverifiable-host; .constitution/tech-spec/contracts/qualification-lock.json)".to_owned(),
-                "promotion: failed (.constitution/tech-spec/contracts/specification-phase.json)"
+                "readiness: failed (resolved-tool-unverifiable-host; qualification/contracts/qualification-lock.json)".to_owned(),
+                "promotion: failed (qualification/contracts/specification-phase.json)"
                     .to_owned(),
             ]
         );
@@ -619,11 +619,11 @@ mod tests {
         };
         assert_eq!(
             contract_test_summary(&report).line(),
-            "contract-tests: ok (.constitution/tech-spec/contracts/capability-traceability.json)"
+            "contract-tests: ok (qualification/contracts/capability-traceability.json)"
         );
         assert_eq!(
             accessibility_generation_summary(&report).line(),
-            "accessibility-generation: ok (.constitution/tech-spec/data-models/accessibility-map.schema.json)"
+            "accessibility-generation: ok (qualification/data-models/accessibility-map.schema.json)"
         );
     }
 
@@ -644,15 +644,17 @@ mod tests {
         fs::write(
             temporary
                 .path()
-                .join(".constitution/tech-spec/contracts/diagnostic-event-registry.json"),
+                .join("qualification/contracts/diagnostic-event-registry.json"),
             "{}\n",
         )?;
 
         let report = validate_workspace(temporary.path());
-        assert!(report.summary_lines().contains(&(
-            "registry: failed (.constitution/tech-spec/contracts/diagnostic-event-registry.json)"
-                .to_owned()
-        )));
+        assert!(
+            report.summary_lines().contains(
+                &("registry: failed (qualification/contracts/diagnostic-event-registry.json)"
+                    .to_owned())
+            )
+        );
         assert!(matches!(report.outcome(), CommandOutcome::Failed(_)));
         Ok(())
     }
@@ -673,7 +675,7 @@ mod tests {
         )?;
         let lock_path = temporary
             .path()
-            .join(".constitution/tech-spec/contracts/qualification-lock.json");
+            .join("qualification/contracts/qualification-lock.json");
         let mut lock: Value = serde_json::from_slice(&fs::read(&lock_path)?)?;
         lock.get_mut("preImplementationKnownUnknowns")
             .and_then(Value::as_array_mut)
@@ -688,12 +690,9 @@ mod tests {
         )?;
 
         let report = validate_workspace(temporary.path());
-        assert!(
-            report.summary_lines().contains(
-                &("readiness: failed (.constitution/tech-spec/contracts/qualification-lock.json)"
-                    .to_owned())
-            )
-        );
+        assert!(report.summary_lines().contains(
+            &("readiness: failed (qualification/contracts/qualification-lock.json)".to_owned())
+        ));
         let outcome = report.outcome();
         assert!(matches!(outcome, CommandOutcome::Failed(_)));
         assert_eq!(outcome.exit_code(), ExitCode::FAILURE);
@@ -719,7 +718,7 @@ mod tests {
             fixture.join("production-3b-phase.json"),
             temporary
                 .path()
-                .join(".constitution/tech-spec/contracts/specification-phase.json"),
+                .join("qualification/contracts/specification-phase.json"),
         )?;
 
         let result = validators::readiness::validate_fixture_workspace(temporary.path());
@@ -738,10 +737,8 @@ mod tests {
         assert_eq!(
             summaries.map(|summary| summary.line()),
             [
-                "readiness: ok (.constitution/tech-spec/contracts/qualification-lock.json)"
-                    .to_owned(),
-                "promotion: failed (.constitution/tech-spec/contracts/specification-phase.json)"
-                    .to_owned(),
+                "readiness: ok (qualification/contracts/qualification-lock.json)".to_owned(),
+                "promotion: failed (qualification/contracts/specification-phase.json)".to_owned(),
             ]
         );
         Ok(())

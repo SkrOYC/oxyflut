@@ -1,6 +1,6 @@
 {
   "$schema": "../data-models/qualification-lock.schema.json",
-  "schemaVersion": "5.0.0",
+  "schemaVersion": "6.0.0",
   "candidateImplementationReady": true,
   "measurementReady": false,
   "sourcePins": {

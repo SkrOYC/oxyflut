@@ -1,0 +1,109 @@
+constraints:
+  - id: NFC-01
+    legacy_id: CON-PERF-001
+    meter: Maximum of 20 per-launch nearest-rank 99th percentiles after 300 warmup and 500 measured frames per launch.
+    goal: At most 2.0 ms.
+  - id: NFC-02
+    legacy_id: CON-PERF-002
+    meter: "Count allocations across 10,000 measured frames after cache warmup."
+    goal: Zero allocations in every frame.
+  - id: NFC-03
+    legacy_id: CON-PERF-003
+    meter: Maximum of 60 independent cold launches from process entry to presentation feedback.
+    goal: At most 50 ms.
+  - id: NFC-04
+    legacy_id: CON-MEM-001
+    meter: Maximum of 10 per-launch nearest-rank 95th percentiles from 60 samples taken once per second after a 10-second idle wait.
+    goal: At most 25 MiB for each baseline.
+  - id: NFC-05
+    legacy_id: CON-SIZE-001
+    meter: "Direct byte count of the reproducible release archive, excluding application assets and separate debug symbols."
+    goal: At most 75 MiB.
+  - id: NFC-06
+    legacy_id: CON-SIZE-002
+    meter: Sum of regular-file payload bytes from the canonical manifest.
+    goal: At most 300 MiB.
+  - id: NFC-07
+    legacy_id: CON-FRM-001
+    meter: One-to-one causal matching during a frozen 10-second display epoch after settling.
+    goal: Match 95% to 100% of eligible opportunities with a 95th-percentile interval error no greater than 10%.
+  - id: NFC-08
+    legacy_id: CON-FRM-002
+    meter: Count frames after settling and before explicit invalidation.
+    goal: Zero frames.
+  - id: NFC-09
+    legacy_id: CON-REC-001
+    meter: From the later of the final resize event and resource availability to acknowledged correctly sized output.
+    goal: At most two destination-display refresh intervals.
+  - id: NFC-10
+    legacy_id: CON-REC-002
+    meter: From an externally observed surface-loss event to acknowledged valid output.
+    goal: At most 250 ms.
+  - id: NFC-11
+    legacy_id: CON-REC-003
+    meter: From the operating-system event to acknowledged valid output.
+    goal: At most 500 ms.
+  - id: NFC-12
+    legacy_id: CON-REC-004
+    meter: From the external device-loss event to acknowledged valid output.
+    goal: At most 2 seconds.
+  - id: NFC-13
+    legacy_id: CON-REC-005
+    meter: Maximum recovery allocation relative to steady-state graphics allocation.
+    goal: At most 2x steady state.
+  - id: NFC-14
+    legacy_id: CON-REC-006
+    meter: Count attempts from the first fault event through success or terminal failure.
+    goal: "At most three attempts, followed by a structured terminal error if recovery fails."
+  - id: NFC-15
+    legacy_id: CON-REC-007
+    meter: Measure from acknowledged recovery success or terminal failure until release.
+    goal: At most 500 ms.
+  - id: NFC-16
+    legacy_id: CON-DET-001
+    meter: Compare encoded raster output from 20 repeated runs. A targeted pixel invariant can replace a whole-view baseline only when preserved evidence shows equal regression sensitivity.
+    goal: Byte-identical output or exact satisfaction of an approved targeted invariant.
+  - id: NFC-17
+    legacy_id: CON-DET-002
+    meter: Apply a predeclared channel threshold or perceptual metric to platform-specific baselines.
+    goal: Every image stays within the frozen threshold.
+  - id: NFC-18
+    legacy_id: CON-UPG-001
+    meter: Sum attributable engineering time and manually resolved non-generated files across the same two transitions.
+    goal: At most 10 person-days and 40 files.
+  - id: NFC-19
+    legacy_id: CON-COMP-001
+    meter: "Inspect process startup, the complete linked production payload, and executed application code."
+    goal: "The production payload omits the runtime, the runtime doesn't start, and application code doesn't execute through it."
+  - id: NFC-20
+    legacy_id: CON-SAFE-001
+    meter: "Layout conformance, ownership, reentrancy, teardown, sanitizer, and stress evidence for every boundary."
+    goal: "No unresolved panic, exception crossing, sanitizer report, deadlock, use-after-free, or double release."
+  - id: NFC-21
+    legacy_id: CON-SEC-001
+    meter: At least 24 CPU-hours of frozen-corpus fuzzing per ingress with memory and undefined-behavior instrumentation.
+    goal: "No unresolved crash, timeout beyond 5 seconds, resource-cap breach, or instrumentation report."
+  - id: NFC-22
+    legacy_id: CON-SEC-002
+    meter: At least 8 CPU-hours of concurrency instrumentation where the environment supports it.
+    goal: "No unresolved race, deadlock, or lifecycle failure."
+  - id: NFC-23
+    legacy_id: CON-SEC-003
+    meter: Measure time from disclosure or detection to applicability triage and from applicability confirmation to remediation or risk acceptance.
+    goal: "Triage critical issues within 1 business day, high issues within 3 business days, and medium issues within 30 calendar days. Remediate critical issues within 7 calendar days and high issues within 14 calendar days. Remediate or accept medium risk within 90 calendar days."
+  - id: NFC-24
+    legacy_id: CON-PRV-001
+    meter: "Inspect schemas, build variants, and captured records for clipboard, entered text, composition, and accessibility content."
+    goal: Zero raw private-content fields or collection paths.
+  - id: NFC-25
+    legacy_id: CON-DIA-001
+    meter: Maximum of 20 matched-pair differences over a frozen 60-second workload.
+    goal: "Less than 1 percentage point CPU, 1 MiB peak resident memory, and 0.05 ms 99th-percentile frame time."
+  - id: NFC-26
+    legacy_id: CON-DST-001
+    meter: "Compare cryptographic hashes from two independent builders for the canonical payload, software bill of materials, notices, and provenance subject."
+    goal: Exact equality.
+  - id: NFC-27
+    legacy_id: CON-LIC-001
+    meter: "Trace every packaged source, binary, font, data file, shader, and generated tool to its license and required notices or offers."
+    goal: 100% coverage.

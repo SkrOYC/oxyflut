@@ -322,7 +322,7 @@ impl EnvironmentInventory {
         self.environment
     }
 
-    /// Returns all collected candidate-neutral fields, including values excluded from lock v5.
+    /// Returns all collected candidate-neutral fields, including values outside the global qualification lock v6.
     #[must_use]
     pub const fn fields(&self) -> &EnvironmentFields {
         &self.fields
@@ -384,7 +384,7 @@ impl EnvironmentInventory {
         ]
     }
 
-    /// Projects this inventory to exactly the environment fields permitted by qualification-lock v5.
+    /// Projects this inventory to exactly the environment fields permitted by the global qualification lock v6.
     #[must_use]
     pub fn lock_environment_value(&self) -> Value {
         json!({
@@ -399,7 +399,7 @@ impl EnvironmentInventory {
 
     /// Returns the complete durable inventory bound to one immutable lock projection.
     ///
-    /// This sidecar preserves all content-bounded observations that lock v5 cannot represent. Its
+    /// This sidecar preserves all content-bounded observations outside the global v6 projection. Its
     /// `lockProjection` path and SHA-256 bind it to the exact six-field projection.
     #[must_use]
     pub fn inventory_value(

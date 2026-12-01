@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::Path;
 
+use oxyflut_qualification::constitution::accepted_adr_body;
 use oxyflut_qualification::schema::SchemaRegistry;
 use serde_json::Value;
 
@@ -14,8 +15,7 @@ use super::{
     same_reference, string_field, string_from, validate_schema,
 };
 
-const EXTERNAL_CONTRACT_LOCK_PATH: &str =
-    ".constitution/tech-spec/contracts/external-contract-lock.json";
+const EXTERNAL_CONTRACT_LOCK_PATH: &str = "qualification/contracts/external-contract-lock.json";
 const EXTERNAL_LOCK_SCHEMA: &str = "urn:oxyflut:schema:external-contract-lock:1";
 const EVIDENCE_SCHEMA: &str = "urn:oxyflut:schema:qualification-evidence:5";
 const SELECTION_SCHEMA: &str = "urn:oxyflut:schema:selection-decision:1";
@@ -152,10 +152,9 @@ pub(super) fn resolve(
     })?;
     let adr_text =
         std::str::from_utf8(&adr_bytes).map_err(|_| invariant("accepted-adr-content"))?;
-    if !adr_has_accepted_status(adr_text)
-        || !adr_selects_candidate(adr_text, candidate)
-        || !adr_cites_verified_evidence(root, adr_text)
-    {
+    let adr_body =
+        accepted_adr_body(adr_text, "ADR-0010").ok_or_else(|| invariant("accepted-adr-content"))?;
+    if !adr_selects_candidate(adr_body, candidate) || !adr_cites_verified_evidence(root, adr_body) {
         return fail("accepted-adr-content");
     }
 
@@ -173,11 +172,6 @@ pub(super) fn resolve(
         )?;
     }
     Err(ReadinessError::ArtifactCannotProveBinding { key: first_untyped })
-}
-
-fn adr_has_accepted_status(adr: &str) -> bool {
-    adr.lines()
-        .any(|line| line.trim() == "**Status:** accepted")
 }
 
 fn adr_selects_candidate(adr: &str, candidate: &str) -> bool {

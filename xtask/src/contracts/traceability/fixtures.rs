@@ -16,8 +16,7 @@ pub(super) fn run_negative_fixture(
     case: &str,
 ) -> Result<FixtureOutcome, Box<dyn Error>> {
     let active = super::active_specification(root)?;
-    let capabilities = super::prd_capabilities(root)?;
-    let flows = super::architecture_flows(root)?;
+    let flows = super::load_flow_bindings(root)?;
     let registry = super::read_json(&root.join(super::REGISTRY_PATH))?;
     let traceability = super::read_json(&root.join(super::TRACEABILITY_PATH))?;
     let platform = super::read_json(&root.join(super::PLATFORM_PATH))?;
@@ -32,7 +31,7 @@ pub(super) fn run_negative_fixture(
                 .pop()
                 .ok_or("traceability must contain a mapping")?;
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings",
             )
         }
@@ -47,7 +46,7 @@ pub(super) fn run_negative_fixture(
                 .pointer_mut("/mappings/1/capabilityId")
                 .ok_or("second capability ID must exist")? = Value::String(duplicate);
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings/1/capabilityId",
             )
         }
@@ -62,7 +61,7 @@ pub(super) fn run_negative_fixture(
                 .pointer_mut("/mappings/0/contractTests")
                 .ok_or("contract tests must exist")? = json!([contract_test, contract_test]);
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings/0/contractTests/1",
             )
         }
@@ -73,7 +72,7 @@ pub(super) fn run_negative_fixture(
                 .ok_or("contract tests must exist")? =
                 json!(["contract::cap_cmp_001", "contract::cap_extra_001"]);
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings/0/contractTests/1",
             )
         }
@@ -84,7 +83,7 @@ pub(super) fn run_negative_fixture(
                 .ok_or("contract test must exist")? =
                 Value::String("contract::cap_renamed_001".to_owned());
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings/0/contractTests/0",
             )
         }
@@ -95,7 +94,7 @@ pub(super) fn run_negative_fixture(
                 .ok_or("first capability ID must exist")? =
                 Value::String("CAP-UNKNOWN-001".to_owned());
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings/0/capabilityId",
             )
         }
@@ -106,7 +105,7 @@ pub(super) fn run_negative_fixture(
                 .ok_or("architecture flow must exist")? =
                 Value::String(".constitution/architecture/flows/stale.md".to_owned());
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings/0/architectureFlow",
             )
         }
@@ -118,7 +117,7 @@ pub(super) fn run_negative_fixture(
                 .ok_or("bindings must be an array")?
                 .clear();
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings/0/bindings",
             )
         }
@@ -131,7 +130,7 @@ pub(super) fn run_negative_fixture(
                 "Canvas::draw_texture",
             )?;
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings/CAP-REN-002/bindings/0/symbols",
             )
         }
@@ -144,7 +143,7 @@ pub(super) fn run_negative_fixture(
                 "OxySubstrateCallbacks.on_semantics_action",
             )?;
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings/CAP-SEM-002/bindings/2/symbols",
             )
         }
@@ -155,7 +154,7 @@ pub(super) fn run_negative_fixture(
                 .ok_or("physical symbol must exist")? =
                 Value::String("MissingPhysicalSymbol".to_owned());
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/mappings/0/bindings/0/symbols/0",
             )
         }
@@ -165,7 +164,7 @@ pub(super) fn run_negative_fixture(
                 .pointer_mut("/specificationVersion")
                 .ok_or("traceability version must exist")? = Value::String("0.0.0".to_owned());
             traceability_fixture(
-                super::validate_traceability(root, &invalid, &active, &capabilities, &flows),
+                super::validate_traceability(root, &invalid, &active, &flows),
                 "/specificationVersion",
             )
         }
@@ -197,7 +196,7 @@ pub(super) fn run_negative_fixture(
         }
         "synthetic-baseline-referenced-by-lock" => {
             let mut lock = lock_with_approved_baseline(root)?;
-            super::validate_lock_baseline(root, &lock, &active, &capabilities)?;
+            super::validate_lock_baseline(root, &lock, &active, &flows)?;
             *lock
                     .pointer_mut("/measurementPolicy/capabilityBaseline/path")
                     .ok_or("lock baseline path must exist")? = Value::String(
@@ -207,10 +206,10 @@ pub(super) fn run_negative_fixture(
             *lock
                 .pointer_mut("/measurementPolicy/capabilityBaseline/sha256")
                 .ok_or("lock baseline digest must exist")? = Value::String(
-                "47728d265ebbecffb8ba087f36410d8c1eb5f814f062971c846a121a181d337b".to_owned(),
+                "65e8a1d7b41c94ab7aaa820c16dc5d27ba3749eaa79d793cb7a1ae46d28e7342".to_owned(),
             );
             traceability_fixture(
-                super::validate_lock_baseline(root, &lock, &active, &capabilities),
+                super::validate_lock_baseline(root, &lock, &active, &flows),
                 "/measurementPolicy/capabilityBaseline/path",
             )
         }
@@ -219,13 +218,13 @@ pub(super) fn run_negative_fixture(
             let (fixture, digest, path) = if case == "missing-baseline-approval-evidence" {
                 (
                     "synthetic-capability-baseline-missing-approval-evidence.json",
-                    "58105df2aedfe4ff6193565f98ed457697cfc9d092dc92303279782e34c6531d",
+                    "9ca0587c55e67dd8208ef91a60299f62637e69b2ebba72a94876d0db04fa7487",
                     "/provenance/approvalEvidence",
                 )
             } else {
                 (
                     "synthetic-capability-baseline-missing-schema-version.json",
-                    "baa6ba1689308086e23e782251bda9edb03baac61c586f03419e483eeac23852",
+                    "562acb6f8d425e2d60f0cd9e819b437d141c3ae8627b4b23112ff2470bbe8af0",
                     "/schemaVersion",
                 )
             };
@@ -238,7 +237,7 @@ pub(super) fn run_negative_fixture(
                 .pointer_mut("/measurementPolicy/capabilityBaseline/sha256")
                 .ok_or("lock baseline digest must exist")? = Value::String(digest.to_owned());
             traceability_fixture(
-                super::validate_lock_baseline(root, &lock, &active, &capabilities),
+                super::validate_lock_baseline(root, &lock, &active, &flows),
                 path,
             )
         }
@@ -253,10 +252,10 @@ pub(super) fn run_negative_fixture(
             *lock
                 .pointer_mut("/measurementPolicy/capabilityBaseline/sha256")
                 .ok_or("lock baseline digest must exist")? = Value::String(
-                "95bd06f985755ddf42bbf97797a7944e8db4c3909e98b3f73c660b0e72d9fa61".to_owned(),
+                "2c05a220189aa6349b3e3e10d0f85ca1bbd9830bed2b136b3d0e86de2a4aeb01".to_owned(),
             );
             traceability_fixture(
-                super::validate_lock_baseline(root, &lock, &active, &capabilities),
+                super::validate_lock_baseline(root, &lock, &active, &flows),
                 "/capabilities/CAP-CMP-001",
             )
         }
@@ -268,7 +267,7 @@ pub(super) fn run_negative_fixture(
                 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_owned(),
             );
             traceability_fixture(
-                super::validate_lock_baseline(root, &lock, &active, &capabilities),
+                super::validate_lock_baseline(root, &lock, &active, &flows),
                 "/measurementPolicy/capabilityBaseline/approvalEvidence/sha256",
             )
         }
@@ -282,7 +281,7 @@ pub(super) fn run_negative_fixture(
                 false,
                 &active,
                 &registry,
-                &".constitution/tech-spec/contracts/platform-contracts.json".parse()?,
+                &"qualification/contracts/platform-contracts.json".parse()?,
             ),
             "/environmentResults/macos/CAP-CMP-001/notApplicable",
         ),
@@ -296,7 +295,7 @@ pub(super) fn run_negative_fixture(
                 false,
                 &active,
                 &registry,
-                &".constitution/tech-spec/contracts/platform-contracts.json".parse()?,
+                &"qualification/contracts/platform-contracts.json".parse()?,
             ),
             "/environmentResults/macos/CAP-CMP-001/notApplicable",
         ),
@@ -560,7 +559,7 @@ fn lock_with_approved_baseline(root: &Path) -> Result<Value, Box<dyn Error>> {
         .pointer_mut("/measurementPolicy/capabilityBaseline")
         .ok_or("lock baseline must exist")? = baseline_reference(
         "qualification/fixtures/contracts/traceability/synthetic-capability-baseline-approved.json",
-        "18b1568c013d20519f240991f28ba4b394c0d26ace136fe8d604b70937fc103e",
+        "3ddc4dd2643c1502e953fa07043536bd370ad8ec36b45ebce6fdcdfae5a938b7",
     );
     Ok(lock)
 }
@@ -626,7 +625,7 @@ pub(super) fn baseline_reference(path: &str, sha256: &str) -> Value {
     json!({
         "path": path,
         "sha256": sha256,
-        "schemaVersion": "4.0.0",
+        "schemaVersion": super::BASELINE_SCHEMA_VERSION,
         "provenance": "approved",
         "approvalEvidence": {
             "path": "qualification/fixtures/contracts/traceability/evidence.txt",

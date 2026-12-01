@@ -17,8 +17,7 @@ use thiserror::Error;
 
 use super::super::{CommandError, CommandOutcome};
 use crate::contracts::{schema, traceability};
-
-const BASELINE_SCHEMA: &str = "urn:oxyflut:schema:capability-baseline:4";
+use traceability::CAPABILITY_BASELINE_SCHEMA as BASELINE_SCHEMA;
 
 /// Validates one candidate-neutral baseline and optionally writes its canonical derived form.
 pub(crate) fn run(arguments: &[String]) -> CommandOutcome {
@@ -102,10 +101,10 @@ where
     registry
         .validate(BASELINE_SCHEMA, &raw)
         .map_err(BaselineCommandError::Schema)?;
-    let (specification_version, capabilities) = traceability::capability_baseline_authority(root)?;
-    let authority = BaselineAuthority::new(specification_version.clone(), capabilities.clone())?;
+    let (specification_version, flows) = traceability::capability_baseline_authority(root)?;
+    let authority = BaselineAuthority::new(specification_version, &flows)?;
     baseline.validate_structure(root, &authority)?;
-    traceability::validate_capability_baseline(root, &raw, &specification_version, &capabilities)?;
+    traceability::validate_baseline_provenance(root, &raw)?;
 
     let output = match output {
         Some(output) => {
@@ -318,6 +317,7 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicU64, Ordering};
 
+    use oxyflut_qualification::baseline::BaselineError;
     use oxyflut_qualification::evidence::{
         EvidenceError, MediaType, canonical_json_bytes, preserve_source, verify_file,
         verify_path_digest, write_canonical_json_to_path,
@@ -358,7 +358,7 @@ mod tests {
         for (fixture, expected) in [
             ("missing-key.json", "schema"),
             ("duplicate-key.json", "baseline"),
-            ("mismatched-flow.json", "baseline"),
+            ("mismatched-flow.json", "flow"),
             ("empty-evidence.json", "schema"),
             ("synthetic-with-approval.json", "schema"),
             ("approved-without-approval-evidence.json", "schema"),
@@ -370,6 +370,12 @@ mod tests {
             match expected {
                 "schema" => assert!(matches!(result, Err(BaselineCommandError::Schema(_)))),
                 "baseline" => assert!(matches!(result, Err(BaselineCommandError::Baseline(_)))),
+                "flow" => assert!(matches!(
+                    result,
+                    Err(BaselineCommandError::Baseline(
+                        BaselineError::ArchitectureFlow
+                    ))
+                )),
                 _ => return Err("baseline fixture must declare an expected error variant".into()),
             }
         }
@@ -666,8 +672,8 @@ mod tests {
             &root,
         )?;
         copy_directory(
-            &source.join(".constitution/tech-spec/data-models"),
-            &root.join(".constitution/tech-spec/data-models"),
+            &source.join("qualification/data-models"),
+            &root.join("qualification/data-models"),
         )?;
         copy_directory(
             &source.join("qualification/schemas"),
@@ -680,7 +686,7 @@ mod tests {
         fs::create_dir_all(parent)?;
         fs::copy(source.join(COMPLETE_FIXTURE), &baseline_path)?;
 
-        let lock_path = root.join(".constitution/tech-spec/contracts/qualification-lock.json");
+        let lock_path = root.join("qualification/contracts/qualification-lock.json");
         let mut lock: Value = serde_json::from_slice(&fs::read(&lock_path)?)?;
         let reference = lock
             .pointer_mut("/measurementPolicy/capabilityBaseline")

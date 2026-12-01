@@ -2,6 +2,8 @@ use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use oxyflut_qualification::baseline::BaselineError;
+use oxyflut_qualification::constitution::accepted_adr_body;
 use oxyflut_qualification::hash::hash_file;
 use serde_json::{Value, json};
 
@@ -72,6 +74,55 @@ fn readiness_fixtures_fail_closed_for_unresolved_inputs_and_baseline_bindings()
             code: "capability-baseline-approval-reference"
         })
     ));
+    Ok(())
+}
+
+#[test]
+fn readiness_rejects_an_approved_baseline_bound_to_an_unrelated_existing_flow()
+-> Result<(), Box<dyn Error>> {
+    let workspace = workspace_root()?;
+    let root = temporary_fixture_root("baseline-wrong-job");
+    fs::create_dir(&root)?;
+    copy_directory(&production_fixture_root()?, &root)?;
+    let registry = schema::compile_workspace(&workspace)?;
+    let phase = super::read_json(&root.join("production-3b-phase.json"))?;
+    let mut lock = super::read_json(&root.join(super::LOCK_PATH))?;
+    let reference = lock
+        .pointer_mut("/measurementPolicy/capabilityBaseline")
+        .and_then(Value::as_object_mut)
+        .ok_or("production lock must reference an approved baseline")?;
+    let path = root.join(
+        reference
+            .get("path")
+            .and_then(Value::as_str)
+            .ok_or("baseline reference must have a path")?,
+    );
+    let mut baseline = super::read_json(&path)?;
+    let flow = ".constitution/architecture/flows/create-custom-controls.md";
+    assert!(root.join(flow).is_file());
+    *baseline
+        .pointer_mut("/capabilities/CAP-CMP-001/flow")
+        .ok_or("baseline must contain a composition flow")? = json!(flow);
+    fs::write(&path, serde_json::to_vec(&baseline)?)?;
+    reference.insert("sha256".to_owned(), json!(hash_file(&path)?.to_string()));
+
+    let result = super::validate_capability_baseline(
+        &root,
+        super::object_field(&lock, "measurementPolicy")?,
+        super::string_field(&phase, "specificationVersion")?,
+        &registry,
+        &mut Vec::new(),
+    );
+    fs::remove_dir_all(&root)?;
+    assert!(
+        matches!(
+            result,
+            Err(ReadinessError::Traceability(
+                traceability::TraceabilityError::Baseline(BaselineError::ArchitectureFlow)
+            ))
+        ),
+        "{result:?}"
+    );
     Ok(())
 }
 
@@ -485,37 +536,66 @@ fn fabricated_promotion_fixtures_reject_lock_candidate_version_selection_and_mis
 fn tampered_canonical_adr_bytes_fail_closed() -> Result<(), Box<dyn Error>> {
     let workspace = workspace_root()?;
     let root = temporary_fixture_root("tampered-adr");
+    fs::create_dir(&root)?;
     copy_directory(&production_fixture_root()?, &root)?;
-    fs::copy(
-        workspace.join("qualification/fixtures/contracts/readiness/tampered-adr.md"),
-        root.join(".constitution/tech-spec/adrs/ADR-0010-production-substrate.md"),
-    )?;
-    let mut phase = read_json(&root.join("production-3b-phase.json"))?;
-    let digest =
-        hash_file(&root.join(".constitution/tech-spec/adrs/ADR-0010-production-substrate.md"))?;
-    let declared = phase
-        .pointer_mut("/promotionEvidence/acceptedAdr0010/sha256")
-        .ok_or("fixture must include the accepted ADR digest")?;
-    *declared = Value::String(digest.to_string());
-    fs::write(
-        root.join("production-3b-phase.json"),
-        format!("{}\n", serde_json::to_string_pretty(&phase)?),
-    )?;
-
-    let registry = schema::compile_workspace(&workspace)?;
-    let result = validate_documents(
-        &root,
-        &read_json(&root.join(super::LOCK_PATH))?,
-        &phase,
-        &registry,
+    let adr_path = root.join(".constitution/tech-spec/adrs/ADR-0010-production-substrate.md");
+    let accepted = fs::read_to_string(&adr_path)?;
+    let (header, body) = accepted
+        .split_once("\n---\n")
+        .ok_or("production fixture must have front matter")?;
+    let (header, _) = header
+        .split_once("\nassumption: ")
+        .ok_or("production fixture must state its assumption")?;
+    let (decision, evidence) = body
+        .split_once("## Evidence")
+        .ok_or("production fixture must cite evidence")?;
+    let unrelated_decision = decision.replace(
+        "Selected candidate: focused.",
+        "Selected candidate: integrated.",
     );
+    let tampered_body = fs::read_to_string(
+        workspace.join("qualification/fixtures/contracts/readiness/tampered-adr.md"),
+    )?;
+    let disguised_decision = format!(
+        "{header}\nassumption: |\n  ## Decision\n  Selected candidate: focused.\n  ## Evidence\n---\n{unrelated_decision}## Evidence{evidence}"
+    );
+    let disguised_evidence = format!(
+        "{header}\nassumption: |\n  {}\n---\n{decision}",
+        evidence.trim()
+    );
+
+    let mut phase = read_json(&root.join("production-3b-phase.json"))?;
+    let registry = schema::compile_workspace(&workspace)?;
+    let lock = read_json(&root.join(super::LOCK_PATH))?;
+    for (description, adr) in [
+        ("tampered Markdown decision", tampered_body),
+        (
+            "candidate selection only in front matter",
+            disguised_decision,
+        ),
+        ("evidence citation only in front matter", disguised_evidence),
+    ] {
+        assert!(
+            accepted_adr_body(&adr, "ADR-0010").is_some(),
+            "{description} must retain accepted front matter"
+        );
+        fs::write(&adr_path, adr)?;
+        let declared = phase
+            .pointer_mut("/promotionEvidence/acceptedAdr0010/sha256")
+            .ok_or("fixture must include the accepted ADR digest")?;
+        *declared = Value::String(hash_file(&adr_path)?.to_string());
+        let result = validate_documents(&root, &lock, &phase, &registry);
+        assert!(
+            matches!(
+                result,
+                Err(ReadinessError::Invariant {
+                    code: "accepted-adr-content"
+                })
+            ),
+            "{description}: {result:?}"
+        );
+    }
     fs::remove_dir_all(&root)?;
-    assert!(matches!(
-        result,
-        Err(ReadinessError::Invariant {
-            code: "accepted-adr-content"
-        })
-    ));
     Ok(())
 }
 

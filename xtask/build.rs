@@ -10,9 +10,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let workspace_root = manifest_directory
         .parent()
         .ok_or_else(|| io::Error::other("xtask has no workspace parent"))?;
-    let substrate_path =
-        workspace_root.join(".constitution/tech-spec/contracts/oxyflut-substrate.rs");
-    let public_path = workspace_root.join(".constitution/tech-spec/contracts/oxyflut-public.rs");
+    let substrate_path = workspace_root.join("qualification/contracts/oxyflut-substrate.rs");
+    let public_path = workspace_root.join("qualification/contracts/oxyflut-public.rs");
     let substrate = fs::read_to_string(&substrate_path)?;
     let public = fs::read_to_string(&public_path)?;
     let generated =

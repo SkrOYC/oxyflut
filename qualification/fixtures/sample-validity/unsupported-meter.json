@@ -1,7 +1,7 @@
 {
   "$schema": "urn:oxyflut:staged:sample-validity:1",
   "schemaVersion": "1.0.0",
-  "lockDigest": "3c96a7c6b3738d8378b2b57a29178fb7d6b693efd0f97f0ba703c3bd57f58fb8",
+  "lockDigest": "14f8d60b817c06b4d25c8b0688d2ffb55c607d7c57eb5bea22b93c686c5b7481",
   "environment": "macos",
   "candidate": "focused",
   "meterVersion": "synthetic-meter-v1",

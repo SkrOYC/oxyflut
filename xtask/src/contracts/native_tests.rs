@@ -198,7 +198,7 @@ fn native_index_units_match_rust_and_platform_contracts_before_range_conversion(
 -> Result<(), Box<dyn Error>> {
     let root = workspace_root()?;
     let platform: Value = serde_json::from_slice(&fs::read(
-        root.join(".constitution/tech-spec/data-models/platform-contracts.schema.json"),
+        root.join("qualification/data-models/platform-contracts.schema.json"),
     )?)?;
     let expected = [
         (

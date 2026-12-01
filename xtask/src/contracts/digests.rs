@@ -12,7 +12,7 @@ use oxyflut_qualification::identifiers::{IdentifierError, RepositoryPath};
 use serde_json::{Map, Value};
 use thiserror::Error;
 
-const CONTRACTS_DIRECTORY: &str = ".constitution/tech-spec/contracts";
+const CONTRACTS_DIRECTORY: &str = "qualification/contracts";
 
 /// A repository file that was confined and verified against its declared digest.
 #[derive(Debug)]

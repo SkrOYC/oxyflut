@@ -309,7 +309,7 @@ fn candidate_report_lines_are_stable_and_content_free() -> Result<(), Box<dyn Er
         line == "blocking: field-path=measurementPolicy.externalContractLock kind=null evidence-path=qualification/schemas/external/proposed-external-contract-lock.json referent=proposal upstream-owner=OXY-C001"
     }));
     for line in [
-        "blocking: field-path=preImplementationKnownUnknowns.capability-and-platform-baselines kind=ku evidence-path=.constitution/tech-spec/contracts/platform-contracts.json upstream-owner=OXY-C002,OXY-C004",
+        "blocking: field-path=preImplementationKnownUnknowns.capability-and-platform-baselines kind=ku evidence-path=qualification/contracts/platform-contracts.json upstream-owner=OXY-C002,OXY-C004",
         "blocking: field-path=preImplementationKnownUnknowns.scoring-anchors-and-two-assessors kind=ku evidence-path=qualification/staged/scoring-anchors.json upstream-owner=OXY-D001",
         "blocking: field-path=preImplementationKnownUnknowns.fuzz-corpora kind=ku evidence-path=qualification/staged/fuzz-corpora.json upstream-owner=OXY-D001",
         "blocking: field-path=preImplementationKnownUnknowns.security-patch-rehearsal kind=ku evidence-path=qualification/staged/security-patch-rehearsal.json upstream-owner=OXY-D001",
@@ -450,14 +450,14 @@ fn staged_external_proposal_without_its_ku_returns_exit_one() -> Result<(), Box<
 }
 
 #[test]
-fn lock_status_never_mutates_constitution() -> Result<(), Box<dyn Error>> {
+fn lock_status_never_mutates_qualification_inputs() -> Result<(), Box<dyn Error>> {
     if skip_on_unsupported_host()? {
         return Ok(());
     }
     let root = source_root()?;
-    let before = constitution_digest(&root)?;
+    let before = qualification_input_digests(&root)?;
     let outcome = run_at_root(&root, "candidate-implementation");
-    let after = constitution_digest(&root)?;
+    let after = qualification_input_digests(&root)?;
 
     assert_eq!(outcome, CommandOutcome::ValidButOpen);
     assert_eq!(before, after);
@@ -474,7 +474,7 @@ fn corrupt_platform_baseline_fails_before_reporting_an_open_gate() -> Result<(),
     copy_directory(&source.join(".constitution"), &root.join(".constitution"))?;
     copy_directory(&source.join("qualification"), &root.join("qualification"))?;
 
-    let platform_path = root.join(".constitution/tech-spec/contracts/platform-contracts.json");
+    let platform_path = root.join("qualification/contracts/platform-contracts.json");
     let original = fs::read_to_string(&platform_path)?;
     let corrupted = original.replacen(
         "\"specificationVersion\": \"0.15.0\"",
@@ -491,7 +491,7 @@ fn corrupt_platform_baseline_fails_before_reporting_an_open_gate() -> Result<(),
         .ok_or("the corrupt platform baseline must fail a pre-implementation family")?;
     assert_eq!(
         invalid_status_line(&failure),
-        "lock status: invalid (exact-set; .constitution/tech-spec/contracts/capability-traceability.json)"
+        "lock status: invalid (exact-set; qualification/contracts/capability-traceability.json)"
     );
     fs::remove_dir_all(root)?;
     Ok(())
@@ -532,12 +532,11 @@ fn complete_fixture_root() -> Result<PathBuf, Box<dyn Error>> {
     )?;
     fs::copy(
         source.join("qualification/schemas/external/proposed-external-contract-lock.json"),
-        root.join(".constitution/tech-spec/contracts/external-contract-lock.json"),
+        root.join("qualification/contracts/external-contract-lock.json"),
     )?;
 
-    let platform_path = root.join(".constitution/tech-spec/contracts/platform-contracts.json");
-    let mut platform =
-        read_json(&ready.join(".constitution/tech-spec/contracts/platform-contracts.json"))?;
+    let platform_path = root.join("qualification/contracts/platform-contracts.json");
+    let mut platform = read_json(&ready.join("qualification/contracts/platform-contracts.json"))?;
     platform
         .as_object_mut()
         .ok_or("complete platform contract must be an object")?
@@ -556,7 +555,7 @@ fn complete_fixture_root() -> Result<PathBuf, Box<dyn Error>> {
     for (field, path) in [
         (
             "rawMeasurementSchema",
-            ".constitution/tech-spec/data-models/raw-measurement.schema.json",
+            "qualification/data-models/raw-measurement.schema.json",
         ),
         (
             "sampleValidityRules",
@@ -564,7 +563,7 @@ fn complete_fixture_root() -> Result<PathBuf, Box<dyn Error>> {
         ),
         (
             "platformContracts",
-            ".constitution/tech-spec/contracts/platform-contracts.json",
+            "qualification/contracts/platform-contracts.json",
         ),
         (
             "externalContractLock",
@@ -716,10 +715,15 @@ fn write_json(path: &Path, value: &Value) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn constitution_digest(root: &Path) -> Result<BTreeMap<PathBuf, String>, Box<dyn Error>> {
-    let directory = root.join(".constitution");
+fn qualification_input_digests(root: &Path) -> Result<BTreeMap<PathBuf, String>, Box<dyn Error>> {
     let mut digests = BTreeMap::new();
-    collect_file_digests(&directory, &mut digests)?;
+    for directory in [
+        ".constitution",
+        "qualification/contracts",
+        "qualification/data-models",
+    ] {
+        collect_file_digests(&root.join(directory), &mut digests)?;
+    }
     Ok(digests)
 }
 

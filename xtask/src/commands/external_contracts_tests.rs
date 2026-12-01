@@ -149,7 +149,7 @@ fn proposal_failures_report_the_mutated_condition_without_touching_active_lock()
         let temporary = staged_root()?;
         let active_lock = temporary
             .path()
-            .join(".constitution/tech-spec/contracts/external-contract-lock.json");
+            .join("qualification/contracts/external-contract-lock.json");
         let before = fs::read(&active_lock)?;
         let fixture = temporary
             .path()
@@ -298,14 +298,6 @@ fn staged_root() -> Result<TemporaryDirectory, Box<dyn Error>> {
     copy_directory(
         &source.join("qualification"),
         &temporary.path().join("qualification"),
-    )?;
-    copy_directory(
-        &source.join(".constitution/tech-spec/data-models"),
-        &temporary.path().join(".constitution/tech-spec/data-models"),
-    )?;
-    copy_directory(
-        &source.join(".constitution/tech-spec/contracts"),
-        &temporary.path().join(".constitution/tech-spec/contracts"),
     )?;
     Ok(temporary)
 }

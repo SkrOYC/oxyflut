@@ -18,7 +18,7 @@ use thiserror::Error;
 use super::super::{CommandError, CommandOutcome};
 
 const FIXTURES_DIRECTORY: &str = "qualification/fixtures/external-contracts";
-const DATA_MODELS_DIRECTORY: &str = ".constitution/tech-spec/data-models";
+const DATA_MODELS_DIRECTORY: &str = "qualification/data-models";
 const PROPOSAL_PATH: &str = "qualification/schemas/external/proposed-external-contract-lock.json";
 const STATEMENT_SCHEMA: &str = "urn:oxyflut:schema:external-in-toto-statement-v1:1";
 const PROVENANCE_SCHEMA: &str = "urn:oxyflut:schema:external-slsa-provenance-v1:1";

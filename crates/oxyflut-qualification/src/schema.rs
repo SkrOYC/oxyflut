@@ -557,7 +557,7 @@ mod tests {
     fn workspace_registry() -> Result<SchemaRegistry, SchemaError> {
         let root = workspace_root()?;
         SchemaRegistry::from_directories(&[
-            root.join(".constitution/tech-spec/data-models"),
+            root.join("qualification/data-models"),
             root.join("qualification/schemas"),
         ])
     }

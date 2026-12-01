@@ -1,6 +1,12 @@
-# Production rendering substrate
+---
+id: ADR-0010
+status: accepted
+date: 2026-08-26
+certainty: assumed
+assumption: This synthetic fixture uses a digest-bound qualification evidence record.
+---
 
-**Status:** accepted
+# Production rendering substrate
 
 ## Context
 

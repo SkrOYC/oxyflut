@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "4.0.0",
+  "schemaVersion": "5.0.0",
   "specificationVersion": "0.15.0",
   "provenance": {
     "kind": "approved",
@@ -7,7 +7,7 @@
   },
   "capabilities": {
     "CAP-CMP-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -16,7 +16,7 @@
       ]
     },
     "CAP-CMP-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -25,7 +25,7 @@
       ]
     },
     "CAP-CMP-003": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -34,7 +34,7 @@
       ]
     },
     "CAP-CMP-004": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -43,7 +43,7 @@
       ]
     },
     "CAP-CMP-005": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -52,7 +52,7 @@
       ]
     },
     "CAP-CMP-006": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -61,7 +61,7 @@
       ]
     },
     "CAP-CMP-007": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -70,7 +70,7 @@
       ]
     },
     "CAP-LAY-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/create-custom-controls.md",
       "testVectors": [
         "basic"
       ],
@@ -79,7 +79,7 @@
       ]
     },
     "CAP-LAY-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/create-custom-controls.md",
       "testVectors": [
         "basic"
       ],
@@ -88,7 +88,7 @@
       ]
     },
     "CAP-SCR-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/create-custom-controls.md",
       "testVectors": [
         "basic"
       ],
@@ -97,7 +97,7 @@
       ]
     },
     "CAP-SCR-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/create-custom-controls.md",
       "testVectors": [
         "basic"
       ],
@@ -106,7 +106,7 @@
       ]
     },
     "CAP-REN-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/create-custom-controls.md",
       "testVectors": [
         "basic"
       ],
@@ -115,7 +115,7 @@
       ]
     },
     "CAP-REN-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/create-custom-controls.md",
       "testVectors": [
         "basic"
       ],
@@ -124,7 +124,7 @@
       ]
     },
     "CAP-REN-003": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/create-custom-controls.md",
       "testVectors": [
         "basic"
       ],
@@ -133,7 +133,7 @@
       ]
     },
     "CAP-AST-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -142,7 +142,7 @@
       ]
     },
     "CAP-AST-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -151,7 +151,7 @@
       ]
     },
     "CAP-AST-003": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -160,7 +160,7 @@
       ]
     },
     "CAP-AST-004": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -169,7 +169,7 @@
       ]
     },
     "CAP-VIEW-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/run-independent-windows.md",
       "testVectors": [
         "basic"
       ],
@@ -178,7 +178,7 @@
       ]
     },
     "CAP-VIEW-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/run-independent-windows.md",
       "testVectors": [
         "basic"
       ],
@@ -187,7 +187,7 @@
       ]
     },
     "CAP-VIEW-003": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/run-independent-windows.md",
       "testVectors": [
         "basic"
       ],
@@ -196,7 +196,7 @@
       ]
     },
     "CAP-VIEW-004": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/run-independent-windows.md",
       "testVectors": [
         "basic"
       ],
@@ -205,7 +205,7 @@
       ]
     },
     "CAP-VIEW-005": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/verify-interface-headlessly.md",
       "testVectors": [
         "basic"
       ],
@@ -214,7 +214,7 @@
       ]
     },
     "CAP-REC-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/run-independent-windows.md",
       "testVectors": [
         "basic"
       ],
@@ -223,7 +223,7 @@
       ]
     },
     "CAP-INP-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -232,7 +232,7 @@
       ]
     },
     "CAP-INP-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -241,7 +241,7 @@
       ]
     },
     "CAP-FOC-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "testVectors": [
         "basic"
       ],
@@ -250,7 +250,7 @@
       ]
     },
     "CAP-TXT-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "testVectors": [
         "basic"
       ],
@@ -259,7 +259,7 @@
       ]
     },
     "CAP-TXT-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "testVectors": [
         "basic"
       ],
@@ -268,7 +268,7 @@
       ]
     },
     "CAP-TXT-003": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "testVectors": [
         "basic"
       ],
@@ -277,7 +277,7 @@
       ]
     },
     "CAP-IME-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "testVectors": [
         "basic"
       ],
@@ -286,7 +286,7 @@
       ]
     },
     "CAP-CLP-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "testVectors": [
         "basic"
       ],
@@ -295,7 +295,7 @@
       ]
     },
     "CAP-I18N-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "testVectors": [
         "basic"
       ],
@@ -304,7 +304,7 @@
       ]
     },
     "CAP-SEM-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "testVectors": [
         "basic"
       ],
@@ -313,7 +313,7 @@
       ]
     },
     "CAP-SEM-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "testVectors": [
         "basic"
       ],
@@ -322,7 +322,7 @@
       ]
     },
     "CAP-PLT-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "testVectors": [
         "basic"
       ],
@@ -331,7 +331,7 @@
       ]
     },
     "CAP-OS-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -340,7 +340,7 @@
       ]
     },
     "CAP-OS-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/build-desktop-interface.md",
       "testVectors": [
         "basic"
       ],
@@ -349,7 +349,7 @@
       ]
     },
     "CAP-TST-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/verify-interface-headlessly.md",
       "testVectors": [
         "basic"
       ],
@@ -358,7 +358,7 @@
       ]
     },
     "CAP-TST-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/verify-interface-headlessly.md",
       "testVectors": [
         "basic"
       ],
@@ -367,7 +367,7 @@
       ]
     },
     "CAP-TST-003": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/verify-interface-headlessly.md",
       "testVectors": [
         "basic"
       ],
@@ -376,7 +376,7 @@
       ]
     },
     "CAP-TST-004": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/verify-interface-headlessly.md",
       "testVectors": [
         "basic"
       ],
@@ -385,7 +385,7 @@
       ]
     },
     "CAP-DST-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "testVectors": [
         "basic"
       ],
@@ -394,7 +394,7 @@
       ]
     },
     "CAP-SEC-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "testVectors": [
         "basic"
       ],
@@ -403,7 +403,7 @@
       ]
     },
     "CAP-DIA-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/diagnose-local-failures.md",
       "testVectors": [
         "basic"
       ],
@@ -412,7 +412,7 @@
       ]
     },
     "CAP-DIA-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/diagnose-local-failures.md",
       "testVectors": [
         "basic"
       ],
@@ -421,7 +421,7 @@
       ]
     },
     "CAP-DIA-003": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/diagnose-local-failures.md",
       "testVectors": [
         "basic"
       ],
@@ -430,7 +430,7 @@
       ]
     },
     "CAP-DIA-004": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/diagnose-local-failures.md",
       "testVectors": [
         "basic"
       ],
@@ -439,7 +439,7 @@
       ]
     },
     "CAP-SUB-001": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "testVectors": [
         "basic"
       ],
@@ -448,7 +448,7 @@
       ]
     },
     "CAP-SUB-002": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "testVectors": [
         "basic"
       ],
@@ -457,7 +457,7 @@
       ]
     },
     "CAP-SUB-003": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "testVectors": [
         "basic"
       ],
@@ -466,7 +466,7 @@
       ]
     },
     "CAP-SUB-004": {
-      "flow": ".constitution/architecture/flows/cap-example.md",
+      "flow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "testVectors": [
         "basic"
       ],
