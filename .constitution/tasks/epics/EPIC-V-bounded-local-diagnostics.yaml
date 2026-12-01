@@ -111,13 +111,13 @@ closeout:
         - crates/oxyflut-diagnostics/src/recorder.rs
         - crates/oxyflut-diagnostics/src/sinks/file.rs
       commit: 9e3abd3dbe563c039fe96532c3ec29fea6275993
-    - summary: "LocalDiagnosticSink implementors own exactly-once queue-full and sink-failure counters for synchronous rejections and accepted records later discarded asynchronously; recorders report post-ownership sink loss by subtracting a construction-time baseline."
+    - summary: "The pinned two-method LocalDiagnosticSink contract remains exact, while the crate-local LocalDiagnosticSinkDropCounts extension exposes exactly-once queue-full and sink-failure counters; recorders report post-ownership sink loss by subtracting a construction-time baseline."
       kind: contract_shape
       paths:
         - crates/oxyflut-diagnostics/src/sinks/mod.rs
         - crates/oxyflut-diagnostics/src/recorder.rs
         - crates/oxyflut-diagnostics/src/counters.rs
-      commit: 805f5011387da50b6bc742468146a8a71dbf6065
+      commit: 68944ea4c8431565d0ec5794c0c6b503b374cf1a
     - summary: "Machine-local admission revalidates canonicalized file and directory paths so symlink or junction resolution cannot bypass UNC and device-prefix rejection, and Linux rejects kernel/FUSE network filesystem types including smb3, GVFS, and KIO shares."
       kind: pattern
       paths:
@@ -128,6 +128,6 @@ closeout:
       evidence:
         kind: repository
         ref: crates/oxyflut-diagnostics/tests/contract.rs
-        version: 805f5011387da50b6bc742468146a8a71dbf6065
+        version: 68944ea4c8431565d0ec5794c0c6b503b374cf1a
         date: 2026-12-01
         note: "Contract tests exercise machine-local admission, bounded nonblocking loss accounting, monotonic bounded-lifetime correlation, privacy-closed scalar records, schema conformance, and all thirteen registry events."
