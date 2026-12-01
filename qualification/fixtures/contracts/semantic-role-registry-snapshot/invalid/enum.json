@@ -1,0 +1,37 @@
+{
+  "$schema": "urn:oxyflut:schema:semantic-role-registry-snapshot:1",
+  "schemaVersion": "1.0.0",
+  "sourceRegistryPath": ".constitution/tech-spec/contracts/semantic-role-registry.json",
+  "sourceRegistrySha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "roleEnumerationRule": "stage3-semantic-role-registry-v1",
+  "codeStabilityRule": "u32-append-only-never-reuse-v1",
+  "roleVocabularySources": [
+    {
+      "environment": "macos",
+      "vocabulary": "UnsupportedVocabulary",
+      "url": "https://developer.apple.com/documentation/appkit/nsaccessibility-swift.struct/role"
+    },
+    {
+      "environment": "windows",
+      "vocabulary": "UI Automation Control Types",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-controltypesoverview"
+    },
+    {
+      "environment": "wayland-x11",
+      "vocabulary": "AtspiRole",
+      "url": "https://gnome.pages.gitlab.gnome.org/at-spi2-core/devel-docs/doc-org.a11y.atspi.Accessible.html"
+    }
+  ],
+  "roles": [
+    {
+      "name": "button",
+      "code": 0,
+      "ax": {
+        "role": "button",
+        "subrole": null
+      },
+      "uia": "Button",
+      "atspi": "push-button"
+    }
+  ]
+}

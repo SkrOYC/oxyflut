@@ -17,6 +17,9 @@ const FIXTURES_DIRECTORY: &str = "qualification/fixtures/contracts";
 const SCHEMA_FILE_SUFFIX: &str = ".schema.json";
 const INSTANCE_FILE_SUFFIX: &str = ".json";
 const EXPECTED_FILE_SUFFIX: &str = ".expected.json";
+const SEMANTIC_ROLE_REGISTRY_SCHEMA_IDENTITY: &str = "urn:oxyflut:schema:semantic-role-registry:1";
+const SEMANTIC_ROLE_REGISTRY_SNAPSHOT_SCHEMA_IDENTITY: &str =
+    "urn:oxyflut:schema:semantic-role-registry-snapshot:1";
 
 /// Counts the offline schema work completed by one validation run.
 #[derive(Debug, Eq, PartialEq)]
@@ -61,6 +64,8 @@ pub(crate) enum ContractSchemaError {
     RemoteSchema { path: PathBuf },
     #[error("fixture corpus does not meet its declared result")]
     Fixture { path: PathBuf },
+    #[error("semantic-role registry violates role ordering or uniqueness")]
+    SemanticRoleCrossItem { path: PathBuf },
     #[error("migration fixture does not preserve its source binding")]
     MigrationFixture,
 }
@@ -88,6 +93,10 @@ impl ContractSchemaError {
             Self::FixtureSchema { path, .. } | Self::Fixture { path } => {
                 ContractSchemaFailure::Fixtures(path.clone())
             }
+            Self::SemanticRoleCrossItem { path } if path.starts_with(&fixture_root) => {
+                ContractSchemaFailure::Fixtures(path.clone())
+            }
+            Self::SemanticRoleCrossItem { path } => ContractSchemaFailure::Instances(path.clone()),
             Self::MigrationFixture => {
                 ContractSchemaFailure::Fixtures(fixture_root.join("migration"))
             }
@@ -142,6 +151,11 @@ pub(crate) fn validate_compiled_workspace(
                 path: instance.path.clone(),
                 source,
             })?;
+        validate_semantic_role_cross_item_rules(
+            &instance.schema_identity,
+            &instance.value,
+            &instance.path,
+        )?;
     }
     let fixture_count = run_fixture_corpus(root, registry)?;
     validate_migration_fixture(root)?;
@@ -349,6 +363,7 @@ fn validate_fixture_directory(
                 registry
                     .validate(schema_identity, &value)
                     .map_err(|_| ContractSchemaError::Fixture { path: path.clone() })?;
+                validate_semantic_role_cross_item_rules(schema_identity, &value, &path)?;
             } else {
                 validate_invalid_fixture(&path, schema_identity, &value, registry)?;
             }
@@ -469,6 +484,45 @@ fn error_locations_match(expected: &[FixtureErrorLocation], actual: &[Validation
         .collect::<Vec<_>>();
     actual_locations.sort_unstable();
     expected == actual_locations
+}
+
+fn validate_semantic_role_cross_item_rules(
+    schema_identity: &str,
+    value: &Value,
+    path: &Path,
+) -> Result<(), ContractSchemaError> {
+    if is_semantic_role_schema(schema_identity) && !semantic_role_cross_item_rules_hold(value) {
+        return Err(ContractSchemaError::SemanticRoleCrossItem {
+            path: path.to_path_buf(),
+        });
+    }
+    Ok(())
+}
+
+fn is_semantic_role_schema(identity: &str) -> bool {
+    identity == SEMANTIC_ROLE_REGISTRY_SCHEMA_IDENTITY
+        || identity == SEMANTIC_ROLE_REGISTRY_SNAPSHOT_SCHEMA_IDENTITY
+}
+
+fn semantic_role_cross_item_rules_hold(value: &Value) -> bool {
+    let Some(roles) = value.get("roles").and_then(Value::as_array) else {
+        return false;
+    };
+    let mut previous_name: Option<&str> = None;
+    let mut codes = BTreeSet::new();
+    for role in roles {
+        let Some(name) = role.get("name").and_then(Value::as_str) else {
+            return false;
+        };
+        let Some(code) = role.get("code").and_then(Value::as_u64) else {
+            return false;
+        };
+        if previous_name.is_some_and(|previous| previous >= name) || !codes.insert(code) {
+            return false;
+        }
+        previous_name = Some(name);
+    }
+    true
 }
 
 #[derive(Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -606,7 +660,8 @@ mod tests {
 
     use super::{
         FIXTURES_DIRECTORY, FixtureErrorLocation, compile_workspace, discover_contract_instances,
-        error_locations_match, read_json, validate_workspace,
+        error_locations_match, read_json, semantic_role_cross_item_rules_hold,
+        validate_semantic_role_cross_item_rules, validate_workspace,
     };
 
     const PHASE_V1_SCHEMA: &str = "urn:oxyflut:schema:specification-phase:1";
@@ -616,7 +671,7 @@ mod tests {
     fn schema_compiles_committed_contract_instances_and_fixture_corpus()
     -> Result<(), Box<dyn Error>> {
         let report = validate_workspace(&workspace_root()?)?;
-        assert_eq!(report.schema_count, 18);
+        assert_eq!(report.schema_count, 20);
         assert_eq!(report.instance_count, 6);
         assert!(report.fixture_count >= 80);
         Ok(())
@@ -851,6 +906,56 @@ mod tests {
                 )
         ));
         Ok(())
+    }
+
+    #[test]
+    fn semantic_role_cross_item_rules_require_sorted_unique_names_and_codes() {
+        assert!(semantic_role_cross_item_rules_hold(&json!({
+            "roles": [
+                { "name": "alpha", "code": 0 },
+                { "name": "beta", "code": 1 }
+            ]
+        })));
+        let unsorted = json!({
+            "roles": [
+                { "name": "beta", "code": 0 },
+                { "name": "alpha", "code": 1 }
+            ]
+        });
+        assert!(!semantic_role_cross_item_rules_hold(&unsorted));
+        for identity in [
+            super::SEMANTIC_ROLE_REGISTRY_SCHEMA_IDENTITY,
+            super::SEMANTIC_ROLE_REGISTRY_SNAPSHOT_SCHEMA_IDENTITY,
+        ] {
+            assert!(matches!(
+                validate_semantic_role_cross_item_rules(
+                    identity,
+                    &unsorted,
+                    Path::new("semantic-role-registry.json"),
+                ),
+                Err(super::ContractSchemaError::SemanticRoleCrossItem { .. })
+            ));
+        }
+        assert!(
+            validate_semantic_role_cross_item_rules(
+                "urn:oxyflut:schema:raw-measurement:2",
+                &unsorted,
+                Path::new("raw-measurement.json"),
+            )
+            .is_ok()
+        );
+        assert!(!semantic_role_cross_item_rules_hold(&json!({
+            "roles": [
+                { "name": "alpha", "code": 0 },
+                { "name": "alpha", "code": 1 }
+            ]
+        })));
+        assert!(!semantic_role_cross_item_rules_hold(&json!({
+            "roles": [
+                { "name": "alpha", "code": 0 },
+                { "name": "beta", "code": 0 }
+            ]
+        })));
     }
 
     #[test]
