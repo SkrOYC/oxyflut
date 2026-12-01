@@ -45,52 +45,52 @@ const POLICY_FIELDS: &[PolicyField] = &[
     PolicyField {
         name: "rawMeasurementSchema",
         evidence_path: Some("qualification/data-models/raw-measurement.schema.json"),
-        upstream_owner: "OXY-C003",
+        upstream_owner: "Stage 3",
     },
     PolicyField {
         name: "sampleValidityRules",
         evidence_path: Some("qualification/schemas/sample-validity.schema.json"),
-        upstream_owner: "OXY-C003",
+        upstream_owner: "Stage 3",
     },
     PolicyField {
         name: "capabilityBaseline",
         evidence_path: None,
-        upstream_owner: "OXY-C002",
+        upstream_owner: "Stage 3",
     },
     PolicyField {
         name: "platformContracts",
         evidence_path: Some("qualification/contracts/platform-contracts.json"),
-        upstream_owner: "OXY-C004",
+        upstream_owner: "Stage 3",
     },
     PolicyField {
         name: "scoringAnchors",
         evidence_path: Some("qualification/staged/scoring-anchors.json"),
-        upstream_owner: "OXY-D001",
+        upstream_owner: "next Stage 4 epic",
     },
     PolicyField {
         name: "assessors",
         evidence_path: Some("qualification/staged/assessors.json"),
-        upstream_owner: "OXY-D001",
+        upstream_owner: "next Stage 4 epic",
     },
     PolicyField {
         name: "fuzzCorpora",
         evidence_path: Some("qualification/staged/fuzz-corpora.json"),
-        upstream_owner: "OXY-D001",
+        upstream_owner: "Stage 3",
     },
     PolicyField {
         name: "securityPatchRehearsal",
         evidence_path: Some("qualification/staged/security-patch-rehearsal.json"),
-        upstream_owner: "OXY-D001",
+        upstream_owner: "Stage 3",
     },
     PolicyField {
         name: "externalContractLock",
         evidence_path: None,
-        upstream_owner: "OXY-C001",
+        upstream_owner: "Stage 3",
     },
     PolicyField {
         name: "layoutVisitCap",
         evidence_path: None,
-        upstream_owner: "OXY-D001",
+        upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
     },
 ];
 /// Looks up conventional repository paths for measurement-policy fields.
@@ -137,79 +137,79 @@ const KNOWN_UNKNOWN_BINDINGS: &[KnownUnknownBinding] = &[
         known_unknown: "minimum-platform-and-protocol-versions",
         required_field: "referenceEnvironments",
         evidence_path: None,
-        upstream_owner: "OXY-C004",
+        upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
     },
     KnownUnknownBinding {
         known_unknown: "hardware-gpu-driver-and-system-package-locks",
         required_field: "referenceEnvironments",
         evidence_path: None,
-        upstream_owner: "OXY-C004",
+        upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
     },
     KnownUnknownBinding {
         known_unknown: "reference-application-scenes-scripts-fonts-assets-windows-cache-and-flags",
         required_field: "workload",
         evidence_path: None,
-        upstream_owner: "OXY-D001",
+        upstream_owner: "next Stage 4 epic",
     },
     KnownUnknownBinding {
         known_unknown: "raw-measurement-and-sample-validity-contracts",
         required_field: "measurementPolicy.sampleValidityRules",
         evidence_path: Some("qualification/schemas/sample-validity.schema.json"),
-        upstream_owner: "OXY-C003",
+        upstream_owner: "Stage 3",
     },
     KnownUnknownBinding {
         known_unknown: "capability-and-platform-baselines",
         required_field: "measurementPolicy.capabilityBaseline",
         evidence_path: Some("qualification/contracts/platform-contracts.json"),
-        upstream_owner: "OXY-C002,OXY-C004",
+        upstream_owner: "Stage 3",
     },
     KnownUnknownBinding {
         known_unknown: "independent-presentation-opportunity-sources",
         required_field: "measurementPolicy.platformContracts",
         evidence_path: Some("qualification/contracts/platform-contracts.json"),
-        upstream_owner: "OXY-C004",
+        upstream_owner: "Wayland x86-64 reference host",
     },
     KnownUnknownBinding {
         known_unknown: "complete-ime-editing-geometry-and-accessibility-maps",
         required_field: "measurementPolicy.platformContracts",
         evidence_path: Some("qualification/contracts/platform-contracts.json"),
-        upstream_owner: "OXY-C004",
+        upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
     },
     KnownUnknownBinding {
         known_unknown: "scoring-anchors-and-two-assessors",
         required_field: "measurementPolicy.scoringAnchors",
         evidence_path: Some("qualification/staged/scoring-anchors.json"),
-        upstream_owner: "OXY-D001",
+        upstream_owner: "Assessor 2",
     },
     KnownUnknownBinding {
         known_unknown: "fuzz-corpora",
         required_field: "measurementPolicy.fuzzCorpora",
         evidence_path: Some("qualification/staged/fuzz-corpora.json"),
-        upstream_owner: "OXY-D001",
+        upstream_owner: "Stage 3",
     },
     KnownUnknownBinding {
         known_unknown: "security-patch-rehearsal",
         required_field: "measurementPolicy.securityPatchRehearsal",
         evidence_path: Some("qualification/staged/security-patch-rehearsal.json"),
-        upstream_owner: "OXY-D001",
+        upstream_owner: "Stage 3",
     },
     KnownUnknownBinding {
         known_unknown: "layout-visit-cap",
         required_field: "measurementPolicy.layoutVisitCap",
         evidence_path: None,
-        upstream_owner: "OXY-D001",
+        upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
     },
     KnownUnknownBinding {
         known_unknown: EXTERNAL_CONTRACT_LOCK_KNOWN_UNKNOWN,
         required_field: "measurementPolicy.externalContractLock",
         evidence_path: None,
-        upstream_owner: "OXY-C001",
+        upstream_owner: "Stage 3",
     },
     KnownUnknownBinding {
         known_unknown: "resolved-tool-digests",
         required_field: "resolvedTools",
         evidence_path: Some("qualification/tools/native-contract-toolchain.json"),
-        upstream_owner: "OXY-A008",
+        upstream_owner: "Stage 3",
     },
 ];
 
@@ -464,7 +464,7 @@ pub fn candidate_implementation_report(
             "candidateImplementationReady",
             BlockingKind::Unresolved,
             None,
-            Some("Stage-3-reconciliation"),
+            Some("Stage 3"),
         ),
         Some(_) | None => {
             return Err(ReadinessError::InvalidLock {
@@ -545,7 +545,7 @@ fn collect_candidate_artifacts(lock: &Map<String, Value>, blocking: &mut Vec<Rea
             "candidateArtifacts",
             BlockingKind::Missing,
             None,
-            Some("OXY-D001"),
+            Some("Stage 3"),
         );
         return;
     };
@@ -556,7 +556,7 @@ fn collect_candidate_artifacts(lock: &Map<String, Value>, blocking: &mut Vec<Rea
                 &format!("candidateArtifacts.{artifact}"),
                 BlockingKind::Missing,
                 None,
-                Some("OXY-D001"),
+                Some("Stage 3"),
             );
             continue;
         };
@@ -567,7 +567,7 @@ fn collect_candidate_artifacts(lock: &Map<String, Value>, blocking: &mut Vec<Rea
             "sha256",
             &format!("{prefix}.sha256"),
             None,
-            "OXY-D001",
+            "Stage 3",
         );
         collect_nullable_member(
             blocking,
@@ -575,7 +575,7 @@ fn collect_candidate_artifacts(lock: &Map<String, Value>, blocking: &mut Vec<Rea
             "sizeBytes",
             &format!("{prefix}.sizeBytes"),
             None,
-            "OXY-D001",
+            "Stage 3",
         );
         if artifact_value.get("httpVerified") == Some(&Value::Bool(false)) {
             push_block(
@@ -583,7 +583,7 @@ fn collect_candidate_artifacts(lock: &Map<String, Value>, blocking: &mut Vec<Rea
                 &format!("{prefix}.httpVerified"),
                 BlockingKind::Unresolved,
                 None,
-                Some("OXY-D001"),
+                Some("Stage 3"),
             );
         }
     }
@@ -599,7 +599,7 @@ fn collect_reference_environments(
             "referenceEnvironments",
             BlockingKind::Missing,
             None,
-            Some("OXY-C004"),
+            Some("macOS arm64 and Windows x86-64 reference hosts"),
         );
         return;
     };
@@ -610,7 +610,7 @@ fn collect_reference_environments(
                 &format!("referenceEnvironments.{environment}"),
                 BlockingKind::Missing,
                 None,
-                Some("OXY-C004"),
+                Some("macOS arm64 and Windows x86-64 reference hosts"),
             );
             continue;
         };
@@ -621,7 +621,7 @@ fn collect_reference_environments(
                 field,
                 &format!("referenceEnvironments.{environment}.{field}"),
                 None,
-                "OXY-C004",
+                "macOS arm64 and Windows x86-64 reference hosts",
             );
         }
     }
@@ -634,7 +634,7 @@ fn collect_workload(lock: &Map<String, Value>, blocking: &mut Vec<ReadinessBlock
             "workload",
             BlockingKind::Missing,
             None,
-            Some("OXY-D001"),
+            Some("next Stage 4 epic"),
         );
         return;
     };
@@ -645,7 +645,7 @@ fn collect_workload(lock: &Map<String, Value>, blocking: &mut Vec<ReadinessBlock
             field,
             &format!("workload.{field}"),
             None,
-            "OXY-D001",
+            "next Stage 4 epic",
         );
     }
 }
@@ -661,7 +661,7 @@ fn collect_measurement_policy(
             "measurementPolicy",
             BlockingKind::Missing,
             None,
-            Some("OXY-D001"),
+            Some("Stage 3"),
         );
         return Ok(());
     };
@@ -885,27 +885,27 @@ mod tests {
                 (
                     "sampleValidityRules",
                     "qualification/schemas/sample-validity.schema.json",
-                    "OXY-C003",
+                    "Stage 3",
                 ),
                 (
                     "scoringAnchors",
                     "qualification/staged/scoring-anchors.json",
-                    "OXY-D001",
+                    "next Stage 4 epic",
                 ),
                 (
                     "assessors",
                     "qualification/staged/assessors.json",
-                    "OXY-D001",
+                    "next Stage 4 epic",
                 ),
                 (
                     "fuzzCorpora",
                     "qualification/staged/fuzz-corpora.json",
-                    "OXY-D001",
+                    "Stage 3",
                 ),
                 (
                     "securityPatchRehearsal",
                     "qualification/staged/security-patch-rehearsal.json",
-                    "OXY-D001",
+                    "Stage 3",
                 ),
             ]
         );
