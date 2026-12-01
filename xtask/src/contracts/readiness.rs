@@ -26,7 +26,7 @@ const RAW_MEASUREMENT_SCHEMA_PATH: &str =
     ".constitution/tech-spec/data-models/raw-measurement.schema.json";
 const TOOLCHAIN_MANIFEST_PATH: &str = "qualification/tools/native-contract-toolchain.json";
 const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:5";
-const PHASE_SCHEMA: &str = "urn:oxyflut:schema:specification-phase:1";
+const PHASE_SCHEMA: &str = "urn:oxyflut:schema:specification-phase:2";
 const BASELINE_SCHEMA: &str = "urn:oxyflut:schema:capability-baseline:4";
 const PLATFORM_SCHEMA: &str = "urn:oxyflut:schema:platform-contracts:5";
 const EXTERNAL_LOCK_SCHEMA: &str = "urn:oxyflut:schema:external-contract-lock:1";

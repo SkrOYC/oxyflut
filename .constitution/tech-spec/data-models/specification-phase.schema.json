@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:oxyflut:schema:specification-phase:1",
+  "$id": "urn:oxyflut:schema:specification-phase:2",
   "title": "Oxyflut specification phase",
   "type": "object",
   "additionalProperties": false,
@@ -17,7 +17,7 @@
   ],
   "properties": {
     "$schema": { "type": "string" },
-    "schemaVersion": { "const": "1.0.0" },
+    "schemaVersion": { "const": "2.0.0" },
     "specificationVersion": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
@@ -121,6 +121,7 @@
           "productionReady": { "const": true },
           "permittedStage4Scopes": {
             "type": "array",
+            "items": { "enum": ["qualification", "production"] },
             "contains": { "const": "production" }
           },
           "requiredSuccessor": { "const": "none" },

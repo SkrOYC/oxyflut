@@ -1,6 +1,6 @@
 {
   "$schema": "../data-models/specification-phase.schema.json",
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "specificationVersion": "0.15.0",
   "phase": "qualification-3a",
   "productionReady": true,
