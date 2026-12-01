@@ -1556,3 +1556,193 @@ fn ime_response_payloads_are_validated_before_acknowledgement() -> Result<(), Nu
     );
     Ok(())
 }
+
+#[test]
+fn empty_and_blank_line_hit_testing_keeps_caret_on_the_hit_line() -> Result<(), NullError> {
+    let mut substrate = NullSubstrate::new();
+
+    let trailing_text = "a\n";
+    let trailing_run = text_style_run(trailing_text)?;
+    let trailing = substrate
+        .text()
+        .layout_paragraph(&[trailing_run], trailing_text, 100.0)?;
+    assert_eq!(trailing.line_count(), 2);
+    let trailing_hit = substrate
+        .text()
+        .hit_test(&trailing, Point { x: 1.0, y: 13.0 })?;
+    assert_eq!(trailing_hit.index, TextIndex::Logical(2));
+    assert_eq!(trailing_hit.affinity, TextAffinity::Downstream);
+    let trailing_caret =
+        substrate
+            .text()
+            .caret_rect(&trailing, trailing_hit.index, trailing_hit.affinity)?;
+    assert_close(trailing_caret.origin.x, 0.0);
+    assert_close(trailing_caret.origin.y, 12.0);
+
+    let blank_text = "a\n\nb";
+    let blank_run = text_style_run(blank_text)?;
+    let blank = substrate
+        .text()
+        .layout_paragraph(&[blank_run], blank_text, 100.0)?;
+    assert_eq!(blank.line_count(), 3);
+    let blank_hit = substrate
+        .text()
+        .hit_test(&blank, Point { x: 1.0, y: 13.0 })?;
+    assert_eq!(blank_hit.index, TextIndex::Logical(2));
+    assert_eq!(blank_hit.affinity, TextAffinity::Downstream);
+    let blank_caret = substrate
+        .text()
+        .caret_rect(&blank, blank_hit.index, blank_hit.affinity)?;
+    assert_close(blank_caret.origin.x, 0.0);
+    assert_close(blank_caret.origin.y, 12.0);
+
+    let non_empty_hit = substrate
+        .text()
+        .hit_test(&trailing, Point { x: 50.0, y: 1.0 })?;
+    assert_eq!(non_empty_hit.index, TextIndex::Logical(1));
+    assert_eq!(non_empty_hit.affinity, TextAffinity::Upstream);
+    let non_empty_caret =
+        substrate
+            .text()
+            .caret_rect(&trailing, non_empty_hit.index, non_empty_hit.affinity)?;
+    assert_close(non_empty_caret.origin.x, 6.0);
+    assert_close(non_empty_caret.origin.y, 0.0);
+    Ok(())
+}
+
+#[test]
+fn headless_only_substrate_drains_without_installed_events() -> Result<(), NullError> {
+    let mut substrate = NullSubstrate::new();
+    let texture = substrate.realize_texture(
+        ResourceGeneration(1),
+        PixelSize {
+            width: 1,
+            height: 1,
+        },
+        PixelFormat::Rgba8888,
+        &[255, 255, 255, 255],
+    )?;
+    let text = "hi";
+    let run = text_style_run(text)?;
+    let paragraph = substrate.text().layout_paragraph(&[run], text, 100.0)?;
+    let mut builder = substrate.create_scene_builder()?;
+    builder.draw_rect(rect(0.0, 0.0, 2.0, 2.0), &solid_paint(1.0, 0.0, 0.0, 1.0))?;
+    builder.draw_texture(
+        &texture,
+        rect(0.0, 0.0, 1.0, 1.0),
+        &solid_paint(1.0, 1.0, 1.0, 1.0),
+    )?;
+    builder.draw_paragraph(&paragraph, Point { x: 0.0, y: 0.0 })?;
+    let scene = builder.build()?;
+    let metrics = HeadlessMetrics {
+        logical_size: Size {
+            width: 4.0,
+            height: 4.0,
+        },
+        physical_size: PixelSize {
+            width: 4,
+            height: 4,
+        },
+        device_pixel_ratio: 1.0,
+    };
+    let mut output = vec![0_u8; 64];
+    substrate.render_headless(&scene, metrics, &mut output)?;
+    assert!(output.iter().any(|byte| *byte != 0));
+
+    substrate.begin_shutdown()?;
+    substrate.drain(10)?;
+    substrate.drain(11)?;
+    assert_eq!(substrate.host_queue_len(), 0);
+    Ok(())
+}
+
+#[test]
+fn zero_area_rectangles_rasterize_no_pixels_at_fractional_origins() -> Result<(), NullError> {
+    let mut substrate = NullSubstrate::new();
+    let metrics = HeadlessMetrics {
+        logical_size: Size {
+            width: 4.0,
+            height: 4.0,
+        },
+        physical_size: PixelSize {
+            width: 4,
+            height: 4,
+        },
+        device_pixel_ratio: 1.0,
+    };
+    let paint = solid_paint(1.0, 0.0, 0.0, 1.0);
+
+    let zero_area_rects = [
+        rect(0.5, 0.0, 0.0, 4.0),
+        rect(0.0, 0.5, 4.0, 0.0),
+        rect(0.5, 0.5, 0.0, 0.0),
+    ];
+    for zero_area in zero_area_rects {
+        let mut builder = substrate.create_scene_builder()?;
+        builder.draw_rect(zero_area, &paint)?;
+        let scene = builder.build()?;
+        let mut output = vec![0_u8; 64];
+        substrate.render_headless(&scene, metrics, &mut output)?;
+        assert!(output.iter().all(|byte| *byte == 0));
+    }
+
+    let mut control_builder = substrate.create_scene_builder()?;
+    control_builder.draw_rect(rect(0.5, 0.0, 1.0, 4.0), &paint)?;
+    let control_scene = control_builder.build()?;
+    let mut control_output = vec![0_u8; 64];
+    substrate.render_headless(&control_scene, metrics, &mut control_output)?;
+    assert!(control_output.iter().any(|byte| *byte != 0));
+    Ok(())
+}
+
+#[test]
+fn inbound_ime_events_with_inverted_segment_ranges_are_rejected() -> Result<(), NullError> {
+    let (mut substrate, events, _view) = setup()?;
+    macro_rules! ime_event {
+        ($segments:expr) => {
+            PlatformEvent::Ime {
+                transaction: 10,
+                kind: 2,
+                native_index_unit: NativeTextIndexUnit::Utf8Bytes,
+                replacement: None,
+                selection: NativeTextRange { start: 0, end: 0 },
+                marked: None,
+                candidate_rect: rect(0.0, 0.0, 1.0, 1.0),
+                action: 0,
+                input_context: 0,
+                sensitive_field: false,
+                segments: $segments,
+                text: "text",
+            }
+        };
+    }
+
+    let inverted = [ImeTextSegment {
+        range: NativeTextRange { start: 3, end: 1 },
+        attributes: 0,
+    }];
+    assert!(matches!(
+        substrate.inject_platform_event(ViewGeneration(1), &ime_event!(&inverted)),
+        Err(NullError::InvalidTextRange)
+    ));
+    assert_eq!(substrate.host_queue_len(), 0);
+    assert_eq!(events.snapshot().wake_count, 0);
+    substrate.pump_host_tasks(40)?;
+    assert!(events.snapshot().platform_events.is_empty());
+
+    let valid = [ImeTextSegment {
+        range: NativeTextRange { start: 1, end: 3 },
+        attributes: 0,
+    }];
+    substrate.inject_platform_event(ViewGeneration(1), &ime_event!(&valid))?;
+    substrate.pump_host_tasks(41)?;
+    assert_eq!(
+        events.snapshot().platform_events,
+        vec![ObservedPlatformEvent::Ime {
+            transaction: 10,
+            text: "text".to_owned(),
+            segments: 1,
+        }]
+    );
+    Ok(())
+}

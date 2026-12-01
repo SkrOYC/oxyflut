@@ -1006,7 +1006,9 @@ impl SubstrateAdapter for NullSubstrate {
         if self.drained {
             return Ok(());
         }
-        self.pump_tasks(monotonic_deadline_ns)?;
+        if self.events.is_some() || !self.host_queue.is_empty() {
+            self.pump_tasks(monotonic_deadline_ns)?;
+        }
         self.expire_unacknowledged_requests();
         self.drained = true;
         self.wake_pending = false;
@@ -1280,6 +1282,9 @@ fn copy_platform_event(
             validate_optional_native_range(replacement)?;
             validate_native_range(selection)?;
             validate_optional_native_range(marked)?;
+            for segment in segments {
+                validate_native_range(segment.range)?;
+            }
             validate_rect(&candidate_rect)?;
             Ok((
                 OwnedPlatformEvent::Ime {
@@ -1636,6 +1641,9 @@ fn rasterize_solid_rect(
         || !rectangle.size.height.is_finite()
     {
         return Err(NullError::InvalidTransform);
+    }
+    if rectangle.size.width <= 0.0 || rectangle.size.height <= 0.0 {
+        return Ok(());
     }
     for clip in clips {
         match intersect_rects(rectangle, *clip) {
