@@ -1,0 +1,14 @@
+{
+  "kind": "authoritative",
+  "repository": "https://git-scm.com",
+  "commit": null,
+  "path": "docs/git-archive",
+  "retrievalUrl": "https://git-scm.com/docs/git-archive",
+  "license": "GPL-2.0-only",
+  "licenseSource": {
+    "repository": "https://github.com/git/git",
+    "path": "COPYING"
+  },
+  "version": null,
+  "sha256": "4adc59f156b9b9f05b55558f800214c61087054ed126dcfd76bf007806b9716f"
+}

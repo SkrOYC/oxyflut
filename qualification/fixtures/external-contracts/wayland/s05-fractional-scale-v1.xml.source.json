@@ -1,0 +1,15 @@
+{
+  "kind": "authoritative",
+  "repository": "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+  "commit": "d5aed4e4903a77aefaef03359d1ffdc0d5093456",
+  "path": "staging/fractional-scale/fractional-scale-v1.xml",
+  "retrievalUrl": "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/d5aed4e4903a77aefaef03359d1ffdc0d5093456/staging/fractional-scale/fractional-scale-v1.xml",
+  "license": "MIT",
+  "licenseSource": {
+    "repository": "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+    "path": "COPYING",
+    "commit": "d5aed4e4903a77aefaef03359d1ffdc0d5093456"
+  },
+  "version": null,
+  "sha256": "5941de5d28f427ecdadddc8623a6f6af0a30b0ab4726847236ba7a7652b81316"
+}

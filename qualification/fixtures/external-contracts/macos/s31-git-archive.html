@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+
+
+
+<html lang="en">
+
+
+
+
+
+
+<head>
+  <script type="text/javascript">
+    
+    const currentTheme = localStorage.getItem("theme")
+    if (currentTheme) {
+      
+      const prefersDarkScheme = window.matchMedia("(prefers-color-scheme: dark)").matches
+      if (prefersDarkScheme === (currentTheme === "dark")) localStorage.removeItem("theme")
+      else if ((prefersDarkScheme && currentTheme === "light")
+        || (!prefersDarkScheme && currentTheme === "dark")) {
+	document.documentElement.dataset.theme = currentTheme
+      }
+    }
+  </script>
+
+  <meta charset='utf-8'>
+  <meta content='IE=edge,chrome=1' http-equiv='X-UA-Compatible'>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Git - git-archive Documentation</title>
+
+  <link href="/favicon.ico" rel='shortcut icon' type='image/x-icon'>
+
+  
+  <link rel="stylesheet" href="/application.min.3af559e93ac37f6d6aced51fb08cc652bc5feaa6821a045e3cdb0ce30a2629ed.css">
+  <script src="/js/modernizr.js"></script>
+  
+
+</head>
+
+<body id="documentation">
+
+  <div class="inner">
+    <header>
+  <a id="logo" href="/"><img src="/images/logo@2x.png" width="110" height="46" alt="Git" class="no-filter" /></a>
+  <span id="tagline"></span>
+  <script type="text/javascript">
+   const taglines = [
+     "fast-version-control",
+     "everything-is-local",
+     "distributed-even-if-your-workflow-isnt",
+     "local-branching-on-the-cheap",
+     "distributed-is-the-new-centralized"
+   ];
+   var tagline = taglines[Math.floor(Math.random() * taglines.length)];
+   document.getElementById('tagline').innerHTML = '--' + tagline;
+  </script>
+
+  
+  <div id="search-container">
+    <form id="search" action="/search/results">
+      <input id="search-text" name="search" placeholder="Type / to search entire site…" autocomplete="off" type="text" />
+    </form>
+    <div id="search-results"></div>
+  </div>
+  
+  <img src="/images/dark-mode.svg" id="dark-mode-button" />
+</header>
+
+  </div> 
+
+  
+    <div class="inner">
+      <div id="content-wrapper">
+        
+<div tabindex="1" class="sidebar-btn"></div>
+<aside class="sidebar" id="sidebar">
+  <nav>
+    <ul>
+      <li>
+        <a href="/about">About</a>
+        <ul >
+          <li>
+            <a href="/about/trademark">Trademark</a>
+          </li>
+        </ul>
+      </li>
+
+      <li>
+        <a href="/learn">Learn</a>
+        <ul >
+          <li>
+            <a href="/book">Book</a>
+          </li>
+          <li>
+            <a href="/cheat-sheet">Cheat Sheet</a>
+          </li>
+          <li>
+            <a href="/videos">Videos</a>
+          </li>
+          <li>
+            <a href="/doc/ext">External Links</a>
+          </li>
+        </ul>
+      </li>
+
+      <li>
+        <a href="/tools">Tools</a>
+        <ul >
+          <li>
+            <a href="/tools/command-line">Command Line</a>
+          </li>
+          <li>
+            <a href="/tools/guis">GUIs</a>
+          </li>
+          <li>
+            <a href="/tools/hosting">Hosting</a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="/docs" class="active">Reference</a>
+      </li>
+      <li>
+        <a href="/install" class="install-link">Install</a>
+      </li>
+      <li>
+        <a href="/community">Community</a>
+        <ul>
+          
+        </ul>
+      </li>
+    </ul>
+
+    
+    
+    <ul id="toc">
+      <li> Table of Contents
+        <ul class="expanded">
+          
+            <li><a href="#_name">NAME</a> </li>
+          
+            <li><a href="#_synopsis">SYNOPSIS</a> </li>
+          
+            <li><a href="#_description">DESCRIPTION</a> </li>
+          
+            <li><a href="#_options">OPTIONS</a> </li>
+          
+            <li><a href="#_backend_extra_options">BACKEND EXTRA OPTIONS</a> </li>
+          
+            <li><a href="#_configuration">CONFIGURATION</a> </li>
+          
+            <li><a href="#ATTRIBUTES">ATTRIBUTES</a> </li>
+          
+            <li><a href="#_examples">EXAMPLES</a> </li>
+          
+            <li><a href="#_see_also">SEE ALSO</a> </li>
+          
+            <li><a href="#_git">GIT</a> </li>
+          
+        </ul>
+      </li>
+    </ul>
+    
+
+    
+  </nav>
+</aside>
+
+        <div id="content">
+          <div id='reference-version'>
+            
+<a class="dropdown-trigger" id="reference-languages-trigger" data-panel-id="l10n-versions-dropdown" href="#"> English ▾</a>
+<div class='dropdown-panel right' id='l10n-versions-dropdown'>
+  <header>Localized versions of <strong>git-archive</strong> manual</header>
+  <ol class='reference-previous-versions'>
+    
+    <li>
+      <a href="/docs/git-archive"><span class="version">English</span>
+      </a>
+      </li>
+    
+    
+    <li>
+        <a href="/docs/git-archive/fr"><span class="version">Français</span>
+        </a>
+        </li>
+    
+    <li>
+        <a href="/docs/git-archive/pt_BR"><span class="version">Português (Brasil)</span>
+        </a>
+        </li>
+    
+    <li>
+        <a href="/docs/git-archive/ru"><span class="version">Русский</span>
+        </a>
+        </li>
+    
+    <li>
+        <a href="/docs/git-archive/sv"><span class="version">Svenska</span>
+        </a>
+        </li>
+    
+    <li>
+        <a href="/docs/git-archive/uk"><span class="version">українська мова</span>
+        </a>
+        </li>
+    
+    <li>
+        <a href="/docs/git-archive/zh_HANS-CN"><span class="version">简体中文</span>
+        </a>
+        </li>
+    
+  </ol>
+  <footer>
+    Want to read in your language or fix typos?<br/> <a href="https://github.com/jnavila/git-manpages-l10n">You can help translate this page</a>.
+  </footer>
+</div>
+
+            
+<a class="dropdown-trigger" id="reference-topics-trigger" data-panel-id="topics-dropdown" href="#">Topics ▾</a>
+<div class='dropdown-panel right' id='topics-dropdown'>
+  <div class='three-column'>
+    <div class='column-left'>
+      
+      
+      
+
+<h3 class='setup'>Setup and Config</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git">
+    
+      
+        git
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-config">
+    
+      
+        config
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-help">
+    
+      
+        help
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-bugreport">
+    
+      
+        bugreport
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/doc/credential-helpers">
+    
+      
+        Credential helpers
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='projects'>Getting and Creating Projects</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-init">
+    
+      
+        init
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-clone">
+    
+      
+        clone
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='snapshotting'>Basic Snapshotting</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-add">
+    
+      
+        add
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-status">
+    
+      
+        status
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-diff">
+    
+      
+        diff
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-commit">
+    
+      
+        commit
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-notes">
+    
+      
+        notes
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-restore">
+    
+      
+        restore
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-reset">
+    
+      
+        reset
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-rm">
+    
+      
+        rm
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-mv">
+    
+      
+        mv
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='branching'>Branching and Merging</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-branch">
+    
+      
+        branch
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-checkout">
+    
+      
+        checkout
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-switch">
+    
+      
+        switch
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-merge">
+    
+      
+        merge
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-mergetool">
+    
+      
+        mergetool
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-log">
+    
+      
+        log
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-stash">
+    
+      
+        stash
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-tag">
+    
+      
+        tag
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-worktree">
+    
+      
+        worktree
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='sharing'>Sharing and Updating Projects</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-fetch">
+    
+      
+        fetch
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-pull">
+    
+      
+        pull
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-push">
+    
+      
+        push
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-remote">
+    
+      
+        remote
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-submodule">
+    
+      
+        submodule
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+    </div>
+    <div class='column-middle'>
+      
+      
+      
+
+<h3 class='inspection'>Inspection and Comparison</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-show">
+    
+      
+        show
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-log">
+    
+      
+        log
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-diff">
+    
+      
+        diff
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-difftool">
+    
+      
+        difftool
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-range-diff">
+    
+      
+        range-diff
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-shortlog">
+    
+      
+        shortlog
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-describe">
+    
+      
+        describe
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='patching'>Patching</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-apply">
+    
+      
+        apply
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-cherry-pick">
+    
+      
+        cherry-pick
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-diff">
+    
+      
+        diff
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-rebase">
+    
+      
+        rebase
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-revert">
+    
+      
+        revert
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='debugging'>Debugging</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-bisect">
+    
+      
+        bisect
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-blame">
+    
+      
+        blame
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-grep">
+    
+      
+        grep
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='email'>Email</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-am">
+    
+      
+        am
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-apply">
+    
+      
+        apply
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-imap-send">
+    
+      
+        imap-send
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-format-patch">
+    
+      
+        format-patch
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-send-email">
+    
+      
+        send-email
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-request-pull">
+    
+      
+        request-pull
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='external'>External Systems</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-svn">
+    
+      
+        svn
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-fast-import">
+    
+      
+        fast-import
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='server-admin'>Server Admin</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-daemon">
+    
+      
+        daemon
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-update-server-info">
+    
+      
+        update-server-info
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+    </div>
+    <div class='column-right'>
+      
+      
+      
+
+<h3 class='guides'>Guides</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/gitattributes">
+    
+      
+        gitattributes
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/gitcli">
+    
+      
+        Command-line interface conventions
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/giteveryday">
+    
+      
+        Everyday Git
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/gitfaq">
+    
+      
+        Frequently Asked Questions (FAQ)
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/gitglossary">
+    
+      
+        Glossary
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/githooks">
+    
+      
+        Hooks
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/gitignore">
+    
+      
+        gitignore
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/gitmodules">
+    
+      
+        gitmodules
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/gitrevisions">
+    
+      
+        Revisions
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/gitsubmodules">
+    
+      
+        Submodules
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/gittutorial">
+    
+      
+        Tutorial
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/gitworkflows">
+    
+      
+        Workflows
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git#_guides">
+    
+      
+        All guides...
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='admin'>Administration</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-clean">
+    
+      
+        clean
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-gc">
+    
+      
+        gc
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-fsck">
+    
+      
+        fsck
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-reflog">
+    
+      
+        reflog
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-filter-branch">
+    
+      
+        filter-branch
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-instaweb">
+    
+      
+        instaweb
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-archive">
+    
+      
+        archive
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-bundle">
+    
+      
+        bundle
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+      
+      
+
+<h3 class='plumbing'>Plumbing Commands</h3>
+<ul class='unstyled'>
+  
+  <li>
+    
+      <a href="/docs/git-cat-file">
+    
+      
+        cat-file
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-check-ignore">
+    
+      
+        check-ignore
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-checkout-index">
+    
+      
+        checkout-index
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-commit-tree">
+    
+      
+        commit-tree
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-count-objects">
+    
+      
+        count-objects
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-diff-index">
+    
+      
+        diff-index
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-for-each-ref">
+    
+      
+        for-each-ref
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-hash-object">
+    
+      
+        hash-object
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-ls-files">
+    
+      
+        ls-files
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-ls-tree">
+    
+      
+        ls-tree
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-merge-base">
+    
+      
+        merge-base
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-read-tree">
+    
+      
+        read-tree
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-rev-list">
+    
+      
+        rev-list
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-rev-parse">
+    
+      
+        rev-parse
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-show-ref">
+    
+      
+        show-ref
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-symbolic-ref">
+    
+      
+        symbolic-ref
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-update-index">
+    
+      
+        update-index
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-update-ref">
+    
+      
+        update-ref
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-verify-pack">
+    
+      
+        verify-pack
+      
+    </a>
+  </li>
+  
+  <li>
+    
+      <a href="/docs/git-write-tree">
+    
+      
+        write-tree
+      
+    </a>
+  </li>
+  
+</ul>
+
+      
+    </div>
+  </div>
+</div>
+
+            
+<a class="dropdown-trigger" id="reference-versions-trigger" data-panel-id="previous-versions-dropdown" href="#">
+  
+    Latest version
+   ▾ </a>
+<span class="light d-flex">git-archive last updated in 2.54.0</span>
+<div class='dropdown-panel left' id='previous-versions-dropdown'>
+  <header>Changes in the <strong>git-archive</strong> manual</header>
+  <ol class='reference-previous-versions'>
+    
+      
+        <li class="no-change"><span>2.54.1 → 2.56.1 no changes</span></li>
+      
+    
+      
+        <li>
+        <a href="/docs/git-archive/2.54.0"><span class="version">2.54.0</span>
+          <span class="diff">
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+          </span>
+          <em class="date">2026-04-20</em>
+        </a>
+        </li>
+      
+    
+      
+        <li class="no-change"><span>2.46.1 → 2.53.1 no changes</span></li>
+      
+    
+      
+        <li>
+        <a href="/docs/git-archive/2.46.0"><span class="version">2.46.0</span>
+          <span class="diff">
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+          </span>
+          <em class="date">2024-07-29</em>
+        </a>
+        </li>
+      
+    
+      
+        <li class="no-change"><span>2.43.1 → 2.45.4 no changes</span></li>
+      
+    
+      
+        <li>
+        <a href="/docs/git-archive/2.43.0"><span class="version">2.43.0</span>
+          <span class="diff">
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+          </span>
+          <em class="date">2023-11-20</em>
+        </a>
+        </li>
+      
+    
+      
+        <li class="no-change"><span>2.40.1 → 2.42.4 no changes</span></li>
+      
+    
+      
+        <li>
+        <a href="/docs/git-archive/2.40.0"><span class="version">2.40.0</span>
+          <span class="diff">
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+          </span>
+          <em class="date">2023-03-12</em>
+        </a>
+        </li>
+      
+    
+      
+        <li class="no-change"><span>2.38.1 → 2.39.5 no changes</span></li>
+      
+    
+      
+        <li>
+        <a href="/docs/git-archive/2.38.0"><span class="version">2.38.0</span>
+          <span class="diff">
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+          </span>
+          <em class="date">2022-10-02</em>
+        </a>
+        </li>
+      
+    
+      
+        <li class="no-change"><span>2.37.1 → 2.37.7 no changes</span></li>
+      
+    
+      
+        <li>
+        <a href="/docs/git-archive/2.37.0"><span class="version">2.37.0</span>
+          <span class="diff">
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+            
+              <img src="/images/icons/red-dot.png" />
+            
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+          </span>
+          <em class="date">2022-06-27</em>
+        </a>
+        </li>
+      
+    
+      
+        <li class="no-change"><span>2.34.1 → 2.36.6 no changes</span></li>
+      
+    
+      
+        <li>
+        <a href="/docs/git-archive/2.34.0"><span class="version">2.34.0</span>
+          <span class="diff">
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+          </span>
+          <em class="date">2021-11-15</em>
+        </a>
+        </li>
+      
+    
+      
+        <li class="no-change"><span>2.29.1 → 2.33.8 no changes</span></li>
+      
+    
+      
+        <li>
+        <a href="/docs/git-archive/2.29.0"><span class="version">2.29.0</span>
+          <span class="diff">
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+          </span>
+          <em class="date">2020-10-19</em>
+        </a>
+        </li>
+      
+    
+      
+        <li class="no-change"><span>2.1.4 → 2.28.1 no changes</span></li>
+      
+    
+      
+        <li>
+        <a href="/docs/git-archive/2.0.5"><span class="version">2.0.5</span>
+          <span class="diff">
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+              <img src="/images/icons/green-dot.png" />
+            
+            
+              <img src="/images/icons/red-dot.png" />
+            
+              <img src="/images/icons/red-dot.png" />
+            
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+              <img src="/images/icons/grey-dot.png" />
+            
+          </span>
+          <em class="date">2014-12-17</em>
+        </a>
+        </li>
+      
+    
+    <li>&nbsp;</li>
+    
+  </ol>
+  <footer>
+    <p>Check your version of git by running</p>
+    <code class="command">git --version</code>
+  </footer>
+</div>
+
+          </div>
+
+          
+          
+          <div id="main" data-pagefind-filter="category:reference" data-pagefind-meta="category:Reference" data-pagefind-weight="0.05" data-pagefind-body>
+	    
+            <div class="sect1">
+<h2 id="_name"><a class="anchor" href="#_name"></a>NAME</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>git-archive - Create an archive of files from a named tree</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_synopsis"><a class="anchor" href="#_synopsis"></a>SYNOPSIS</h2>
+<div class="sectionbody">
+<div class="verseblock">
+<pre class="content"><em>git archive</em> [--format=&lt;fmt&gt;] [--list] [--prefix=&lt;prefix&gt;/] [&lt;extra&gt;]
+	      [-o &lt;file&gt; | --output=&lt;file&gt;] [--worktree-attributes]
+	      [--remote=&lt;repo&gt; [--exec=&lt;git-upload-archive&gt;]] <span class="hover-term" data-term="tree-ish">&lt;tree-ish&gt;</span>
+	      [&lt;path&gt;&#8230;&#8203;]</pre>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_description"><a class="anchor" href="#_description"></a>DESCRIPTION</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Creates an archive of the specified format containing the tree
+structure for the named tree, and writes it out to the standard
+output.  If &lt;prefix&gt; is specified it is
+prepended to the filenames in the archive.</p>
+</div>
+<div class="paragraph">
+<p><em>git archive</em> behaves differently when given a tree ID as opposed to a
+commit ID or tag ID. When a tree ID is provided, the current time is
+used as the modification time of each file in the archive. On the
+other hand, when a commit ID or tag ID is provided, the commit time as
+recorded in the referenced commit object is used instead.
+Additionally the commit ID is stored in a global extended pax header
+if the tar format is used; it can be extracted using <em>git
+get-tar-commit-id</em>. In ZIP files it is stored as a file comment.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_options"><a class="anchor" href="#_options"></a>OPTIONS</h2>
+<div class="sectionbody">
+<div class="dlist">
+<dl>
+<dt class="hdlist1" id="Documentation/git-archive.txt---formatltfmtgt"><a id="Documentation/git-archive.txt---formatfmt" class="anchor" href="#Documentation/git-archive.txt---formatfmt"></a>--format=&lt;fmt&gt; </dt>
+<dd>
+<p>Format of the resulting archive. Possible values are <span class='synopsis'><code>tar</code></span>,
+<span class='synopsis'><code>zip</code></span>, <span class='synopsis'><code>tar.gz</code></span>, <span class='synopsis'><code>tgz</code></span>, and any format defined using the
+configuration option <span class='synopsis'><code>tar.</code><em>&lt;format&gt;</em><code>.command</code></span>. If <span class='synopsis'><code>--format</code></span>
+is not given, and the output file is specified, the format is
+inferred from the filename if possible (e.g. writing to <span class='synopsis'><code>foo.zip</code></span>
+makes the output to be in the <span class='synopsis'><code>zip</code></span> format). Otherwise the output
+format is <span class='synopsis'><code>tar</code></span>.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt--l"><a class="anchor" href="#Documentation/git-archive.txt--l"></a>-l </dt>
+<dt class="hdlist1" id="Documentation/git-archive.txt---list"><a class="anchor" href="#Documentation/git-archive.txt---list"></a>--list </dt>
+<dd>
+<p>Show all available formats.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt--v"><a class="anchor" href="#Documentation/git-archive.txt--v"></a>-v </dt>
+<dt class="hdlist1" id="Documentation/git-archive.txt---verbose"><a class="anchor" href="#Documentation/git-archive.txt---verbose"></a>--verbose </dt>
+<dd>
+<p>Report progress to stderr.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt---prefixltprefixgt"><a id="Documentation/git-archive.txt---prefixprefix" class="anchor" href="#Documentation/git-archive.txt---prefixprefix"></a>--prefix=&lt;prefix&gt;/ </dt>
+<dd>
+<p>Prepend &lt;prefix&gt;/ to paths in the archive.  Can be repeated; its
+rightmost value is used for all tracked files.  See below which
+value gets used by <span class='synopsis'><code>--add-file</code></span>.</p>
+<div class="paragraph">
+<p>The &lt;prefix&gt; is used as given and is not normalized. It may
+include leading slashes or parent directory components (e.g.,
+<span class='synopsis'><code>../</code></span>). Some archive consumers may treat such paths as
+potentially unsafe and adjust or warn during extraction.</p>
+</div>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt--oltfilegt"><a id="Documentation/git-archive.txt--ofile" class="anchor" href="#Documentation/git-archive.txt--ofile"></a>-o &lt;file&gt; </dt>
+<dt class="hdlist1" id="Documentation/git-archive.txt---outputltfilegt"><a id="Documentation/git-archive.txt---outputfile" class="anchor" href="#Documentation/git-archive.txt---outputfile"></a>--output=&lt;file&gt; </dt>
+<dd>
+<p>Write the archive to &lt;file&gt; instead of stdout.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt---add-fileltfilegt"><a id="Documentation/git-archive.txt---add-filefile" class="anchor" href="#Documentation/git-archive.txt---add-filefile"></a>--add-file=&lt;file&gt; </dt>
+<dd>
+<p>Add a non-tracked file to the archive.  Can be repeated to add
+multiple files.  The path of the file in the archive is built by
+concatenating the value of the last <span class='synopsis'><code>--prefix</code></span> option (if any)
+before this <span class='synopsis'><code>--add-file</code></span> and the basename of &lt;file&gt;.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt---add-virtual-fileltpathgtltcontentgt"><a id="Documentation/git-archive.txt---add-virtual-filepathcontent" class="anchor" href="#Documentation/git-archive.txt---add-virtual-filepathcontent"></a>--add-virtual-file=&lt;path&gt;:&lt;content&gt; </dt>
+<dd>
+<p>Add the specified contents to the archive.  Can be repeated to add
+multiple files.</p>
+<div class="paragraph">
+<p>The <span class='synopsis'><em>&lt;path&gt;</em></span> argument can start and end with a literal double-quote
+character; the contained file name is interpreted as a C-style string,
+i.e. the backslash is interpreted as escape character. The path must
+be quoted if it contains a colon, to avoid the colon from being
+misinterpreted as the separator between the path and the contents, or
+if the path begins or ends with a double-quote character.</p>
+</div>
+<div class="paragraph">
+<p>The file mode is limited to a regular file, and the option may be
+subject to platform-dependent command-line limits. For non-trivial
+cases, write an untracked file and use <span class='synopsis'><code>--add-file</code></span> instead.</p>
+</div>
+<div class="paragraph">
+<p>Note that unlike <span class='synopsis'><code>--add-file</code></span> the path created in the archive is not
+affected by the <span class='synopsis'><code>--prefix</code></span> option, as a full <span class='synopsis'><em>&lt;path&gt;</em></span> can be given as
+the value of the option.</p>
+</div>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt---worktree-attributes"><a class="anchor" href="#Documentation/git-archive.txt---worktree-attributes"></a>--worktree-attributes </dt>
+<dd>
+<p>Look for attributes in .gitattributes files in the working tree
+as well (see <a href="#ATTRIBUTES">ATTRIBUTES</a>).</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt---mtimelttimegt"><a id="Documentation/git-archive.txt---mtimetime" class="anchor" href="#Documentation/git-archive.txt---mtimetime"></a>--mtime=&lt;time&gt; </dt>
+<dd>
+<p>Set modification time of archive entries.  Without this option
+the committer time is used if <span class='synopsis'><em><span class="hover-term" data-term="tree-ish">&lt;tree-ish&gt;</span></em></span> is a commit or tag,
+and the current time if it is a tree.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-ltextragt"><a id="Documentation/git-archive.txt-extra" class="anchor" href="#Documentation/git-archive.txt-extra"></a>&lt;extra&gt; </dt>
+<dd>
+<p>This can be any options that the archiver backend understands.
+See next section.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt---remoteltrepogt"><a id="Documentation/git-archive.txt---remoterepo" class="anchor" href="#Documentation/git-archive.txt---remoterepo"></a>--remote=&lt;repo&gt; </dt>
+<dd>
+<p>Instead of making a tar archive from the local repository,
+retrieve a tar archive from a remote repository. Note that the
+remote repository may place restrictions on which sha1
+expressions may be allowed in <span class='synopsis'><em><span class="hover-term" data-term="tree-ish">&lt;tree-ish&gt;</span></em></span>. See
+<a href='/docs/git-upload-archive'>git-upload-archive[1]</a> for details.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt---execltgit-upload-archivegt"><a id="Documentation/git-archive.txt---execgit-upload-archive" class="anchor" href="#Documentation/git-archive.txt---execgit-upload-archive"></a>--exec=&lt;git-upload-archive&gt; </dt>
+<dd>
+<p>Used with --remote to specify the path to the
+<em>git-upload-archive</em> on the remote side.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-lttree-ishgt"><a id="Documentation/git-archive.txt-tree-ish" class="anchor" href="#Documentation/git-archive.txt-tree-ish"></a><span class="hover-term" data-term="tree-ish">&lt;tree-ish&gt;</span> </dt>
+<dd>
+<p>The tree or commit to produce an archive for.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-ltpathgt"><a id="Documentation/git-archive.txt-path" class="anchor" href="#Documentation/git-archive.txt-path"></a>&lt;path&gt; </dt>
+<dd>
+<p>Without an optional path parameter, all files and subdirectories
+of the current working directory are included in the archive.
+If one or more paths are specified, only these are included.</p>
+</dd>
+</dl>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_backend_extra_options"><a class="anchor" href="#_backend_extra_options"></a>BACKEND EXTRA OPTIONS</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_zip"><a class="anchor" href="#_zip"></a>zip</h3>
+<div class="dlist">
+<dl>
+<dt class="hdlist1" id="Documentation/git-archive.txt--ltdigitgt"><a id="Documentation/git-archive.txt--digit" class="anchor" href="#Documentation/git-archive.txt--digit"></a>-&lt;digit&gt; </dt>
+<dd>
+<p>Specify compression level.  Larger values allow the command
+to spend more time to compress to smaller size.  Supported
+values are from <span class='synopsis'><code>-0</code></span> (store-only) to <span class='synopsis'><code>-9</code></span> (best ratio).
+Default is <span class='synopsis'><code>-6</code></span> if not given.</p>
+</dd>
+</dl>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_tar"><a class="anchor" href="#_tar"></a>tar</h3>
+<div class="dlist">
+<dl>
+<dt class="hdlist1" id="Documentation/git-archive.txt--ltnumbergt"><a id="Documentation/git-archive.txt--number" class="anchor" href="#Documentation/git-archive.txt--number"></a>-&lt;number&gt; </dt>
+<dd>
+<p>Specify compression level. The value will be passed to the
+compression command configured in <span class='synopsis'><code>tar.</code><em>&lt;format&gt;</em><code>.command</code></span>. See
+manual page of the configured command for the list of supported
+levels and the default level if this option isn&#8217;t specified.</p>
+</dd>
+</dl>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_configuration"><a class="anchor" href="#_configuration"></a>CONFIGURATION</h2>
+<div class="sectionbody">
+<div class="dlist">
+<dl>
+<dt class="hdlist1" id="Documentation/git-archive.txt-tarumask"><a class="anchor" href="#Documentation/git-archive.txt-tarumask"></a>tar.umask </dt>
+<dd>
+<p>This variable can be used to restrict the permission bits of
+tar archive entries.  The default is 0002, which turns off the
+world write bit.  The special value "user" indicates that the
+archiving user&#8217;s umask will be used instead.  See umask(2) for
+details.  If <span class='synopsis'><code>--remote</code></span> is used then only the configuration of
+the remote repository takes effect.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-tarltformatgtcommand"><a id="Documentation/git-archive.txt-tarformatcommand" class="anchor" href="#Documentation/git-archive.txt-tarformatcommand"></a>tar.&lt;format&gt;.command </dt>
+<dd>
+<p>This variable specifies a shell command through which the tar
+output generated by <span class='synopsis'><code>git</code> <code>archive</code></span> should be piped. The command
+is executed using the shell with the generated tar file on its
+standard input, and should produce the final output on its
+standard output. Any compression-level options will be passed
+to the command (e.g., <span class='synopsis'><code>-9</code></span>).</p>
+<div class="paragraph">
+<p>The <span class='synopsis'><code>tar.gz</code></span> and <span class='synopsis'><code>tgz</code></span> formats are defined automatically and use the
+magic command <span class='synopsis'><code>git</code> <code>archive</code> <code>gzip</code></span> by default, which invokes an internal
+implementation of gzip.</p>
+</div>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-tarltformatgtremote"><a id="Documentation/git-archive.txt-tarformatremote" class="anchor" href="#Documentation/git-archive.txt-tarformatremote"></a>tar.&lt;format&gt;.remote </dt>
+<dd>
+<p>If true, enable the format for use by remote clients via
+<a href='/docs/git-upload-archive'>git-upload-archive[1]</a>. Defaults to false for
+user-defined formats, but true for the <span class='synopsis'><code>tar.gz</code></span> and <span class='synopsis'><code>tgz</code></span>
+formats.</p>
+</dd>
+</dl>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="ATTRIBUTES"><a class="anchor" href="#ATTRIBUTES"></a>ATTRIBUTES</h2>
+<div class="sectionbody">
+<div class="dlist">
+<dl>
+<dt class="hdlist1" id="Documentation/git-archive.txt-export-ignore"><a class="anchor" href="#Documentation/git-archive.txt-export-ignore"></a>export-ignore </dt>
+<dd>
+<p>Files and directories with the attribute export-ignore won&#8217;t be
+added to archive files.  See <a href='/docs/gitattributes'>gitattributes[5]</a> for details.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-export-subst"><a class="anchor" href="#Documentation/git-archive.txt-export-subst"></a>export-subst </dt>
+<dd>
+<p>If the attribute export-subst is set for a file then Git will
+expand several placeholders when adding this file to an archive.
+See <a href='/docs/gitattributes'>gitattributes[5]</a> for details.</p>
+</dd>
+</dl>
+</div>
+<div class="paragraph">
+<p>Note that attributes are by default taken from the <span class='synopsis'><code>.gitattributes</code></span> files
+in the tree that is being archived.  If you want to tweak the way the
+output is generated after the fact (e.g. you committed without adding an
+appropriate export-ignore in its <span class='synopsis'><code>.gitattributes</code></span>), adjust the checked out
+<span class='synopsis'><code>.gitattributes</code></span> file as necessary and use <span class='synopsis'><code>--worktree-attributes</code></span>
+option.  Alternatively you can keep necessary attributes that should apply
+while archiving any tree in your <span class='synopsis'><code>$GIT_DIR/info/attributes</code></span> file.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_examples"><a class="anchor" href="#_examples"></a>EXAMPLES</h2>
+<div class="sectionbody">
+<div class="dlist">
+<dl>
+<dt class="hdlist1" id="Documentation/git-archive.txt-spanclasssynopsisemgitarchive--formattar--prefixjunkHEADcdvartmpampamptarxf-emspan"><a id="Documentation/git-archive.txt-gitarchive--formattar--prefixjunkHEADcdvartmptarxf-" class="anchor" href="#Documentation/git-archive.txt-gitarchive--formattar--prefixjunkHEADcdvartmptarxf-"></a><span class='synopsis'><em>git archive --format=tar --prefix=junk/ HEAD | (cd /var/tmp/ &amp;&amp; tar xf -)</em></span> </dt>
+<dd>
+<p>Create a tar archive that contains the contents of the
+latest commit on the current branch, and extract it in the
+<span class='synopsis'><code>/var/tmp/junk</code></span> directory.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-spanclasssynopsisemgitarchive--formattar--prefixgit-140v140gzipgtgit-140targzemspan"><a id="Documentation/git-archive.txt-gitarchive--formattar--prefixgit-140v140gzipgit-140targz" class="anchor" href="#Documentation/git-archive.txt-gitarchive--formattar--prefixgit-140v140gzipgit-140targz"></a><span class='synopsis'><em>git archive --format=tar --prefix=git-1.4.0/ v1.4.0 | gzip &gt;git-1.4.0.tar.gz</em></span> </dt>
+<dd>
+<p>Create a compressed tarball for v1.4.0 release.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-spanclasssynopsisemgitarchive--formattargz--prefixgit-140v140gtgit-140targzemspan"><a id="Documentation/git-archive.txt-gitarchive--formattargz--prefixgit-140v140git-140targz" class="anchor" href="#Documentation/git-archive.txt-gitarchive--formattargz--prefixgit-140v140git-140targz"></a><span class='synopsis'><em>git archive --format=tar.gz --prefix=git-1.4.0/ v1.4.0 &gt;git-1.4.0.tar.gz</em></span> </dt>
+<dd>
+<p>Same as above, but using the builtin tar.gz handling.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-spanclasssynopsiscodegitcodecodearchivecodecode--prefixgit-140codecode-ocodecodegit-140targzcodecodev140codespan"><a id="Documentation/git-archive.txt-gitarchive--prefixgit-140-ogit-140targzv140" class="anchor" href="#Documentation/git-archive.txt-gitarchive--prefixgit-140-ogit-140targzv140"></a><span class='synopsis'><code>git</code> <code>archive</code> <code>--prefix=git-1.4.0/</code> <code>-o</code> <code>git-1.4.0.tar.gz</code> <code>v1.4.0</code></span> </dt>
+<dd>
+<p>Same as above, but the format is inferred from the output file.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-spanclasssynopsisemgitarchive--formattar--prefixgit-140v140treegzipgtgit-140targzemspan"><a id="Documentation/git-archive.txt-gitarchive--formattar--prefixgit-140v140treegzipgit-140targz" class="anchor" href="#Documentation/git-archive.txt-gitarchive--formattar--prefixgit-140v140treegzipgit-140targz"></a><span class='synopsis'><em>git archive --format=tar --prefix=git-1.4.0/ v1.4.0^{tree} | gzip &gt;git-1.4.0.tar.gz</em></span> </dt>
+<dd>
+<p>Create a compressed tarball for v1.4.0 release, but without a
+global extended pax header.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-spanclasssynopsisemgitarchive--formatzip--prefixgit-docsHEADDocumentationgtgit-140-docszipemspan"><a id="Documentation/git-archive.txt-gitarchive--formatzip--prefixgit-docsHEADDocumentationgit-140-docszip" class="anchor" href="#Documentation/git-archive.txt-gitarchive--formatzip--prefixgit-docsHEADDocumentationgit-140-docszip"></a><span class='synopsis'><em>git archive --format=zip --prefix=git-docs/ HEAD:Documentation/ &gt; git-1.4.0-docs.zip</em></span> </dt>
+<dd>
+<p>Put everything in the current head&#8217;s Documentation/ directory
+into <em>git-1.4.0-docs.zip</em>, with the prefix <em>git-docs/</em>.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-spanclasssynopsiscodegitcodecodearchivecodecode-ocodecodelatestzipcodecodeHEADcodespan"><a id="Documentation/git-archive.txt-gitarchive-olatestzipHEAD" class="anchor" href="#Documentation/git-archive.txt-gitarchive-olatestzipHEAD"></a><span class='synopsis'><code>git</code> <code>archive</code> <code>-o</code> <code>latest.zip</code> <code>HEAD</code></span> </dt>
+<dd>
+<p>Create a Zip archive that contains the contents of the latest
+commit on the current branch. Note that the output format is
+inferred by the extension of the output file.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-spanclasssynopsiscodegitcodecodearchivecodecode-ocodecodelatesttarcodecode--prefixbuildcodecode--add-fileconfigurecodecode--prefixcodecodeHEADcodespan"><a id="Documentation/git-archive.txt-gitarchive-olatesttar--prefixbuild--add-fileconfigure--prefixHEAD" class="anchor" href="#Documentation/git-archive.txt-gitarchive-olatesttar--prefixbuild--add-fileconfigure--prefixHEAD"></a><span class='synopsis'><code>git</code> <code>archive</code> <code>-o</code> <code>latest.tar</code> <code>--prefix=build/</code> <code>--add-file=configure</code> <code>--prefix=</code> <code>HEAD</code></span> </dt>
+<dd>
+<p>Creates a tar archive that contains the contents of the latest
+commit on the current branch with no prefix and the untracked
+file <em>configure</em> with the prefix <em>build/</em>.</p>
+</dd>
+<dt class="hdlist1" id="Documentation/git-archive.txt-spanclasssynopsiscodegitcodecodeconfigcodecodetartarxzcommandcodecodexzcodecode-ccodespan"><a id="Documentation/git-archive.txt-gitconfigtartarxzcommandxz-c" class="anchor" href="#Documentation/git-archive.txt-gitconfigtartarxzcommandxz-c"></a><span class='synopsis'><code>git</code> <code>config</code> <code>tar.tar.xz.command</code> <code>"xz</code> <code>-c"</code></span> </dt>
+<dd>
+<p>Configure a "tar.xz" format for making LZMA-compressed tarfiles.
+You can use it specifying <span class='synopsis'><code>--format=tar.xz</code></span>, or by creating an
+output file like <span class='synopsis'><code>-o</code> <code>foo.tar.xz</code></span>.</p>
+</dd>
+</dl>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_see_also"><a class="anchor" href="#_see_also"></a>SEE ALSO</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href='/docs/gitattributes'>gitattributes[5]</a></p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_git"><a class="anchor" href="#_git"></a>GIT</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Part of the <a href='/docs/git'>git[1]</a> suite</p>
+</div>
+</div>
+</div>
+            
+            
+              
+              
+              
+              <h3 hidden="true" data-pagefind-weight="10">archive</h3>
+            
+          </div>
+        </div>
+      </div>
+      <footer>
+  <div class="site-source">
+    <a href="/site">About this site</a><br>
+    Patches, suggestions, and comments are welcome.
+  </div>
+  <div class="sfc-member">
+    Git is a member of <a href="/sfc">Software Freedom Conservancy</a>
+  </div>
+</footer>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://code.jquery.com/ui/1.14.1/jquery-ui.min.js"></script>
+<script src="/js/jquery.defaultvalue.js"></script>
+<script src="/js/session.min.js"></script>
+
+<script src="/js/application.min.78fad6bf1eec4bc02fd5d1ed8d54d2029a80a077dbb14b47a9136901f2219686.js"></script>
+
+      <script src="/js/nanopop.umd.js"></script>
+      <script src="/js/glossary.js"></script>
+    </div>
+  
+
+</body>
+</html>
+

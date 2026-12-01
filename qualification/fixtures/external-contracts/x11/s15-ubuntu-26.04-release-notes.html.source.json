@@ -1,0 +1,16 @@
+{
+  "kind": "authoritative",
+  "repository": "https://documentation.ubuntu.com",
+  "commit": null,
+  "path": "release-notes/26.04/",
+  "retrievalUrl": "https://documentation.ubuntu.com/release-notes/26.04/",
+  "license": "LicenseRef-page-copyright-notice",
+  "licenseNote": "The captured publisher page contains a copyright notice and does not state a page-content license.",
+  "licenseUrl": "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+  "licenseSource": {
+    "repository": "https://ubuntu.com",
+    "path": "legal/terms-and-policies/intellectual-property-policy"
+  },
+  "version": "26.04 LTS (Resolute Raccoon)",
+  "sha256": "b516cd5c6f9c1d03fc92d08bd444c7ddc7bebfbc55d6cd31b99aebaea5c16022"
+}

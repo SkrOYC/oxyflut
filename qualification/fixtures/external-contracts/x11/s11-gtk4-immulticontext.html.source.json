@@ -1,0 +1,15 @@
+{
+  "kind": "authoritative",
+  "repository": "https://docs.gtk.org",
+  "commit": null,
+  "path": "gtk4/class.IMMulticontext.html",
+  "retrievalUrl": "https://docs.gtk.org/gtk4/class.IMMulticontext.html",
+  "license": "LGPL-2.1-or-later",
+  "licenseSource": {
+    "repository": "https://gitlab.gnome.org/GNOME/gtk",
+    "path": "COPYING",
+    "commit": "5957885ec3c8c089965fc73ed2b882e605a1817e"
+  },
+  "version": null,
+  "sha256": "e560433b7e1becf4a7bd52f3f84bae88c3dda7753d4ae2c4d5ffbbd7bdea71e5"
+}

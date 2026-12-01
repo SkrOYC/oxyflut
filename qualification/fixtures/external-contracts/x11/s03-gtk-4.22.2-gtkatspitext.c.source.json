@@ -1,0 +1,14 @@
+{
+  "kind": "authoritative",
+  "repository": "https://gitlab.gnome.org/GNOME/gtk",
+  "commit": "5957885ec3c8c089965fc73ed2b882e605a1817e",
+  "path": "gtk/a11y/gtkatspitext.c",
+  "retrievalUrl": "https://gitlab.gnome.org/GNOME/gtk/-/raw/5957885ec3c8c089965fc73ed2b882e605a1817e/gtk/a11y/gtkatspitext.c",
+  "license": "LGPL-2.1-or-later",
+  "licenseSource": {
+    "path": "COPYING",
+    "commit": "5957885ec3c8c089965fc73ed2b882e605a1817e"
+  },
+  "version": "4.22.2",
+  "sha256": "65178d6d816cd7b1d91cdea177949aca249469d1b7b0072221e0fa1bb65b9e66"
+}

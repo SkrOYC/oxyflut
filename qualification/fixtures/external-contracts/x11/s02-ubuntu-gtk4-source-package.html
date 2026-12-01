@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en" dir="ltr">
+  <head>
+<base href="https://launchpad.net/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+index" />
+
+    <meta charset="UTF-8" />
+    <title>4.22.2+ds-1ubuntu1 : gtk4 package : Ubuntu</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="/@@/apple-touch-icon.png?v=2022" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/@@/favicon-32x32.png?v=2022" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/@@/favicon-16x16.png?v=2022" />
+    <link rel="manifest" href="/@@/site.webmanifest?v=2022" />
+    <link rel="mask-icon" href="/@@/safari-pinned-tab.svg?v=2022" color="#e9531f" />
+    <link rel="shortcut icon" href="/@@/favicon.ico?v=2022" />
+    <meta name="msapplication-TileColor" content="#da532c" />
+    <meta name="msapplication-config" content="/@@/browserconfig.xml?v=2022" />
+    <meta name="theme-color" content="#ffffff" />
+    
+    
+    
+
+    
+  
+  <link type="text/css" rel="stylesheet" media="screen, print" href="/+icing/rev51f07aabf0d5c5f6ba135e751878aa618df57ffe/combo.css" />
+
+
+    
+
+    
+      
+      
+    
+
+    
+    
+      <meta property="og:title" content="4.22.2+ds-1ubuntu1 : gtk4 package : Ubuntu" />
+      <meta property="og:type" content="website" />
+      <meta property="og:image" content="/@@/launchpad-og-image.png" />
+      <meta property="og:url" content="https://launchpad.net/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+index" />
+      <meta property="og:site_name" content="Launchpad" />
+    
+
+    
+
+    
+  
+
+  
+  
+  <script type="text/javascript">
+    var LP = {
+        cache: {},
+        links: {}
+    };
+  </script>
+
+  
+
+  <script type="text/javascript">var cookie_scope = '; Path=/; Secure; Domain=.launchpad.net';</script>
+
+   <script type="text/javascript" src="/+combo/rev51f07aabf0d5c5f6ba135e751878aa618df57ffe/?yui/yui/yui-min.js&amp;lp/meta.js&amp;yui/loader/loader-min.js"></script>
+   <script type="text/javascript">
+        var raw = null;
+        if (LP.devmode) {
+           raw = 'raw';
+        }
+        YUI.GlobalConfig = {
+            combine: true,
+            comboBase: '/+combo/rev51f07aabf0d5c5f6ba135e751878aa618df57ffe/?',
+            root: 'yui/',
+            filter: raw,
+            debug: false,
+            fetchCSS: false,
+            maxURLLength: 2000,
+            groups: {
+                lp: {
+                    combine: true,
+                    base: '/+combo/rev51f07aabf0d5c5f6ba135e751878aa618df57ffe/?lp/',
+                    comboBase: '/+combo/rev51f07aabf0d5c5f6ba135e751878aa618df57ffe/?',
+                    root: 'lp/',
+                    // comes from including lp/meta.js
+                    modules: LP_MODULES,
+                    fetchCSS: false
+                }
+            }
+        }</script>
+
+  <script type="text/javascript">
+      // we need this to create a single YUI instance all events and code
+      // talks across. All instances of YUI().use should be based off of
+      // LPJS instead.
+      var LPJS = new YUI();
+  </script>
+
+
+
+    <script id="base-layout-load-scripts" type="text/javascript">
+        //<![CDATA[
+        LPJS.use('base', 'node', 'console', 'event',
+            'oop', 'lp', 'lp.app.foldables','lp.app.sorttable',
+            'lp.app.inlinehelp', 'lp.app.links',
+            'lp.bugs.bugtask_index', 'lp.bugs.subscribers',
+            'lp.app.ellipsis', 'lp.code.branchmergeproposal.diff',
+            'lp.views.global',
+             function(Y) {
+
+            Y.on("domready", function () {
+                var global_view = new Y.lp.views.Global();
+                global_view.render();
+
+                Y.lp.app.sorttable.SortTable.init();
+                Y.lp.app.inlinehelp.init_help();
+                Y.lp.activate_collapsibles();
+                Y.lp.app.foldables.activate();
+                Y.lp.app.links.check_valid_lp_links();
+            });
+
+            Y.on('lp:context:web_link:changed', function(e) {
+                  window.location = e.new_value;
+            });
+        });
+        //]]>
+    </script>
+    <script id="base-helper-functions" type="text/javascript">
+         //<![CDATA[
+        // This code is pulled from lp.js that needs to be available on every
+        // request. Pulling here to get it outside the scope of the YUI block.
+        function setFocusByName(name) {
+            // Focus the first element matching the given name which can be focused.
+            var nodes = document.getElementsByName(name);
+            var i, node;
+            for (i = 0; i < nodes.length; i++) {
+                node = nodes[i];
+                if (node.focus) {
+                    try {
+                        // Trying to focus a hidden element throws an error in IE8.
+                        if (node.offsetHeight !== 0) {
+                            node.focus();
+                        }
+                    } catch (e) {
+                        LPJS.use('console', function(Y) {
+                            Y.log('In setFocusByName(<' +
+                                node.tagName + ' type=' + node.type + '>): ' + e);
+                        });
+                    }
+                    break;
+                }
+            }
+        }
+
+        function selectWidget(widget_name, event) {
+          if (event && (event.keyCode === 9 || event.keyCode === 13)) {
+              // Avoid firing if user is tabbing through or simply pressing
+              // enter to submit the form.
+              return;
+          }
+          document.getElementById(widget_name).checked = true;
+        }
+        //]]>
+    </script>
+
+    
+      
+    
+  </head>
+
+  <body id="document" itemscope="" itemtype="http://schema.org/WebPage" class="tab-overview
+      main_only
+      public
+      yui3-skin-sam">
+          
+          
+          
+    <div class="yui-d0">
+      <div id="locationbar" class="login-logout">
+        
+
+<div id="logincontrol"><a href="https://launchpad.net/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+login">Log in / Register</a></div>
+
+
+
+      </div><!--id="locationbar"-->
+
+      <div id="watermark" class="watermark-apps-portlet">
+        <div>
+          <a href="https://launchpad.net/ubuntu"><img alt="" width="64" height="64" src="https://launchpadlibrarian.net/606381979/CoF%2064px.png" /></a>
+        </div>
+        <div class="wide">
+          <h2 id="watermark-heading"><a href="https://launchpad.net/ubuntu">Ubuntu</a><br /><a href="https://launchpad.net/ubuntu/+source/gtk4">gtk4 package</a></h2>
+        </div>
+        
+  <!-- Application Menu -->
+  <ul class="facetmenu">
+    
+      <li class="overview active"><a href="https://launchpad.net/ubuntu/+source/gtk4">Overview</a></li>
+      
+      
+    
+    
+      
+      <li class="branches"><a href="https://code.launchpad.net/ubuntu/+source/gtk4">Code</a></li>
+      
+    
+    
+      
+      <li class="bugs"><a href="https://bugs.launchpad.net/ubuntu/+source/gtk4">Bugs</a></li>
+      
+    
+    
+      
+      
+      <li class="specifications disabled-tab"><span>Blueprints</span></li>
+    
+    
+      
+      <li class="translations"><a href="https://translations.launchpad.net/ubuntu/+source/gtk4">Translations</a></li>
+      
+    
+    
+      
+      <li class="answers"><a href="https://answers.launchpad.net/ubuntu/+source/gtk4">Answers</a></li>
+      
+    
+  </ul>
+
+      </div>
+
+      
+        <div id="maincontent" class="yui-main">
+          <div class="yui-b" dir="ltr">
+            <div class="context-publication">
+              <h1>gtk4 4.22.2+ds-1ubuntu1 source package in Ubuntu</h1>
+              
+
+              <div id="registration" class="registering">
+                
+              </div>
+            </div>
+
+            
+            <div id="request-notifications">
+              
+            </div>
+
+            
+              <div>
+
+  <div id="source-changelog" class="top-portlet">
+    <h2>Changelog</h2>
+    
+
+  <pre class="changelog" id="gtk4_4.22.2+ds-1ubuntu1">gtk4 (4.22.2+ds-1ubuntu1) resolute; urgency=medium
+
+  * d/p: Fix possible crash when terminating app with no windows
+  * d/p: Fix FTBFS on 32-bit architectures
+  * d/p: Temporarily revert change that causes test failures in r-deps
+    (Closes: #1132536)
+  * d/p: Fix crash with GTK_A11Y=none as detected by autopkgtests
+  * debian: Branch for ubuntu/latest
+
+ -- Alessandro Astone &lt;email address hidden&gt;  Fri, 03 Apr 2026 10:45:26 +0200</pre>
+
+
+
+  </div>
+
+  <div class="yui-g">
+
+   <div class="yui-u first">
+    <div id="upload-details" class="portlet">
+      <h2>Upload details</h2>
+      <div class="two-column-list">
+        <dl>
+          <dt>Uploaded by:</dt>
+            <dd>
+             <a href="/~aleasto" class="sprite person">Alessandro Astone</a>
+             <time title="2026-04-03 15:08:11 UTC" datetime="2026-04-03T15:08:11.133768+00:00">on 2026-04-03</time>
+            </dd>
+        </dl>
+        
+        <dl>
+          <dt>Uploaded to:</dt>
+            <dd>
+              <a href="/ubuntu/resolute">Resolute</a>
+            </dd>
+        </dl>
+
+        <dl>
+          <dt>Original maintainer:</dt>
+            <dd><a href="/~ubuntu-devel-discuss-lists" class="sprite team">Ubuntu Developers</a></dd>
+        </dl>
+        <dl>
+          <dt>Architectures:</dt>
+            <dd>any all</dd>
+        </dl>
+        <dl>
+          <dt>Section:</dt>
+            <dd>libs</dd>
+        </dl>
+        <dl>
+          <dt>Urgency:</dt>
+            <dd>Medium Urgency</dd>
+        </dl>
+      </div>
+    </div> <!-- upload-details-->
+   </div> <!-- yui-u -->
+
+   <div class="yui-u">
+    <div id="source-publishing" class="portlet">
+      <h2>
+        <span class="see-all">
+          <a href="+publishinghistory">See full publishing history</a>
+        </span>
+        Publishing
+      </h2>
+      <table class="listing">
+       <thead>
+        <tr>
+         <th>Series</th>
+         <th>Pocket</th>
+         <th>Published</th>
+         <th>Component</th>
+         <th>Section</th>
+        </tr>
+       </thead>
+       <tbody>
+         <tr>
+          <td>
+            <a href="/ubuntu/resolute">Resolute</a>
+          </td>
+          <td>release</td>
+          <td><time title="2026-04-06 19:00:53 UTC" datetime="2026-04-06T19:00:53.591069+00:00">on 2026-04-06</time></td>
+          <td>main</td>
+          <td>libs</td>
+         </tr>
+       </tbody>
+      </table>
+    </div> <!-- source-publishing -->
+   </div> <!-- yui-u -->
+
+   <div class="yui-u">
+    <div id="source-builds" class="portlet">
+      <h2>Builds</h2>
+      
+        <p><a href="/ubuntu/resolute">Resolute</a>:
+          
+            <img width="14" height="14" alt="[FULLYBUILT]" title="Successfully built" src="/@@/build-success" />
+            <a href="/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+build/32743996">amd64</a>
+            
+              
+            
+          
+          
+            <img width="14" height="14" alt="[FULLYBUILT]" title="Successfully built" src="/@@/build-success" />
+            <a href="/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+build/32743997">amd64v3</a>
+            
+              
+            
+          
+          
+            <img width="14" height="14" alt="[FULLYBUILT]" title="Successfully built" src="/@@/build-success" />
+            <a href="/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+build/32743998">arm64</a>
+            
+              
+            
+          
+          
+            <img width="14" height="14" alt="[FULLYBUILT]" title="Successfully built" src="/@@/build-success" />
+            <a href="/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+build/32743999">armhf</a>
+            
+              
+            
+          
+          
+            <img width="14" height="14" alt="[FULLYBUILT]" title="Successfully built" src="/@@/build-success" />
+            <a href="/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+build/32744000">i386</a>
+            
+              
+            
+          
+          
+            <img width="14" height="14" alt="[FULLYBUILT]" title="Successfully built" src="/@@/build-success" />
+            <a href="/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+build/32744001">ppc64el</a>
+            
+              
+            
+          
+          
+            <img width="14" height="14" alt="[FULLYBUILT]" title="Successfully built" src="/@@/build-success" />
+            <a href="/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+build/32744002">riscv64</a>
+            
+              
+            
+          
+          
+            <img width="14" height="14" alt="[FULLYBUILT]" title="Successfully built" src="/@@/build-success" />
+            <a href="/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1/+build/32744003">s390x</a>
+            
+              
+            
+          
+        </p>
+      
+    </div> <!-- source-builds -->
+   </div> <!-- yui-u -->
+
+  </div> <!-- yui-g -->
+
+  <div id="source-files" class="portlet">
+   <h2>Downloads</h2>
+   
+  <table class="wide listing">
+  <thead>
+    <tr>
+    <th>File</th>
+    <th>Size</th>
+    <th>SHA-256 Checksum</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      
+        <td>
+          <a class="sprite download" href="https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/gtk4/4.22.2+ds-1ubuntu1/gtk4_4.22.2+ds.orig.tar.xz">gtk4_4.22.2+ds.orig.tar.xz</a>
+        </td>
+        <td>16.3 MiB</td>
+        <td>b06b9a4a82ed0b8a9260cc739296af1f96b7348d5e6b8d09435ab563910cd33d</td>
+      
+      
+    </tr>
+    <tr>
+      
+        <td>
+          <a class="sprite download" href="https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/gtk4/4.22.2+ds-1ubuntu1/gtk4_4.22.2+ds-1ubuntu1.debian.tar.xz">gtk4_4.22.2+ds-1ubuntu1.debian.tar.xz</a>
+        </td>
+        <td>3.8 MiB</td>
+        <td>79d4685fc02fd7bcdb851f4ed7d0afc77becfa1a15b3489dd198df7ad3806e04</td>
+      
+      
+    </tr>
+    <tr>
+      
+        <td>
+          <a class="sprite download" href="https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/gtk4/4.22.2+ds-1ubuntu1/gtk4_4.22.2+ds-1ubuntu1.dsc">gtk4_4.22.2+ds-1ubuntu1.dsc</a>
+        </td>
+        <td>4.2 KiB</td>
+        <td>f240856e41d524f7ea2a16c8e55f0cdc2b5a463bab89ec3ecec4af4b5c5bd9b3</td>
+      
+      
+    </tr>
+  </tbody>
+  </table>
+  
+
+
+
+   
+
+  <div id="diff-for-4.22.2+ds-1ubuntu1">
+
+    <h3>Available diffs</h3>
+
+    <ul>
+       <li><a href="http://launchpadlibrarian.net/855537090/gtk4_4.22.1+ds-3_4.22.2+ds-1ubuntu1.diff.gz">diff from 4.22.1+ds-3 (in Debian) to 4.22.2+ds-1ubuntu1</a> (73.0 KiB)</li>
+       <li><a href="http://launchpadlibrarian.net/855003273/gtk4_4.22.2+ds-1_4.22.2+ds-1ubuntu1.diff.gz">diff from 4.22.2+ds-1 (in Debian) to 4.22.2+ds-1ubuntu1</a> (3.0 KiB)</li>
+    </ul>
+
+  </div>
+
+
+
+
+   <p>
+     <a href="http://launchpadlibrarian.net/855003174/gtk4_4.22.2+ds-1ubuntu1_source.changes">
+       View changes file
+     </a>
+   </p>
+   
+  </div> <!-- source-files -->
+
+  <div id="source-binaries" class="portlet">
+   <h2>Binary packages built by this source</h2>
+   <div class="two-column-list">
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/resolute/+package/gir1.2-gtk-4.0">gir1.2-gtk-4.0</a>:
+        GTK graphical user interface library -- gir bindings
+      </dt>
+        <dd><p>&nbsp;GTK is a multi-platform toolkit for creating graphical user<br />
+&nbsp;interfaces. Offering a complete set of widgets, GTK is suitable<br />
+&nbsp;for projects ranging from small one-off tools to complete application<br />
+&nbsp;suites.<br />
+&nbsp;.<br />
+&nbsp;This package can be used by other packages using the GIRepository format to<br />
+&nbsp;generate dynamic bindings.</p></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/resolute/+package/gtk-4-examples">gtk-4-examples</a>:
+        example files for GTK 4
+      </dt>
+        <dd><p>&nbsp;GTK is a multi-platform toolkit for creating graphical user<br />
+&nbsp;interfaces. Offering a complete set of widgets, GTK is suitable<br />
+&nbsp;for projects ranging from small one-off tools to complete application<br />
+&nbsp;suites.<br />
+&nbsp;.<br />
+&nbsp;This package contains the example files and a demonstration program<br />
+&nbsp;for GTK4.</p></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/stonking/+package/gtk-4-examples-dbgsym">gtk-4-examples-dbgsym</a>:
+        debug symbols for gtk-4-examples
+      </dt>
+        <dd></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/stonking/+package/gtk-4-tests">gtk-4-tests</a>:
+        "as-installed" tests for GTK 4
+      </dt>
+        <dd><p>&nbsp;GTK is a multi-platform toolkit for creating graphical user<br />
+&nbsp;interfaces. Offering a complete set of widgets, GTK is suitable<br />
+&nbsp;for projects ranging from small one-off tools to complete application<br />
+&nbsp;suites.<br />
+&nbsp;.<br />
+&nbsp;This package contains installable test programs, primarily for use with<br />
+&nbsp;autopkgtest.</p></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/resolute/+package/gtk-4-tests-dbgsym">gtk-4-tests-dbgsym</a>:
+        debug symbols for gtk-4-tests
+      </dt>
+        <dd></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/stonking/+package/gtk-update-icon-cache">gtk-update-icon-cache</a>:
+        icon theme caching utility
+      </dt>
+        <dd><p>&nbsp;gtk-update-<wbr />icon-cache creates mmap()able cache files for icon themes.<br />
+&nbsp;.<br />
+&nbsp;GTK can use the cache files created by gtk-update-<wbr />icon-cache to avoid a lot<br />
+&nbsp;of system call and disk seek overhead when the application starts. Since the<br />
+&nbsp;format of the cache files allows them to be mmap()ed shared between multiple<br />
+&nbsp;applications, the overall memory consumption is reduced as well.</p></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/resolute/+package/gtk-update-icon-cache-dbgsym">gtk-update-icon-cache-dbgsym</a>:
+        debug symbols for gtk-update-icon-cache
+      </dt>
+        <dd></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/stonking/+package/libgtk-4-1">libgtk-4-1</a>:
+        GTK graphical user interface library
+      </dt>
+        <dd><p>&nbsp;GTK is a multi-platform toolkit for creating graphical user<br />
+&nbsp;interfaces. Offering a complete set of widgets, GTK is suitable<br />
+&nbsp;for projects ranging from small one-off tools to complete application<br />
+&nbsp;suites.<br />
+&nbsp;.<br />
+&nbsp;This package contains the shared libraries.</p></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/resolute/+package/libgtk-4-1-dbgsym">libgtk-4-1-dbgsym</a>:
+        debug symbols for libgtk-4-1
+      </dt>
+        <dd></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/stonking/+package/libgtk-4-bin">libgtk-4-bin</a>:
+        programs for the GTK graphical user interface library
+      </dt>
+        <dd><p>&nbsp;GTK is a multi-platform toolkit for creating graphical user<br />
+&nbsp;interfaces. Offering a complete set of widgets, GTK is suitable<br />
+&nbsp;for projects ranging from small one-off tools to complete application<br />
+&nbsp;suites.<br />
+&nbsp;.<br />
+&nbsp;This package contains the utilities which are used by the libraries<br />
+&nbsp;and other packages.</p></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/stonking/+package/libgtk-4-bin-dbgsym">libgtk-4-bin-dbgsym</a>:
+        debug symbols for libgtk-4-bin
+      </dt>
+        <dd></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/resolute/+package/libgtk-4-common">libgtk-4-common</a>:
+        common files for the GTK graphical user interface library
+      </dt>
+        <dd><p>&nbsp;GTK is a multi-platform toolkit for creating graphical user<br />
+&nbsp;interfaces. Offering a complete set of widgets, GTK is suitable<br />
+&nbsp;for projects ranging from small one-off tools to complete application<br />
+&nbsp;suites.<br />
+&nbsp;.<br />
+&nbsp;This package contains the common files which the libraries need.</p></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/stonking/+package/libgtk-4-dev">libgtk-4-dev</a>:
+        development files for the GTK library
+      </dt>
+        <dd><p>&nbsp;GTK is a multi-platform toolkit for creating graphical user<br />
+&nbsp;interfaces. Offering a complete set of widgets, GTK is suitable<br />
+&nbsp;for projects ranging from small one-off tools to complete application<br />
+&nbsp;suites.<br />
+&nbsp;.<br />
+&nbsp;This package contains the header and development files which are<br />
+&nbsp;needed for building GTK applications.</p></dd>
+     </dl>
+     <dl>
+      <dt>
+        <a class="sprite package-binary" href="/ubuntu/stonking/+package/libgtk-4-doc">libgtk-4-doc</a>:
+        documentation for the GTK graphical user interface library
+      </dt>
+        <dd><p>&nbsp;GTK is a multi-platform toolkit for creating graphical user<br />
+&nbsp;interfaces. Offering a complete set of widgets, GTK is suitable<br />
+&nbsp;for projects ranging from small one-off tools to complete application<br />
+&nbsp;suites.<br />
+&nbsp;.<br />
+&nbsp;This package contains the HTML documentation for the GTK library<br />
+&nbsp;in /usr/share/<wbr />doc/libgtk-<wbr />4-doc/ .</p></dd>
+     </dl>
+   </div>
+  </div> <!-- source-binaries -->
+
+</div>
+            
+            
+          </div><!-- yui-b -->
+        </div><!-- yui-main -->
+
+        
+          <!-- yui-b side -->
+        
+      <!-- yui-t4 -->
+
+      
+  <div id="footer" class="footer">
+  <a class="crawler" href="/?crawler-bait=true" hidden inert>Home</a>
+    <div class="lp-arcana">
+        <div class="lp-branding">
+          <a href="https://launchpad.net/"><img src="/@@/launchpad-footer-logo.svg" alt="Launchpad" width="65" height="18" /></a>
+          &nbsp;&bull;&nbsp;
+          <a href="https://launchpad.net/+tour">Take the tour</a>
+          &nbsp;&bull;&nbsp;
+          <a href="https://documentation.ubuntu.com/launchpad/">Read the guide</a>
+          &nbsp;
+          <form id="globalsearch" method="get" accept-charset="UTF-8" action="https://launchpad.net/+search">
+            <input type="search" id="search-text" name="field.text" />
+            <input type="image" src="/@@/search" style="vertical-align:5%" alt="Search Launchpad" />
+          </form>
+        </div>
+        
+  
+
+    </div>
+
+    <div class="colophon">
+      &copy; 2004
+      <a href="http://canonical.com/">Canonical&nbsp;Ltd.</a>
+      &nbsp;&bull;&nbsp;
+      <a href="https://ubuntu.com/legal/launchpad-terms-of-service">Terms of use</a>
+      &nbsp;&bull;&nbsp;
+      <a href="https://www.ubuntu.com/legal/dataprivacy">Data privacy</a>
+      &nbsp;&bull;&nbsp;
+      <a href="/feedback">Contact Launchpad Support</a>
+      
+      &nbsp;&bull;&nbsp;
+      <a href="http://blog.launchpad.net/">Blog</a>
+      
+	&nbsp;&bull;&nbsp;
+	<a href="https://canonical.com/careers">Careers</a>
+      
+      &nbsp;&bull;&nbsp;
+      <a href="https://status.canonical.com/">System status</a>
+      <span id="lp-version">
+      &nbsp;&bull;&nbsp;
+        51f07aa
+        
+        
+        (<a href="https://documentation.ubuntu.com/launchpad/developer/how-to/get-source-code/">Get the code!</a>)
+      </span>
+    </div>
+  </div>
+
+    </div><!-- yui-d0-->
+
+    
+  
+  
+  <script id="json-cache-script">LP.cache = {"related_features": {}};</script>
+
+    
+  
+
+    
+  </body>
+
+
+  <!--
+    Facet name: overview
+    Page type: main_only
+    Has global search: True
+    Has application tabs: True
+    Has side portlets: False
+
+    At least 51 queries/external actions issued in 0.66 seconds
+
+    Features: {'profiling.enabled': None, 'hard_timeout': '5000', 'js.yui_version': None, 'app.mainsite_only.canonical_url': None, 'app.maintenance_message': None, 'baselayout.careers_link.disabled': None, 'visible_render_time': None}
+
+    r51f07aa
+
+    -->
+
+</html>
+

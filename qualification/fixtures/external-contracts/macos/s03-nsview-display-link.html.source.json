@@ -1,0 +1,16 @@
+{
+  "kind": "authoritative",
+  "repository": "https://developer.apple.com",
+  "commit": null,
+  "path": "documentation/appkit/nsview/displaylink(target:selector:)",
+  "retrievalUrl": "https://developer.apple.com/documentation/appkit/nsview/displaylink(target:selector:)",
+  "license": "LicenseRef-page-copyright-notice",
+  "licenseNote": "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+  "licenseUrl": "https://www.apple.com/legal/internet-services/terms/site.html",
+  "licenseSource": {
+    "repository": "https://www.apple.com",
+    "path": "legal/internet-services/terms/site.html"
+  },
+  "version": null,
+  "sha256": "1e77a876344cb1d2f4b1508357444da5e2d66b3c0422d3639a31c1c02d245150"
+}

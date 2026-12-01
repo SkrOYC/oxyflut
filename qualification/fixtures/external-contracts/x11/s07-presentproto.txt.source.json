@@ -1,0 +1,14 @@
+{
+  "kind": "authoritative",
+  "repository": "https://gitlab.freedesktop.org/xorg/proto/presentproto",
+  "commit": "bfdc7e052302c79c5803ad95a73c9b63b350c40c",
+  "path": "presentproto.txt",
+  "retrievalUrl": "https://gitlab.freedesktop.org/xorg/proto/presentproto/-/raw/bfdc7e052302c79c5803ad95a73c9b63b350c40c/presentproto.txt",
+  "license": "X11",
+  "licenseSource": {
+    "path": "COPYING",
+    "commit": "bfdc7e052302c79c5803ad95a73c9b63b350c40c"
+  },
+  "version": "1.1",
+  "sha256": "3235ed07ee20958bcc8aed49b5ab341260002cc0f37f57fe369264421cad62ea"
+}

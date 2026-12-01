@@ -1,0 +1,16 @@
+{
+  "kind": "authoritative",
+  "repository": "https://packages.ubuntu.com",
+  "commit": null,
+  "path": "resolute/ibus-gtk4",
+  "retrievalUrl": "https://packages.ubuntu.com/resolute/ibus-gtk4",
+  "license": "LicenseRef-page-copyright-notice",
+  "licenseNote": "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+  "licenseUrl": "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+  "licenseSource": {
+    "repository": "https://ubuntu.com",
+    "path": "legal/terms-and-policies/intellectual-property-policy"
+  },
+  "version": "1.5.34~rc2-1",
+  "sha256": "252248d1ef2cc41bad735739d34a0b7b50dccce2cac7886284b9a18585fc49c1"
+}

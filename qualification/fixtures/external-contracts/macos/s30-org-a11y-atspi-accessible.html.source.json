@@ -1,0 +1,16 @@
+{
+  "kind": "authoritative",
+  "repository": "https://gnome.pages.gitlab.gnome.org",
+  "commit": null,
+  "path": "at-spi2-core/devel-docs/doc-org.a11y.atspi.Accessible.html",
+  "retrievalUrl": "https://gnome.pages.gitlab.gnome.org/at-spi2-core/devel-docs/doc-org.a11y.atspi.Accessible.html",
+  "license": "LicenseRef-page-copyright-notice",
+  "licenseNote": "The fixture captures an AT-SPI documentation webpage as evidence; the page contains a copyright notice but does not provide an SPDX license for that webpage.",
+  "licenseUrl": "https://gnome.pages.gitlab.gnome.org/at-spi2-core/devel-docs/doc-org.a11y.atspi.Accessible.html",
+  "licenseSource": {
+    "repository": "https://gnome.pages.gitlab.gnome.org",
+    "path": "at-spi2-core/devel-docs/doc-org.a11y.atspi.Accessible.html"
+  },
+  "version": null,
+  "sha256": "829ff55750e4a4d89b9abbdd9d4ed45eca58934ca52b3c97a077bc423cb02aac"
+}

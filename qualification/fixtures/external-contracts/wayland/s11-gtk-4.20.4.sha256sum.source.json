@@ -1,0 +1,12 @@
+{
+  "kind": "authoritative",
+  "repository": "https://download.gnome.org",
+  "commit": null,
+  "path": "sources/gtk/4.20/gtk-4.20.4.sha256sum",
+  "retrievalUrl": "https://download.gnome.org/sources/gtk/4.20/gtk-4.20.4.sha256sum",
+  "license": "LicenseRef-release-checksum-license-not-stated",
+  "licenseNote": "The fetched GNOME release-checksum metadata contains no license notice. Preserve it only as release-identity evidence and retain this LicenseRef rather than infer GTK source-code terms.",
+  "licenseSource": {},
+  "version": "4.20.4",
+  "sha256": "00d388ed4dbf99ce8b5cdbf7bd74111c1cb9410d6a10b9d3afa2d325b0d4ae1b"
+}

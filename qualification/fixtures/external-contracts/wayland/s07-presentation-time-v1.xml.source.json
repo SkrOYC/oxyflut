@@ -1,0 +1,15 @@
+{
+  "kind": "authoritative",
+  "repository": "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+  "commit": "37a1560cf6981a11d44dd200d9409d09b4f0074e",
+  "path": "stable/presentation-time/presentation-time.xml",
+  "retrievalUrl": "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/37a1560cf6981a11d44dd200d9409d09b4f0074e/stable/presentation-time/presentation-time.xml",
+  "license": "MIT",
+  "licenseSource": {
+    "repository": "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+    "path": "COPYING",
+    "commit": "37a1560cf6981a11d44dd200d9409d09b4f0074e"
+  },
+  "version": null,
+  "sha256": "91e5e14481a13717fef8403203a2eaa052c85fd853c1c440ba081effa7178d12"
+}

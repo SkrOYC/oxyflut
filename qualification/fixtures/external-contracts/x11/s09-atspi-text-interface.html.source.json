@@ -1,0 +1,14 @@
+{
+  "kind": "authoritative",
+  "repository": "https://gitlab.gnome.org/GNOME/at-spi2-core",
+  "commit": "d8ab833f0230fccc009c271d9f23f53df2a32c88",
+  "path": "atspi/atspi-text.c",
+  "retrievalUrl": "https://gitlab.gnome.org/GNOME/at-spi2-core/-/raw/d8ab833f0230fccc009c271d9f23f53df2a32c88/atspi/atspi-text.c",
+  "license": "LGPL-2.1-or-later",
+  "licenseSource": {
+    "path": "COPYING",
+    "commit": "d8ab833f0230fccc009c271d9f23f53df2a32c88"
+  },
+  "version": "2.60.0",
+  "sha256": "69aa0554bcf4994864296670bac682a8d5b090917681075ec85b3b0b02801fdf"
+}

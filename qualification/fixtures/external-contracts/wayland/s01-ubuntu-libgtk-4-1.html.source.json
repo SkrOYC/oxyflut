@@ -1,0 +1,16 @@
+{
+  "kind": "authoritative",
+  "repository": "https://packages.ubuntu.com",
+  "commit": null,
+  "path": "resolute/libgtk-4-1",
+  "retrievalUrl": "https://packages.ubuntu.com/resolute/libgtk-4-1",
+  "license": "LicenseRef-page-copyright-notice",
+  "licenseNote": "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+  "licenseUrl": "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+  "licenseSource": {
+    "repository": "https://ubuntu.com",
+    "path": "legal/terms-and-policies/intellectual-property-policy"
+  },
+  "version": "4.22.2+ds-1ubuntu1",
+  "sha256": "6480c185181753c26d21b7c395aea76ac8b21e5684efd3680904af659465f992"
+}
