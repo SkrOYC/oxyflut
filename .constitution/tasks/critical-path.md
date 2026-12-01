@@ -15,16 +15,13 @@
 
 ## Critical path
 
-The 49-point critical path has six equal sequences.
+The critical path has three equal sequences of 45 points each.
 
-1. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E006` -> `OXY-E015` -> `OXY-E017` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
-2. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E007` -> `OXY-E015` -> `OXY-E017` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
-3. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E006` -> `OXY-E015` -> `OXY-E023` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
-4. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E007` -> `OXY-E015` -> `OXY-E023` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
-5. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E006` -> `OXY-E015` -> `OXY-E024` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
-6. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E007` -> `OXY-E015` -> `OXY-E024` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
+1. `OXY-E002` -> `OXY-E011` -> `OXY-E010` -> `OXY-E022` -> `OXY-E015` -> `OXY-E017` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
+2. `OXY-E002` -> `OXY-E011` -> `OXY-E010` -> `OXY-E022` -> `OXY-E015` -> `OXY-E023` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
+3. `OXY-E002` -> `OXY-E011` -> `OXY-E010` -> `OXY-E022` -> `OXY-E015` -> `OXY-E024` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
 
-OXY-E015 waits for both the Wayland capture and approved capability baseline. OXY-E020 waits for the known-unknown reconciliation, provisional-selection checks, and validated workload. After OXY-G008 validates the null-substrate suite, OXY-E008 opens the Wayland adapter gate at 36 points. The X11 gate follows at 41 points, and OXY-E025 reaches 44 points. OXY-F003 starts after the Wayland gate and has no dependency on the X11 branch.
+OXY-E015 waits for the layout artifact bindings, Wayland capture, and approved capability baseline. OXY-E020 waits for the known-unknown reconciliation, provisional-selection checks, and validated workload. After OXY-G008 validates the null-substrate suite, OXY-E008 opens the Wayland adapter gate at 32 points. OXY-F003 proceeds independently of X11 after the Wayland gate and its other prerequisites pass. The X11 gate follows at 37 points. After X11 readiness, OXY-E025 freezes the final digests at 40 points.
 
 ## Build order
 
@@ -49,8 +46,9 @@ flowchart LR
     OXY-E008 -->|depends on| OXY-G008
     OXY-E009 -->|depends on| OXY-E003
     OXY-E010 -->|depends on| OXY-E003
+    OXY-E010 -->|depends on| OXY-E011
     OXY-E011 -->|depends on| OXY-E001
-    OXY-E011 -->|depends on| OXY-E010
+    OXY-E011 -->|depends on| OXY-E002
     OXY-E012 -->|depends on| OXY-E009
     OXY-E012 -->|depends on| OXY-E011
     OXY-E013 -->|depends on| OXY-E005
@@ -89,6 +87,7 @@ flowchart LR
     OXY-E020 -->|depends on| OXY-E024
     OXY-E020 -->|depends on| OXY-E026
     OXY-E021 -->|depends on| OXY-E011
+    OXY-E022 -->|depends on| OXY-E010
     OXY-E022 -->|depends on| OXY-E011
     OXY-E023 -->|depends on| OXY-E015
     OXY-E024 -->|depends on| OXY-E015
@@ -97,6 +96,7 @@ flowchart LR
     OXY-E025 -->|depends on| OXY-E023
     OXY-E025 -->|depends on| OXY-E024
     OXY-E025 -->|depends on| OXY-E028
+    OXY-E026 -->|depends on| OXY-E010
     OXY-E026 -->|depends on| OXY-E012
     OXY-E027 -->|depends on| OXY-E008
     OXY-E028 -->|depends on| OXY-E027
