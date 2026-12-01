@@ -3,7 +3,7 @@ mode: runbook_probe
 produced:
   date: 2026-12-01
   commit: e26849b0693c70e304e0e84e76f1320803b2b1aa
-  command: "cd <scratch>/flutter && gclient sync --no-history --nohooks -j 4 && cd engine/src && python3 flutter/tools/gn --linux --linux-cpu x64 --runtime-mode release --no-default-linux-sysroot --enable-minimal-linux --disable-desktop-embeddings --no-build-engine-artifacts --no-enable-unittests --no-build-embedder-examples --gn-args flutter_enable_dart=false --gn-args angle_use_wayland=false"
+  command: "cd <scratch>/flutter; gclient sync --no-history --nohooks -j 4; cd engine/src; python3 flutter/tools/gn --linux --linux-cpu x64 --runtime-mode release --no-default-linux-sysroot --enable-minimal-linux --disable-desktop-embeddings --no-build-engine-artifacts --no-enable-unittests --no-build-embedder-examples --gn-args flutter_enable_dart=false --gn-args angle_use_wayland=false"
   host: thinkpadp14s
 result: pass
 files:
