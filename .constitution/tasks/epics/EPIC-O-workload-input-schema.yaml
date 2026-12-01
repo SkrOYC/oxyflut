@@ -1,0 +1,56 @@
+id: O
+name: Workload input schema
+kind: foundation
+priority: 10
+capabilities: [CAP-049]
+depends_on: [I, J]
+scope:
+  paths:
+    - qualification/data-models/workload-input.schema.json
+    - qualification/fixtures/contracts/workload-input
+    - xtask/src/contracts/schema.rs
+  tech_spec_patchable: []
+estimated_diff_lines: 450
+estimate_source: planned
+tickets:
+  - id: OXY-O026
+    title: Land the workload-input schema and fixture corpus
+    type: Feature
+    effort: 3
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in:
+        - qualification/data-models/workload-input.schema.json
+        - qualification/fixtures/contracts/workload-input
+        - xtask/src/contracts/schema.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a required workload-input field or fixture rule lacks the Stage 3 contract; route the gap to Stage 3."
+    description: "Land `workload-input.schema.json` and its valid and invalid fixture corpus. Each document has `schemaVersion`; `field` as an enum of `referenceApplication`, `scenes`, `interactionScripts`, `fonts`, `assets`, `windowMatrix`, `cacheStates`, and `releaseFlags`; `id`; `description`; a repository-relative `path` under `qualification/staged/workload/`; `sha256`; `byteCount`; `identities` with `name` and `revision`; and `license` as an SPDX expression or `LicenseRef-` value. Advance the schema count from 23 to 24 after OXY-J010 lands the layout schemas and OXY-I012 adds the seventh instance."
+    acceptance:
+      mode: contract_test
+      evidence: "run_fixture_corpus accepts the workload-input corpus only when its valid and invalid fixtures conform to workload-input.schema.json. schema_compiles_committed_contract_instances_and_fixture_corpus pins schema_count=24 and instance_count=7."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

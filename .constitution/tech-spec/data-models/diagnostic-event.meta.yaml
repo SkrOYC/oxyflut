@@ -1,0 +1,12 @@
+artifact_path: qualification/data-models/diagnostic-event.schema.json
+surface: data-model
+flows: [diagnose-local-failures]
+boundaries: [BND-12]
+pinned: true
+validate_with: cargo +1.98.0 run -p xtask -- contracts validate
+certainty: settled
+evidence:
+  kind: repository
+  ref: xtask/src/contracts/schema.rs
+  date: 2026-12-01
+  note: This checks the declared qualification artifact and its fixtures. Runtime readiness remains evidence-gated.

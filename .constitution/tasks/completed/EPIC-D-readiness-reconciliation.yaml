@@ -1,0 +1,97 @@
+# See .constitution/research/epic-execution-history.md for original outcomes and provenance.
+id: D
+name: Readiness reconciliation
+kind: foundation
+capabilities: []
+depends_on: [A, B, C]
+scope:
+  paths: [".constitution/research/pre-implementation-readiness.md"]
+  tech_spec_patchable: []
+estimate_source: migrated
+tickets:
+  - id: OXY-D001
+    title: Reconcile pre-implementation readiness evidence
+    type: Chore
+    effort: 2
+    depends_on: []
+    category: Docs
+    scope:
+      in: [".constitution/research/pre-implementation-readiness.md"]
+      out:
+        - ".constitution/tech-spec"
+        - ".constitution/tasks"
+        - Candidate source trees
+        - Qualification measurements
+    verification:
+      command: "prettier --prose-wrap never --check '.constitution/**/*.md'"
+      expected: "exit 0 and a report that classifies every pre-implementation KU as resolved KK, retained KU, or blocked external input"
+    stop_conditions:
+      - "STOP if any result is inferred from a plan, implementation intention, inaccessible hardware, or candidate-internal counter."
+      - "STOP after naming the exact Stage 3 revisions and remaining user or external inputs; don't set `candidateImplementationReady` from Stage 4."
+    description: "Consolidate the contract-validator results, six spike recommendations, hardware-access register, assessor confirmations, staged tool and external-contract manifests, baseline tooling, measurement templates, environment tooling, and read-only lock report. Produce an exact Stage 3 reconciliation checklist and the conditions for the next Stage 4 minor release. The checklist must separately name the approved 52-capability baseline, reference application, scenes, interaction scripts, fonts, assets, window matrix, cache states, release flags, scoring anchors, assessor assignments, reference-environment captures, and authoritative resolved-tool lock."
+    acceptance:
+      mode: invariant
+      evidence: |
+        Invariants:
+        - Every entry in preImplementationKnownUnknowns has one cited result and one owner.
+        - KK means verified evidence exists; KU means a named unanswered question remains; blocked external input is not relabeled as technical completion.
+        - The report contains no candidate implementation ticket, measurement result, score, selection, or production plan.
+        - The report states that this Stage 4 iteration cannot set candidateImplementationReady and identifies every missing approved or captured lock input.
+        - The next action is either an exact Stage 3 reconciliation pass or an explicit blocked state with required user/external input.
+        Checker: prettier --prose-wrap never --check '.constitution/**/*.md'
+    flows: []
+    certainty: assumed
+    status: done
+    deviations:
+      - files:
+          - ".constitution/tasks/completed/EPIC-D-readiness-reconciliation.md"
+          - ".constitution/tasks/critical-path.md"
+          - ".constitution/tasks/changelog.md"
+        justification: "These three tasks-file edits are the execution skill's Step 6 closeout: archive Epic D, recompute the critical path, and update the changelog. They follow the identical Epic B closeout precedent in `.constitution/tasks/completed/EPIC-B-readiness-research.md`. Version v0.4.0 is a plan-bookkeeping bump that records completion and zero active points, not the next Stage 4 version for new work; that version follows Stage 3 reconciliation as this ticket states."
+closeout:
+  tickets_completed: [OXY-D001]
+  tickets_deferred: []
+  points_completed: 2
+  spec_patches: []
+  changelog_entries: []
+  candidate_terms:
+    - term: Ordinary visit
+      where: "research/epic-execution-history.md#oxy-d001-inputs-from-epic-b"
+    - term: Attempted ordinary visit
+      where: "research/epic-execution-history.md#oxy-d001-inputs-from-epic-b"
+    - term: Layout prequalification suite
+      where: "research/epic-execution-history.md#oxy-d001-inputs-from-epic-b"
+    - term: Second-configuration score-4 evidence
+      where: "research/epic-execution-history.md#oxy-d001-inputs-from-epic-b"
+    - term: Semantic-role registry
+      where: "research/epic-execution-history.md#oxy-d001-inputs-from-epic-b"
+    - term: Authorship independence
+      where: "research/epic-execution-history.md#oxy-d001-inputs-from-epic-b"
+    - term: Display-epoch equality tuple
+      where: "research/epic-execution-history.md#oxy-d001-inputs-from-epic-b"
+    - term: Campaign host
+      where: "research/epic-execution-history.md#oxy-d001-inputs-from-epic-b"
+  routed_upstream:
+    - stage: prd
+      item: "The OXY-D001 report routed authorship independence, layout terminology, and the eight glossary terms to Stage 1."
+    - stage: architecture
+      item: The OXY-D001 report routed the ARC-R02 layout mitigation update to Stage 2.
+    - stage: tech-spec
+      item: "The OXY-D001 report routed its Stage 3 reconciliation checklist, reference-capture inputs, lock gaps, and external fixture decisions. The qualification readiness flags stayed false."
+  follow_ups:
+    - "OXY-D001 deferred advisory validation until Stage 3 binds an offline RustSec advisory snapshot and a refresh policy. The archived check covered licenses, bans, and sources."
+    - "OXY-D001 left Windows source-fixture capture subject to reference-host access. Run SPK-OXY-B002’s canonical capture procedure before relying on the Windows fixtures for promotion."
+    - "OXY-D001 left the Wayland independent presentation-opportunity meter unverified. Preserve reference-session evidence and verify its independence, timing calibration, and output attribution."
+    - OXY-D001 deferred the resolved native tool records for the other Tier 1 hosts pending accountable reference-host captures.
+  settled: []
+  actuals:
+    diff_lines: 1347
+    files_touched: 17
+    milestones: 27
+    review_rounds: 4
+    merged_commit: 0354e959f0a3e0e2fc30b1d3a6bc6cc262eaaa76
+    measured_at: 2026-12-01
+    per_ticket:
+      - id: OXY-D001
+        diff_lines: 1347
+        review_rounds: 4

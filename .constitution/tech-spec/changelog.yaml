@@ -1,0 +1,189 @@
+entries:
+  - version: v0.17.0
+    date: 2026-12-01
+    by: migrate
+    added:
+      - "Recorded the resolved stack pins, planned qualification inputs, verification commands and owners, and the code-owned contract layout."
+      - Pinned yaml_serde 0.10.7 for structured input validation under the existing dependency license policy.
+      - Recorded OD-02 for the offline RustSec database and refresh policy. OXY-AB016 can close its migration and ownership notes while advisory execution remains blocked pending approval and binding.
+    changed:
+      - Moved authoritative contracts and owned schemas into qualification/contracts and qualification/data-models. Retained externally sourced snapshots and validation support under qualification/schemas.
+      - "Aligned capability traceability v4 and capability baselines v5 with job-oriented architecture flow paths. Advanced the active global qualification lock to v6 to bind baseline v5. Migrated current derived fixture bindings, retaining immutable historical source evidence."
+      - "Scheduled the per-environment lock as v7 and preserved the Linux-first admission, immutable Wayland layout snapshot, provisional selection, and Phase 3B promotion rules. OXY-E011 lands the v6-to-v7 migration before OXY-J010 tests the public layout validator with a v7 snapshot."
+      - "Assigned OXY-L006, OXY-M007, OXY-K021, and OXY-K022 to publish and validate the Wayland capture, approved capability baseline, security inputs, and layout inputs independently. OXY-N015 admits those inputs into the active v7 lock in one verified write and recomputes affected derived digests."
+      - Kept the product specificationVersion at 0.15.0 and productionReady false. Technical documentation versions track the structured specification independently. Phase 3B and the scheduled product-version migration retain their evidence and digest requirements.
+    upstream:
+      prd: v2.0.0
+      architecture: v2.0.0
+  - version: v0.16.0
+    date: 2026-08-29
+    added:
+      - Added ADR-0011 for environment-sequenced readiness and provisional selection
+      - Added the shared-runtime Phase 3A planning scope
+      - "Added the workload-input data-model contract, the qualification/staged/ and qualification/evidence/ ownership rules, and the layout-prequalification validator command contract"
+    changed:
+      - "Applied sequential qualification: the integrated candidate enters first, and the focused candidate is built only on the first-environment hard-gate failure trigger"
+      - "Applied per-environment readiness boundaries for candidate adapters, the engine bridge, and measurement; shared substrate-neutral crates and the candidate-neutral oxyflut-substrate contract crate are plannable with a null or test substrate"
+      - "Pinned the Linux reference configuration and host validation to thinkpadp14s on NixOS 26.11 with a Hyprland Wayland session, interactive Xwayland, and headless Xvfb. The preserved host report records the earlier NixOS capture"
+      - "Defined each reference environment's minimumVersion as the version set captured from its own reference session and frozen as the lock floor"
+      - Rebound 14 raw-measurement and sample-validity fixture lockDigest values after the Linux lock change and updated the Tier 1 environment-pin assertion
+      - "Updated the scope guard, candidate rules, and verification-command contract, including the per-crate shared-runtime test command"
+      - "Defined the six-fixture Wayland null-substrate layout-readiness suite, its immutable lock snapshot, and the separate candidate qualification gates"
+      - Defined the verified lineage of measurement-ready lock snapshots used by provisional selection and final promotion
+    fixed:
+      - "Defined Linux hardwareId as the DMI product-name value, retained both Linux lock values as null because the preserved probe has no DMI output, and required separate hostname, AMD Renoir GPU-family, and Hyprland compositor validation"
+      - "Accepted an X11 inspection in the declared Wayland session only with a matching Xwayland process, DISPLAY, and responding X server, while retaining the separate Xvfb path"
+      - "Migrated the active specification-phase schema to 2.0.0 and the active reader to urn:oxyflut:schema:specification-phase:2. The migration preserves the original v1 input bytes and SHA-256. It appends shared-runtime after qualification in Phase 3A and retains specificationVersion: \"0.15.0\", the Phase 3B planning scopes, and the promotion invariants"
+      - Restored blocked cargo +1.98.0 deny check advisories wording until a pinned offline RustSec advisory database and refresh policy are bound
+      - "The active machine-readable specificationVersion remained 0.15.0 after a trial changed all 62 literals in xtask, qualification, and the original technical-specification tree. Changing the hashed bytes invalidated parent digests and failed 10 workspace fixture and readiness tests, although contracts validate passed. The next Stage 4 work inherited T6.1–T6.3 and T8 for the product-version and digest cascade."
+      - "Preserved the scheduled T1–T8 landings and the original readiness reconciliation in Git history. The active guidelines carry their aligned paths, schema versions, and acceptance checks."
+    upstream:
+      prd: v1.1.0
+      architecture: v1.1.0
+  - version: v0.15.0
+    date: 2026-08-26
+    changed:
+      - "Amended 2026-08-27: Replaced bunx prettier@3.9.6 with the immutable Nix-declared prettier 3.9.6 executable from the hash-pinned npm tarball. This doesn't change evidence formats or their compatibility"
+      - "Amended 2026-08-27: Added devenv.nix, devenv.yaml, devenv.lock, and .envrc as the required reproducible verification shell. Every verification command runs inside devenv shell"
+      - "Amended 2026-08-27: The staged native toolchain supports only x86_64-unknown-linux-gnu; other Tier 1 hosts remain an OXY-D001 lock input"
+      - "Amended 2026-08-28: Staged external-contract snapshots preserve SPDX 3.0.1 (Community-Spec-1.0 AND CC-BY-3.0), in-toto Statement v1 (Apache-2.0), SLSA Provenance v1 (Community-Spec-1.0), and DSSE Envelope v1 (Apache-2.0) source bytes with pinned local verifier adapters. They remain nonauthoritative pending Stage 3 adoption"
+      - "Amended 2026-08-28: Added the nonauthoritative staged qualification/schemas/sample-validity.schema.json proposal for qualification-lock.schema.json#measurementPolicy.sampleValidityRules"
+      - "Amended 2026-08-28: environment inspect writes a lock-compatible projection at PATH and a complete, digest-bound PATH.inventory.json companion inventory artifact. The companion artifact remains untyped by Stage 3"
+      - "Amended 2026-08-28: Narrowed the baseline validate command contract to one candidate-neutral capability baseline. Epic D owns the remaining baseline-validation ownership gap"
+      - "Amended 2026-08-28: Marked cargo fmt, clippy, test, and contracts validate as available; cargo deny runs licenses bans sources, while OXY-D001 owns advisory checks"
+      - "Amended 2026-08-28: Format assertions (uri, date-time) are enforced for all registry schemas, including qualification-lock, external-contract-lock, and ci-invocation"
+      - "The specification remains v0.15.0 because contracts/specification-phase.json and committed baselines require exact specificationVersion equality. Updating only the specification version would invalidate those bindings, so this amendment doesn't change the version"
+      - "Advanced platform contracts to v5 with the active specification version and typed immutable absent-event entries keyed by gate, event, environment, and candidate"
+      - "Advanced qualification evidence to v5 so every not-applicable-kk gate names an exact absent-event entry through a versioned, digest-bound platform-baseline reference"
+  - version: v0.14.0
+    date: 2026-08-26
+    changed:
+      - Advanced qualification evidence to v4 so eligible capability and constraint gates can record either pass or a cited not-applicable-kk result
+      - Required cross-file proof that every eligible not-applicable-kk result matches a frozen platform-baseline row where the event cannot occur
+  - version: v0.13.0
+    date: 2026-08-26
+    changed:
+      - Advanced the integrated C ABI to version 10 and closed semantics-selection presence to zero or one while reserving only zero
+      - Advanced capability baselines to v4 with synthetic or approved provenance and digest-bound approval evidence
+      - Advanced qualification locks to v5 with a typed approved-baseline reference that cannot accept synthetic provenance
+      - "Normalized Starling feasibility references to the exact “Starling is an example of this” wording"
+  - version: v0.12.0
+    date: 2026-08-26
+    changed:
+      - Advanced the integrated C ABI to version 9 and added explicit semantics-selection presence so absent selections remain distinct from valid zero-length selections
+      - "Aligned texture realization on nonzero physical dimensions, the closed pixel format, and exact checked packed-byte lengths across common Rust and C"
+      - Assigned the shared Rust image decoder above the substrate boundary for both qualification candidates
+  - version: v0.11.0
+    date: 2026-08-26
+    changed:
+      - Advanced the integrated C ABI to version 8 so ABI-7 implementations cannot negotiate successfully without the presentation-status and timestamp semantics
+      - "Corrected realized-texture traceability to bind texture drawing on the public Rust, common Rust, and integrated C surfaces"
+  - version: v0.10.0
+    date: 2026-08-26
+    added:
+      - Added closed presentation outcomes with explicit success and failure timestamp semantics to the common substrate callback
+      - "Added typed admission for bounded, user-controlled machine-local diagnostic sinks"
+      - Pinned sha2 0.11.0 as the shared streaming SHA-256 implementation for qualification validators and evidence writers
+    changed:
+      - "Unified reusable pictures with the immutable common scene type and bound scene recording, replay, submission, and presentation symbols into capability traceability"
+  - version: v0.9.0
+    date: 2026-08-26
+    added:
+      - "Bound reverse semantics actions to the public Rust, common Rust, and integrated C ingress contracts"
+    changed:
+      - "Advanced capability baselines and capability traceability to v3, and moved active specification-version equality to cross-file validation so future specification releases don't require new schema identities"
+  - version: v0.8.0
+    date: 2026-08-26
+    added:
+      - "Bound semantics selections, attributed-text ranges, and indexed reverse actions to one immutable text-layout generation"
+    changed:
+      - Advanced the integrated C ABI to version 7 for semantics text-layout identity
+      - Advanced accessibility maps to v5 before durable qualification evidence existed
+  - version: v0.7.0
+    date: 2026-08-26
+    added:
+      - "Added a closed typed semantics relation set across the public Rust, common Rust, and C contracts"
+      - Added Unicode-scalar reverse-action indexing for Linux accessibility maps
+      - "Added decisive accessibility, selection, release-bundle, and CI contract edges to capability traceability"
+    changed:
+      - "Required all 27 aggregate constraint results to pass before a candidate can be eligible; platform-level unsupported events remain in the platform baseline"
+      - Advanced the integrated C ABI to version 6 for typed semantics relations
+      - "Advanced accessibility maps to v4, capability baselines to v2, and qualification evidence to v3 before durable qualification evidence existed"
+  - version: v0.6.0
+    date: 2026-08-26
+    added:
+      - "Added distinct accessible name, description, help, and attributed-text properties plus reverse-action errors to semantics contracts and accessibility maps"
+      - Added immutable evidence references to every status-bearing platform claim
+      - Added file-qualified symbol bindings to capability traceability
+      - "Added a closed native input method editor index-unit enum shared by Rust, C, and platform contracts"
+    changed:
+      - Advanced the integrated C ABI to version 5 for the expanded semantics-node layout and native index-unit constants
+      - "Advanced accessibility maps to v3, platform contracts to v4, and capability traceability to v2 before durable qualification evidence existed"
+      - Downgraded platform protocol claims without committed immutable evidence from KK to KU
+  - version: v0.5.0
+    date: 2026-08-26
+    added:
+      - "Added strongly tagged text-index units, affinity-preserving paragraph hit testing, and index conversion to both substrate contracts"
+      - Added explicit failed and canceled input method editor query acknowledgements
+      - "Added complete headless logical, physical, and device-pixel-ratio metrics at the substrate boundary"
+      - Added aggregate KK constraints and the complete semantics property set to accessibility maps
+    changed:
+      - "Advanced the integrated C ABI to version 4 for text geometry, input method editor acknowledgements, and headless metrics"
+      - Advanced accessibility maps to v2 and artifact manifests to v4 before durable qualification evidence existed
+      - "Rejected control characters, empty path segments, duplicate separators, and trailing separators from canonical artifact paths and link targets"
+  - version: v0.4.0
+    date: 2026-08-26
+    added:
+      - "Added shared paragraph drawing, complete semantics-node projections, and bidirectional attributed input method editor queries across the safe Rust, common Rust, and C contracts"
+      - "Added explicit logical size, physical size, and device-pixel-ratio consistency rules for headless views"
+      - Added closed environment status and KK evidence conditions to the platform-contract schema
+    changed:
+      - Advanced the integrated C ABI to version 3 for the input method editor response operation and complete semantics layout
+      - "Expanded resolved-tool lock entries with source identity, host triple, license, executable path, version, and digest"
+      - "Advanced artifact manifests to v3, raw measurements to v2, platform contracts to v3, and qualification locks to v4 before any durable evidence existed"
+      - "Confined link targets, defined link hash semantics, and forbade link metadata on regular files"
+  - version: v0.3.0
+    date: 2026-08-26
+    added:
+      - "Added pointer, keyboard, and transaction-level input method editor fields to the common Rust substrate contract"
+      - "Added path clipping, color-matrix filtering, and exact headless-raster descriptors across the Rust and C contracts"
+      - Added a public headless-view and raster-output surface
+      - "Added field kinds, bounds, closed values, and registry versions to the diagnostic contracts"
+    changed:
+      - "Advanced the integrated C ABI to version 2 after adding handles, table entries, paint state, and raster metadata"
+      - "Advanced the qualification base to Flutter 3.47.0 and kept 3.41.0, 3.44.0, and 3.47.0 as the consecutive upgrade-rehearsal lines"
+      - Recorded verified standalone Impeller SDK hashes and sizes for the Flutter 3.47.0 engine revision
+      - Pinned constitution formatting to Prettier 3.9.6
+      - Tightened artifact-path and raw-measurement invariants
+    security:
+      - Removed arbitrary string values from durable diagnostics and required semantic registry validation of event and field privacy classes
+  - version: v0.2.1
+    date: 2026-08-26
+    fixed:
+      - "Defined content-free diagnostics and exit codes for qualification commands, including the distinct valid-but-open result from lock status"
+  - version: v0.2.0
+    date: 2026-08-26
+    added:
+      - "Added concrete pre-implementation commands for evidence verification, external-contract verification, baseline validation, environment inspection, and qualification-lock readiness status"
+    changed:
+      - Bound Stage 4 pre-lock tooling tickets to named commands rather than leaving command design to the execution plan
+  - version: v0.1.1
+    date: 2026-08-26
+    fixed:
+      - Split pre-implementation suite readiness from measurement readiness so the candidate source commits can be produced without creating a circular lock dependency
+      - "Required the suite, environments, baselines, assessors, tools, corpora, security-patch rehearsal, external-contract snapshots, and layout cap before candidate implementation begins"
+      - Kept comparable and scored evidence blocked until completed candidate and adapter source identities are pinned
+  - version: v0.1.0
+    date: 2026-08-26
+    added:
+      - Added the concrete shared qualification toolchain and both pinned substrate candidate profiles
+      - "Added the target workspace, coding rules, compatibility policy, verification-command contract, ADRs, raw Rust and C surfaces, and durable JSON Schemas"
+      - Added machine-readable capability traceability and specification-phase state
+      - "Added exact keyed qualification evidence, selection-decision and promotion-evidence gates, raw measurement records, capability and platform baselines, accessibility maps, diagnostic registry, ingress threat inventory, release evidence, CI invocation, and external-contract locks"
+      - "Separated the Flutter framework, engine, header, candidate, adapter, and artifact identities in the qualification lock"
+    security:
+      - "Defined unsafe-boundary containment, dependency-policy tools, ingress evidence, private-content exclusions, and Dart-free binary inspection"
+  - version: v0.0.1
+    date: 2026-08-26
+    added: ["History before migration; the markdown changelog is in git"]
+    by: migrate

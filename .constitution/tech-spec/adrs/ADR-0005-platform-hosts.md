@@ -1,7 +1,16 @@
-# Platform hosts
+---
+id: ADR-0005
+status: accepted
+date: 2026-08-26
+certainty: settled
+evidence:
+  kind: ruling
+  ref: "24f38a6"
+  date: 2026-08-29
+  note: "The owner approved the platform host allocation and superseded the Ubuntu Linux reference. The follow-up 39441c1 pins NixOS 26.11, and 16e328b requires Wayland for the X11 reference session."
+---
 
-- **Status:** accepted for Phase 3A qualification
-- **Date:** 2026-08-26
+# Platform hosts
 
 ## Context
 
@@ -13,9 +22,13 @@ Use direct AppKit integration through `objc2` on macOS and direct Win32 integrat
 
 The integrated candidate uses the pinned Flutter desktop embedders. All inherited callbacks pass through Oxyflut Platform integration before product state changes.
 
+## Alternatives considered
+
+The earlier Ubuntu 26.04 LTS reference configuration was superseded by the project-controlled NixOS reference. Cross-check the focused candidate through direct host integration and the integrated candidate through normalized callbacks from the pinned desktop embedders.
+
 ## Consequences
 
 - Every substrate candidate that enters qualification can use different mechanisms but must satisfy the identical capability baseline and frozen suite.
-- The Linux reference-session family is recorded as one configuration; its Hyprland/Xwayland composition is a qualification risk rather than a claim of a mainstream distribution session.
+- The Linux reference-session family uses one Hyprland/Xwayland configuration. Qualification records the risk of relying on that composition.
 - Direct platform supplements are permitted only when the shared probe identifies an inherited gap.
 - Phase 3B removes unused host dependencies and requalifies package size, memory, licenses, and security.

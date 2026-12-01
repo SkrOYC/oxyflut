@@ -1,0 +1,650 @@
+bill_of_materials:
+  - name: Rust
+    role: language
+    version: "1.98.0"
+    ecosystem: system
+    radar: adopt
+    justification: Supplies the memory-safe application surface and the edition 2024 toolchain.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: rust-toolchain.toml
+      version: "1.98.0"
+      date: 2026-12-01
+      note: Rust release commit 88d9e12ae178fab0fb5cc050a94da85685d449ea.
+  - name: Cargo
+    role: tooling
+    version: "1.98.0"
+    ecosystem: system
+    radar: adopt
+    justification: Resolves one reproducible workspace graph using resolver version 3 and one committed lockfile.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: rust-toolchain.toml
+      version: "1.98.0"
+      date: 2026-12-01
+      note: The locked qualification toolchain reports Cargo 1.98.0 (797e8a9bc 2026-08-05).
+  - name: rustfmt
+    role: tooling
+    version: 1.9.0-stable
+    ecosystem: system
+    radar: adopt
+    justification: Checks workspace formatting using the Rust 1.98.0 component.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: qualification/tools/native-contract-toolchain.json
+      version: 1.9.0-stable
+      date: 2026-12-01
+      note: Rust release commit 88d9e12ae178fab0fb5cc050a94da85685d449ea.
+  - name: Clippy
+    role: tooling
+    version: "0.1.98"
+    ecosystem: system
+    radar: adopt
+    justification: Runs the workspace lint policy for all targets and features.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: rust-toolchain.toml
+      version: "0.1.98"
+      date: 2026-12-01
+      note: Rust release commit 88d9e12ae178fab0fb5cc050a94da85685d449ea.
+  - name: thiserror
+    role: library
+    version: "2.0.20"
+    ecosystem: cargo
+    radar: adopt
+    justification: Provides typed library boundary errors.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: Cargo.lock
+      version: "2.0.20"
+      date: 2026-12-01
+  - name: slotmap
+    role: library
+    version: "1.1.1"
+    ecosystem: cargo
+    radar: trial
+    justification: "Carries runtime, view, component, semantics-node, and resource generations. Qualification must measure allocation behavior."
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "1.1.1"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: smallvec
+    role: library
+    version: "1.15.2"
+    ecosystem: cargo
+    radar: trial
+    justification: The current transitive resolution is 1.15.2. The intended direct-use hot-path dependency remains exactly 1.15.1 with default features disabled.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: Cargo.lock
+      version: "1.15.2"
+      date: 2026-12-01
+      note: "Cargo.toml declares =1.15.1 for future direct use. No workspace member selects it directly at the migration baseline."
+  - name: crossbeam-channel
+    role: library
+    version: "0.5.16"
+    ecosystem: cargo
+    radar: trial
+    justification: Supplies bounded asynchronous asset and decoding queues without an application-wide asynchronous runtime.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.5.16"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: bitflags
+    role: library
+    version: "2.13.1"
+    ecosystem: cargo
+    radar: adopt
+    justification: Models closed capability and state masks. The lock contains the same version as the workspace declaration.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: Cargo.lock
+      version: "2.13.1"
+      date: 2026-12-01
+  - name: unicode-segmentation
+    role: library
+    version: "1.13.3"
+    ecosystem: cargo
+    radar: trial
+    justification: Provides grapheme and word boundaries for the shared editing model. Candidate qualification covers rendering geometry.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "1.13.3"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: image
+    role: library
+    version: "0.25.10"
+    ecosystem: cargo
+    radar: trial
+    justification: "Decodes the same bounded GIF, JPEG, PNG, and WebP inputs for each candidate. Both adapters receive validated decoded pixels."
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.25.10"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: serde
+    role: library
+    version: "1.0.229"
+    ecosystem: cargo
+    radar: adopt
+    justification: Serializes local evidence records.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: Cargo.lock
+      version: "1.0.229"
+      date: 2026-12-01
+  - name: serde_json
+    role: library
+    version: "1.0.151"
+    ecosystem: cargo
+    radar: adopt
+    justification: Encodes and parses owned JSON evidence.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: Cargo.lock
+      version: "1.0.151"
+      date: 2026-12-01
+  - name: yaml_serde
+    role: library
+    version: "0.10.7"
+    ecosystem: cargo
+    radar: adopt
+    justification: Reads structured qualification inputs and decisions. Its MIT OR Apache-2.0 license matches the dependency allowlist.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: Cargo.lock
+      version: "0.10.7"
+      date: 2026-12-01
+  - name: sha2
+    role: library
+    version: "0.11.0"
+    ecosystem: cargo
+    radar: adopt
+    justification: Provides streaming SHA-256 for validators and evidence writers. It supports Rust 1.85 or later.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: Cargo.lock
+      version: "0.11.0"
+      date: 2026-12-01
+  - name: jsonschema
+    role: library
+    version: "0.51.0"
+    ecosystem: cargo
+    radar: adopt
+    justification: Validates local JSON Schema contracts with network resolution disabled.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: Cargo.lock
+      version: "0.51.0"
+      date: 2026-12-01
+  - name: proptest
+    role: testing
+    version: "1.11.0"
+    ecosystem: cargo
+    radar: adopt
+    justification: "Exercises ownership, indices, reconciliation, and state-machine invariants."
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "1.11.0"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: criterion
+    role: testing
+    version: "0.8.2"
+    ecosystem: cargo
+    radar: trial
+    justification: Supports local microbenchmarks. The qualification meters in the PRD govern acceptance.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.8.2"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: bindgen
+    role: tooling
+    version: "0.72.1"
+    ecosystem: nix
+    radar: trial
+    justification: Generates checked Rust layout projections from authoritative C headers.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: qualification/tools/native-contract-toolchain.json
+      version: "0.72.1"
+      date: 2026-12-01
+  - name: cbindgen
+    role: tooling
+    version: "0.29.4"
+    ecosystem: nix
+    radar: trial
+    justification: Generates test fixtures from Rust ABI mirrors to compare layouts.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: qualification/tools/native-contract-toolchain.json
+      version: "0.29.4"
+      date: 2026-12-01
+  - name: cargo-fuzz
+    role: tooling
+    version: "0.13.2"
+    ecosystem: nix
+    radar: adopt
+    justification: Runs frozen parser and callback fuzzing campaigns after the targets land.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: devenv.lock
+      version: "0.13.2"
+      date: 2026-12-01
+      note: Confirmed in the locked devenv shell.
+  - name: cargo-deny
+    role: tooling
+    version: "0.20.2"
+    ecosystem: nix
+    radar: adopt
+    justification: "Enforces the checked dependency license, source, and duplicate policy."
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: devenv.lock
+      version: "0.20.2"
+      date: 2026-12-01
+      note: Confirmed in the locked devenv shell.
+  - name: cargo-audit
+    role: tooling
+    version: "0.22.2"
+    ecosystem: nix
+    radar: adopt
+    justification: Provides a RustSec advisory runner. Qualification use requires the pinned offline database and refresh policy.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: devenv.lock
+      version: "0.22.2"
+      date: 2026-12-01
+      note: Confirmed in the locked devenv shell.
+  - name: cargo-llvm-cov
+    role: tooling
+    version: "0.9.0"
+    ecosystem: nix
+    radar: trial
+    justification: Produces qualification coverage evidence without setting a product acceptance percentage.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: devenv.lock
+      version: "0.9.0"
+      date: 2026-12-01
+      note: Confirmed in the locked devenv shell.
+  - name: Git
+    role: tooling
+    version: "2.55.0"
+    ecosystem: nix
+    radar: adopt
+    justification: Provides revision and artifact identity in the locked verification shell.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: devenv.lock
+      version: "2.55.0"
+      date: 2026-12-01
+      note: Confirmed in the locked devenv shell.
+  - name: jq
+    role: tooling
+    version: "1.8.2"
+    ecosystem: nix
+    radar: adopt
+    justification: Inspects qualification JSON in the locked verification shell.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: devenv.lock
+      version: "1.8.2"
+      date: 2026-12-01
+      note: Confirmed in the locked devenv shell.
+  - name: Prettier
+    role: tooling
+    version: "3.9.6"
+    ecosystem: nix
+    radar: adopt
+    justification: Checks Markdown without wrapping paragraphs. The locked Nix package uses a hash-pinned npm tarball.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: devenv.nix
+      version: "3.9.6"
+      date: 2026-12-01
+  - name: devenv modules
+    role: infrastructure
+    version: 9a951c2f5ca4e53164ac77e2137578909d9cfda1
+    ecosystem: nix
+    radar: adopt
+    justification: Defines the pinned environment modules used for project verification.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: devenv.lock
+      version: 9a951c2f5ca4e53164ac77e2137578909d9cfda1
+      date: 2026-12-01
+  - name: nixpkgs
+    role: infrastructure
+    version: 56c02bc00adcf003215cc4bd996d6efaf4cff188
+    ecosystem: nix
+    radar: adopt
+    justification: Pins shell packages and Linux session inspection tool derivations.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: devenv.lock
+      version: 56c02bc00adcf003215cc4bd996d6efaf4cff188
+      date: 2026-12-01
+  - name: Clang
+    role: tooling
+    version: "21.1.8"
+    ecosystem: nix
+    radar: adopt
+    justification: Compiles and checks Linux C and C++ layouts.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: qualification/tools/native-contract-toolchain.json
+      version: "21.1.8"
+      date: 2026-12-01
+      note: Staged x86_64-unknown-linux-gnu manifest. Other Tier 1 toolchain evidence remains open.
+  - name: LLD
+    role: tooling
+    version: "21.1.8"
+    ecosystem: nix
+    radar: adopt
+    justification: Links the staged Linux native qualification checks.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: qualification/tools/native-contract-toolchain.json
+      version: "21.1.8"
+      date: 2026-12-01
+      note: Staged x86_64-unknown-linux-gnu manifest. Other Tier 1 toolchain evidence remains open.
+  - name: GNU Binutils
+    role: tooling
+    version: "2.46"
+    ecosystem: nix
+    radar: adopt
+    justification: Provides the staged Linux symbol inspection and archiving tools.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: qualification/tools/native-contract-toolchain.json
+      version: "2.46"
+      date: 2026-12-01
+      note: Staged x86_64-unknown-linux-gnu manifest. Other Tier 1 toolchain evidence remains open.
+  - name: glibc headers
+    role: tooling
+    version: "2.42-67"
+    ecosystem: nix
+    radar: adopt
+    justification: Provide the C11 and C++17 header inputs for the staged Linux native syntax checks.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: qualification/tools/native-contract-toolchain.json
+      version: "2.42-67"
+      date: 2026-12-01
+      note: Staged x86_64-unknown-linux-gnu manifest. Other Tier 1 toolchain evidence remains open.
+  - name: Flutter framework
+    role: framework
+    version: "3.47.0"
+    ecosystem: other
+    radar: trial
+    justification: "Provides the frozen framework base used by both candidate inputs. Rehearse upgrades across 3.41.0, 3.44.0, and 3.47.0."
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: qualification/contracts/qualification-lock.json
+      version: "3.47.0"
+      date: 2026-12-01
+      note: Framework commit 4cf24164269a5ebf0c16a028a00727d0e77bbb05.
+    assumption: Phase 3A pins the source line. Candidate integration and upgrade rehearsal remain unmeasured.
+  - name: Flutter engine
+    role: framework
+    version: 5f77625673248ee5846fbcaf5d3e1a3878386fd7
+    ecosystem: other
+    radar: trial
+    justification: Pins the engine behind the standalone SDK and the Dart-disabled integrated fork configuration.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: qualification/contracts/qualification-lock.json
+      version: 5f77625673248ee5846fbcaf5d3e1a3878386fd7
+      date: 2026-12-01
+      note: The pinned framework checkout identifies this revision in bin/internal/engine.version.
+    assumption: The source pin is frozen for Phase 3A. Completed fork and adapter source identities and candidate evidence remain pending.
+  - name: Impeller C header
+    role: library
+    version: 440f83aac6580495e488ba350e6d5cbbb32e2f11
+    ecosystem: other
+    radar: trial
+    justification: Pins the standalone C ABI used by the conditional focused candidate. Per-target SDK download hashes and sizes live in the qualification lock.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: qualification/contracts/qualification-lock.json
+      version: 440f83aac6580495e488ba350e6d5cbbb32e2f11
+      date: 2026-12-01
+      note: Git blob for impeller.h in the pinned Flutter framework checkout.
+    assumption: The frozen header and SDKs are qualification inputs. Focused integration requires the first-environment fallback trigger.
+  - name: NixOS
+    role: infrastructure
+    version: "26.11"
+    ecosystem: nix
+    radar: trial
+    justification: Pins the Wayland and X11 reference OS for the thinkpadp14s session family.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: qualification/contracts/platform-contracts.json
+      version: "26.11"
+      date: 2026-12-01
+    assumption: "The collector enforces the reference OS. Reference capture still must bind the system closure, platform floors, and hardware evidence."
+  - name: macOS SDK
+    role: tooling
+    version: "26.5"
+    ecosystem: system
+    radar: trial
+    justification: Defines the arm64 macOS reference configuration.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: qualification/contracts/platform-contracts.json
+      version: "26.5"
+      date: 2026-12-01
+    assumption: "The SDK is the qualification target. Reference hardware, deployment floor, and SDK evidence remain open."
+  - name: Xcode
+    role: tooling
+    version: "26.6"
+    ecosystem: system
+    radar: trial
+    justification: Supplies the pinned Apple build tools and macOS 26.5 SDK.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: qualification/contracts/platform-contracts.json
+      version: "26.6"
+      date: 2026-12-01
+      note: Xcode build 17F113.
+    assumption: Confirm the SDK and Xcode build identity on the accountable reference host.
+  - name: Windows 11
+    role: infrastructure
+    version: 25H2
+    ecosystem: system
+    radar: trial
+    justification: Defines the x86-64 Windows reference operating system.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: qualification/contracts/platform-contracts.json
+      version: 25H2
+      date: 2026-12-01
+    assumption: Confirm the reference installation and minimum supported build on the accountable reference host.
+  - name: Visual Studio Build Tools 2022
+    role: tooling
+    version: "17.14.39"
+    ecosystem: system
+    radar: trial
+    justification: Supplies the Windows native compiler and build tooling.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: qualification/contracts/platform-contracts.json
+      version: "17.14.39"
+      date: 2026-12-01
+    assumption: Capture and verify the tools on the accountable Windows reference host.
+  - name: Windows SDK
+    role: tooling
+    version: "10.0.26100.8876"
+    ecosystem: system
+    radar: trial
+    justification: Pins Windows API and SDK utility inputs.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: qualification/contracts/platform-contracts.json
+      version: "10.0.26100.8876"
+      date: 2026-12-01
+    assumption: Capture and verify the SDK identities on the accountable Windows reference host.
+  - name: objc2
+    role: library
+    version: "0.6.4"
+    ecosystem: cargo
+    radar: trial
+    justification: Provides the focused macOS host integration with AppKit.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.6.4"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: objc2-app-kit
+    role: library
+    version: "0.3.2"
+    ecosystem: cargo
+    radar: trial
+    justification: Provides direct AppKit access for the focused macOS host.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.3.2"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: windows
+    role: library
+    version: "0.62.2"
+    ecosystem: cargo
+    radar: trial
+    justification: "Provides explicit Win32, accessibility, text, clipboard, DXGI, and graphics features for the focused Windows host."
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.62.2"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: gtk4
+    role: library
+    version: "0.11.4"
+    ecosystem: cargo
+    radar: trial
+    justification: Provides GTK 4 integration with the v4_20 feature on the focused Linux host.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.11.4"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: glib
+    role: library
+    version: "0.22.8"
+    ecosystem: cargo
+    radar: trial
+    justification: Supports GTK and the focused Linux host event loop.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.22.8"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: wayland-client
+    role: library
+    version: "0.31.15"
+    ecosystem: cargo
+    radar: trial
+    justification: Provides direct Wayland access for independent host evidence.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.31.15"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: wayland-protocols
+    role: library
+    version: "0.32.13"
+    ecosystem: cargo
+    radar: trial
+    justification: Pins the separate Wayland protocol bindings used to observe host behavior.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.32.13"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+  - name: x11rb
+    role: library
+    version: "0.14.0"
+    ecosystem: cargo
+    radar: trial
+    justification: Observes X11 display and window-system evidence independently of GTK.
+    certainty: assumed
+    evidence:
+      kind: repository
+      ref: Cargo.toml
+      version: "0.14.0"
+      date: 2026-12-01
+    assumption: The workspace declares an exact approved qualification input. It settles when its intended direct consumer resolves it in Cargo.lock.
+compatibility_policy:
+  pinning: "Use exact Cargo requirements during Phase 3A. Keep default features disabled unless the stack names an exception. Commit the toolchain file, workspace and shell locks, generated binding hashes, and qualification environment locks. The pinned Flutter checkout supplies the engine dependency lock. Record resolved tools, generated build configurations, SDKs, upstream identities, checksums, and sizes in the qualification lock. Reject substitutions."
+  lockfiles:
+    - Cargo.lock
+    - devenv.lock
+    - qualification/contracts/qualification-lock.json
+  upgrade_boundaries: "Changing the safe Rust or common substrate interfaces, the C header, or an owned durable schema requires contract tests and a migration entry. Run the full shared suite after an engine revision, platform SDK, compiler, host dependency, or ABI change. Reject library or header mismatches before creating runtime state. Preserve both upgrade transitions as dated evidence in research or spikes."

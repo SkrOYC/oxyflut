@@ -1,7 +1,16 @@
-# Qualification and production specification phases
+---
+id: ADR-0001
+status: accepted
+date: 2026-08-26
+certainty: settled
+evidence:
+  kind: ruling
+  ref: "4bc8c6f"
+  date: 2026-08-26
+  note: "The owner adopted the two-phase qualification specification and production promotion gate."
+---
 
-- **Status:** accepted for Phase 3A
-- **Date:** 2026-08-26
+# Qualification and production specification phases
 
 ## Context
 
@@ -14,9 +23,13 @@ Stage 3 has two mandatory phases:
 - Phase 3A uses a pre-1.0 version and specifies the qualification sequence, common contracts, probes, evidence, and the `shared-runtime` scope.
 - Phase 3B begins only after qualification makes a final selection. It removes the losing candidate from production, freezes final contracts, and releases Stage 3 v1.0.0 or later.
 
-The `contracts/specification-phase.json` file is the machine-readable authority for the active phase. Phase 3A sets `productionReady` to `false` and permits qualification and `shared-runtime` planning. Shared substrate-neutral crates and the candidate-neutral `oxyflut-substrate` contract crate can use a null or test substrate without a readiness flag. For each Tier 1 environment, `candidateImplementationReady` gates only candidate-adapter and engine-bridge work, and `measurementReady` gates comparable or scored evidence after completed candidate source identities are pinned. ADR-0011 defines the environment sequence and provisional-selection boundary.
+The `qualification/contracts/specification-phase.json` file is the machine-readable authority for the active phase. Phase 3A sets `productionReady` to `false` and permits qualification and `shared-runtime` planning. Shared substrate-neutral crates and the candidate-neutral `oxyflut-substrate` contract crate can use a null or test substrate without a readiness flag. For each Tier 1 environment, `candidateImplementationReady` gates only candidate-adapter and engine-bridge work, and `measurementReady` gates comparable or scored evidence after completed candidate source identities are pinned. ADR-0011 defines the environment sequence and provisional-selection boundary.
 
-Phase 3B requires typed immutable references for the final qualification-lock snapshot and its lineage, candidate evidence, deterministic selection decision, layout cap and corpus, accepted ADR-0010, final contracts and targets, all-Tier-1 P0 and constraint success, losing-candidate removal, production bill of materials, and release qualification. It also requires assessor consensus when two candidates are eligible. The cross-file validator verifies the referenced paths, digests, candidate, Stage 3 version, and ordered lock lineage. See [Provisional selection artifact](ADR-0011-environment-sequenced-readiness.md#provisional-selection-artifact).
+Phase 3B requires typed immutable references for the final qualification-lock snapshot and its lineage, candidate evidence, deterministic selection decision, layout cap and corpus, accepted ADR-0010, final contracts and targets, all-Tier-1 P0 and constraint success, losing-candidate removal, production bill of materials, and release qualification. It also requires assessor consensus when two candidates are eligible. The cross-file validator verifies the referenced paths, digests, candidate, product `specificationVersion`, and ordered lock lineage. [Provisional selection artifact](ADR-0011-environment-sequenced-readiness.md#provisional-selection-artifact)
+
+## Alternatives considered
+
+A single production specification would have fixed the rendering substrate before qualification. The two-phase approach allows shared work and evidence collection while reserving production decisions for the measured result.
 
 ## Consequences
 

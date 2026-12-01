@@ -1,0 +1,50 @@
+id: Z
+name: Integrated native bridge
+kind: product
+priority: 23
+capabilities: [CAP-036, CAP-049]
+depends_on: [F, I, Q, "Y"]
+scope:
+  paths: [native/engine-bridge, xtask/src/commands/candidate.rs]
+  tech_spec_patchable: []
+estimated_diff_lines: 1650
+estimate_source: planned
+tickets:
+  - id: OXY-Z003
+    title: Build the integrated native bridge skeleton
+    type: Feature
+    effort: 5
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in: [native/engine-bridge, xtask/src/commands/candidate.rs]
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - qualification/fixtures
+        - qualification/probes
+    verification:
+      command: cargo +1.98.0 run -p xtask -- candidate build --candidate integrated --locked --dart-disabled
+      expected: "`exit 0` and a Dart-disabled integrated-candidate artifact."
+    stop_conditions:
+      - "STOP if Wayland candidateImplementationReady is not true; do not build candidate-adapter work."
+      - "STOP if OxySubstrateGetApi negotiation requires an ABI change or an API-table entry absent from `qualification/contracts/oxyflut-substrate.h`; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Export `OxySubstrateGetApi` from a runtime-controller skeleton that validates the negotiated ABI prefix and returns a stub API table. Generate the C-header Rust `sys` bindings in the bridge, validate them against the committed golden, and implement the locked Dart-disabled `candidate build` command using the boundary identified by SPK-OXY-F001."
+    acceptance:
+      mode: contract_test
+      evidence: Native contract tests accept the supported ABI prefix and reject incompatible or undersized prefixes before state exists. The generated bridge sys bindings match the committed golden. The bridge exports OxySubstrateGetApi and returns a complete stub table with declared status values. candidate build creates the Dart-disabled integrated artifact only after the Wayland candidate-implementation gate passes.
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

@@ -1,0 +1,108 @@
+id: Q
+name: Null-substrate layout evidence and Wayland readiness
+kind: product
+priority: 12
+capabilities: [CAP-008, CAP-009, CAP-049]
+depends_on: [H, J, K, L, M, "N", P, S]
+scope:
+  paths:
+    - crates/oxyflut-layout
+    - crates/oxyflut-qualification/src/readiness.rs
+    - qualification/contracts/qualification-lock.json
+    - qualification/evidence/layout-prequalification
+    - qualification/fixtures/measurements
+    - qualification/fixtures/readiness/cleared-without-evidence.json
+    - qualification/fixtures/readiness/complete.synthetic.json
+    - qualification/fixtures/readiness/invalid.json
+    - qualification/fixtures/sample-validity
+    - xtask/src/commands/lock.rs
+    - xtask/src/commands/lock_tests.rs
+    - xtask/src/contracts/readiness.rs
+  tech_spec_patchable: []
+estimated_diff_lines: 1300
+estimate_source: planned
+tickets:
+  - id: OXY-Q001
+    title: Run the layout prequalification suite against the null substrate on the reference host
+    type: Feature
+    effort: 3
+    depends_on: []
+    category: Perf
+    scope:
+      in:
+        - crates/oxyflut-layout
+        - crates/oxyflut-layout/examples/layout_prequalification.rs
+        - qualification/evidence/layout-prequalification
+      out:
+        - crates/oxyflut-substrate
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock LOCK_PATH --corpus CORPUS_PATH --suite-schema SUITE_SCHEMA_PATH --suite SUITE_PATH --output RESULT_PATH
+      expected: "`exit 0`, one schema-valid null-substrate layout-cap result at `RESULT_PATH`, and no lock mutation."
+    stop_conditions:
+      - "STOP if `thinkpadp14s` cannot supply the required reference-host identity or if the null-substrate evidence fails schema or lock validation; retain layoutVisitCap as a KU."
+      - "STOP if the suite needs a candidate adapter or a paint-submission value for the null substrate; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Add and run `cargo +1.98.0 run -p oxyflut-layout --release --locked --example layout_prequalification -- --lock LOCK_PATH --corpus CORPUS_PATH --suite SUITE_PATH` on `thinkpadp14s`. Archive the schema-valid v7 snapshot with frozen source, Wayland capture, and release-flag identities before running. Store the snapshot, run manifests, records, suite, and result in `qualification/evidence/layout-prequalification/`. Validate against the archive with the OXY-J010 command. Publish the binding input for OXY-Q002 and leave the active lock to that ticket."
+    acceptance:
+      mode: runbook_probe
+      evidence: The owned runner produces six Wayland null-substrate runs. The validator accepts their archived snapshot and recomputes the corpus counters and exact timing threshold with null paint. The resulting cap evidence resolves to the archive by path and digest and contains no candidate measurement or selection record.
+    flows: [verify-interface-headlessly, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-Q002
+    title: Set Wayland candidate-adapter readiness
+    type: Chore
+    effort: 3
+    depends_on: [OXY-Q001]
+    category: Correctness
+    scope:
+      in:
+        - crates/oxyflut-qualification/src/readiness.rs
+        - qualification/contracts/qualification-lock.json
+        - qualification/fixtures/measurements
+        - qualification/fixtures/readiness/cleared-without-evidence.json
+        - qualification/fixtures/readiness/complete.synthetic.json
+        - qualification/fixtures/readiness/invalid.json
+        - qualification/fixtures/sample-validity
+        - xtask/src/commands/lock.rs
+        - xtask/src/commands/lock_tests.rs
+        - xtask/src/contracts/readiness.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/fixtures/environments/macos
+        - qualification/fixtures/environments/windows
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- lock status --gate candidate-implementation --environment wayland
+      expected: "Wayland exits `0`. X11, macOS, and Windows exit `2` while their candidate-implementation gates remain open."
+    stop_conditions:
+      - STOP if a required Wayland pre-implementation input remains a KU or has a digest mismatch. Keep the Wayland gate open.
+      - "STOP if the readiness change would claim measurementReady, a provisional selection, or a final selection."
+    description: "Verify the resolved Wayland prerequisites, including the approved baseline, validated workload, frozen Wayland floor and projection, external fixtures, v7 policy, active specification version, fuzz corpus, security-patch record, and null-substrate result. Verify the cap against its archived lock and compare the inputs already frozen in the active lock. Verify the shared layout and runner revision. Bind that identity and the result, then set `candidateImplementationReady` for Wayland. This gate unblocks OXY-Z003 independently of X11 capture and readiness. Update the affected current synthetic references and digest sidecars under `qualification/fixtures/` in the same change. Preserve immutable snapshots and historical evidence. Run `contracts validate` and the affected fixture tests after the lock write."
+    acceptance:
+      mode: contract_test
+      evidence: "Wayland candidate-implementation status exits 0 with the valid bound cap evidence. X11, macOS, and Windows status exit 2. Tampered, missing, or mismatched cap evidence keeps Wayland open. Every measurement gate remains open."
+    flows: [verify-interface-headlessly, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

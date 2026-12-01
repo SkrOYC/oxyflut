@@ -1,0 +1,42 @@
+entries:
+  - version: v2.0.0
+    date: 2026-12-01
+    by: migrate
+    changed:
+      - "Moved the seven jobs, 55 capabilities, 27 constraints, and canonical vocabulary into structured records. Preserved the original identifiers used by qualification evidence."
+      - "Assigned each capability to its actor’s job and cited the product rulings that establish scope. Kept qualification targets assumed pending measurements."
+      - "Recorded eligibility, scoring, environment sequencing, and layout prequalification together in the product qualification policy."
+      - Restored the original scope decision dates and their sources. Restricted vocabulary bans to product-specific aliases.
+  - version: v1.1.0
+    date: 2026-08-29
+    added:
+      - "Added glossary definitions for routed qualification terms, provisional selection, and the qualification sequence"
+      - Added deferral notes for parallel candidate qualification and simultaneous Tier 1 qualification
+      - Added the declared sequential candidate and Tier 1 environment qualification policy
+    changed:
+      - Defined the null-substrate layout-cap readiness gate and preserved the candidate layout performance gate for each entered environment
+      - Added the authorship-independence rule to independent scoring
+      - Added principles for sequential qualification and readiness-gate boundaries
+  - version: v1.0.1
+    date: 2026-08-26
+    fixed:
+      - "Clarified that the capability baseline is the complete candidate-neutral P0 behavior and evidence set, while environment-specific contracts remain separate"
+  - version: v1.0.0
+    date: 2026-08-26
+    added:
+      - Defined the Library/SDK primary archetype and System/Native secondary archetype
+      - "Defined the actors, canonical vocabulary, product domain, and prioritized capability set"
+      - "Added quantified performance, resource, recovery, determinism, safety, security, privacy, distribution, and maintenance constraints"
+      - Added the symmetric substrate eligibility and selection policy
+      - Recorded the first-release exclusions and later-platform deferrals
+    changed:
+      - Converted the reviewed interview rulings into a technology-agnostic product contract
+      - Preserved rendering-substrate details as non-binding operator preferences for later stages
+    fixed:
+      - "Restored the complete reactive-state, asset, scheduling, diagnostics, security, recovery, and substrate-selection requirements identified by the Stage 1 review"
+      - Split compound capability statements and corrected the problem-space domain relationships
+  - version: v0.0.1
+    date: 2026-08-26
+    added:
+      - Structured history begins at v0.0.1. The first published Markdown PRD was v1.0.0.
+    by: migrate

@@ -1,0 +1,177 @@
+id: "N"
+name: Per-environment policy and provisional selection
+kind: foundation
+priority: 9
+capabilities: [CAP-049, CAP-050, CAP-051]
+depends_on: [E, H, K, L, M]
+scope:
+  paths:
+    - crates/oxyflut-qualification/src/readiness.rs
+    - qualification/contracts/qualification-lock.json
+    - qualification/data-models/qualification-evidence.schema.json
+    - qualification/data-models/qualification-lock.schema.json
+    - qualification/data-models/selection-decision.schema.json
+    - qualification/fixtures/contracts/qualification-evidence
+    - qualification/fixtures/contracts/qualification-lock
+    - qualification/fixtures/contracts/readiness/production-3b
+    - qualification/fixtures/contracts/selection-decision
+    - qualification/fixtures/measurements
+    - qualification/fixtures/readiness/cleared-without-evidence.json
+    - qualification/fixtures/readiness/complete.synthetic.json
+    - qualification/fixtures/readiness/invalid.json
+    - qualification/fixtures/sample-validity
+    - xtask/src/commands/lock.rs
+    - xtask/src/commands/lock_tests.rs
+    - xtask/src/contracts/readiness.rs
+    - xtask/src/contracts/readiness_promotion.rs
+    - xtask/src/contracts/readiness_tests.rs
+    - xtask/src/toolchain/lock.rs
+  tech_spec_patchable: []
+estimated_diff_lines: 1900
+estimate_source: planned
+tickets:
+  - id: OXY-N015
+    title: Land lock policy bindings and per-environment status
+    type: Feature
+    effort: 5
+    depends_on: []
+    category: Correctness
+    scope:
+      in:
+        - crates/oxyflut-qualification/src/readiness.rs
+        - qualification/contracts/qualification-lock.json
+        - qualification/data-models/qualification-lock.schema.json
+        - qualification/fixtures/contracts/qualification-lock
+        - qualification/fixtures/measurements
+        - qualification/fixtures/readiness/cleared-without-evidence.json
+        - qualification/fixtures/readiness/complete.synthetic.json
+        - qualification/fixtures/readiness/invalid.json
+        - qualification/fixtures/sample-validity
+        - xtask/src/commands/lock.rs
+        - xtask/src/commands/lock_tests.rs
+        - xtask/src/contracts/readiness.rs
+        - xtask/src/contracts/readiness_tests.rs
+        - xtask/src/toolchain/lock.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a readiness rule needs an unapproved lock v7 field, fixture, or assertion; route the gap to Stage 3."
+      - "STOP if a one-candidate provisional selection would require scoringAnchors or assessors at candidate-implementation readiness; apply the ADR-0011 rule instead."
+    description: "Complete T3.3, T3.3a, T3.3b, T3.3d, and T3.3e against the active v7 lock from OXY-E011. Bind the staged policy inputs and enforce the platform rows applicable to the requested environment and gate. Candidate-implementation status requires the applicable candidate-neutral platform rows. Candidate-dependent evidence stays required at its measurement or qualification gate. Implement per-environment status for `candidate-implementation` and `measurement`. Require `scoringAnchors` and `assessors` at measurement readiness only when two substrate candidates enter qualification. Bind the published Wayland capture and inventory, the verified Nix closure digest and classified tool, the approved capability baseline from OXY-M007 and its digest-bound approval evidence, and the staged fuzz, security, and layout records. Set the observed Wayland `minimumVersion` and clear only its matching requirement. Bind all five layout digests. Leave `layoutVisitCap` open for OXY-Q001 and every measurement and candidate-implementation gate open. If the projection needs more typed fields, route the shape through Stage 3 before changing the schema and its readers or fixtures. Update the affected current synthetic references and digest sidecars under `qualification/fixtures/` in the same change. Preserve immutable snapshots and historical evidence. Run `contracts validate` and the affected fixture tests after the lock write."
+    acceptance:
+      mode: contract_test
+      evidence: |
+        A synthetic Wayland-ready fixture remains ready with open later-environment rows and unresolved candidate-only accessibility mapping. The gates reject missing Wayland prerequisites and missing candidate evidence when it becomes applicable. Each status command returns 0 for ready, 2 for valid but open, and 1 for invalid. Without --environment it reports all environments and returns 2 if any gate is open. The active lock remains open.
+        The active v7 lock accepts the complete typed Wayland projection and its companion inventory and rejects missing, partial, or mismatched version evidence, invalid closure proof, or unclassified tools. The binding clears only the Wayland minimum-version requirement. The X11, macOS, and Windows requirements remain open and all active readiness flags stay false. Run `validate_capability_baseline` against the actual canonical OXY-M007 publication and its separate project-owner approval artifact. Before writing the lock, verify the source and published digest pairs in the separate publication sidecar. Bind the SHA-256 of the validated approved baseline bytes in the lock. Lock validation rejects a synthetic, partial, unapproved, or mismatched baseline. `POLICY_FIELDS` and `digests::validate_workspace` accept only the verified canonical fuzz, security, and layout records and layout schema digests. They reject an altered artifact, unclassified campaign host, or a claimed `layoutVisitCap` without evidence from OXY-Q001.
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-N017
+    title: Reconcile known-unknown arrays and readiness assertions
+    type: Chore
+    effort: 3
+    depends_on: [OXY-N015]
+    category: Correctness
+    scope:
+      in:
+        - crates/oxyflut-qualification/src/readiness.rs
+        - qualification/contracts/qualification-lock.json
+        - qualification/fixtures/measurements
+        - qualification/fixtures/readiness/cleared-without-evidence.json
+        - qualification/fixtures/readiness/invalid.json
+        - qualification/fixtures/sample-validity
+        - xtask/src/commands/lock_tests.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a changed KU lacks a named binding field and owner; route the gap to Stage 3."
+    description: "Apply T4.1, T4.2, T5.1, and T5.2 as one lexicographic transaction. Reconcile active and fixture KU sets, changed bindings, owner literals, and exact assertions after their lock fields settle. Update the affected current synthetic references and digest sidecars under `qualification/fixtures/` in the same change. Preserve immutable snapshots and historical evidence. Run `contracts validate` and the affected fixture tests after the lock write."
+    acceptance:
+      mode: contract_test
+      evidence: "committed_candidate_gate_is_valid_but_open_with_the_exact_ku_set, cleared_ku_without_evidence_remains_open_with_the_exact_remaining_ku_set, clearing_a_ku_string_without_its_evidence_keeps_the_gate_open, collect_known_unknowns, and candidate_report_lines_are_stable_and_content_free accept only the reconciled arrays and output."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-N023
+    title: Land provisional-selection records and checks
+    type: Feature
+    effort: 3
+    depends_on: [OXY-N015]
+    category: Correctness
+    scope:
+      in:
+        - qualification/data-models/qualification-evidence.schema.json
+        - qualification/data-models/selection-decision.schema.json
+        - qualification/fixtures/contracts/qualification-evidence
+        - qualification/fixtures/contracts/readiness/production-3b
+        - qualification/fixtures/contracts/selection-decision
+        - xtask/src/contracts/readiness_promotion.rs
+        - xtask/src/contracts/readiness_tests.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a provisional record can promote Phase 3B, remove an untriggered candidate recipe, or require scores for one entered candidate; reject the record."
+    description: Apply the ADR-0011 provisional-selection landing and D6. Migrate qualification evidence to distinguish entered and not-entered environments. Require every entered row to cite its immutable measurement-ready lock snapshot. Migrate selection records to cite every entrant and require scores only when two candidates are eligible. Validate all ordered snapshots and common frozen inputs before final selection or promotion.
+    acceptance:
+      mode: contract_test
+      evidence: "The corpus accepts a one-eligible-candidate provisional outcome and a final outcome with valid ordered snapshots. It accepts an entered ineligible candidate only with cited evidence and requires assessor scores only for two eligible candidates. Promotion rejects premature final status, missing entered evidence, unrelated or out-of-order snapshots, and comparable-input or existing-source drift."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

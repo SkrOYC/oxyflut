@@ -1,7 +1,16 @@
-# Durable evidence formats
+---
+id: ADR-0008
+status: accepted
+date: 2026-08-26
+certainty: settled
+evidence:
+  kind: ruling
+  ref: "4bc8c6f"
+  date: 2026-08-26
+  note: "The owner adopted explicitly versioned, locally validated JSON evidence and immutable source provenance."
+---
 
-- **Status:** accepted for Phase 3A
-- **Date:** 2026-08-26
+# Durable evidence formats
 
 ## Context
 
@@ -9,7 +18,11 @@ Qualification creates durable diagnostic records, artifact manifests, ingress in
 
 ## Decision
 
-Use JSON encoded as UTF-8 and validated against the Draft 2020-12 schemas in `data-models/`. Canonical hashing and provenance follow the stricter PRD distribution contract. Preserve original evidence and create a new derived artifact during migration.
+Use JSON encoded as UTF-8 and validated against the Draft 2020-12 schemas in `qualification/data-models/`. Canonical hashing and provenance follow the stricter PRD distribution contract. Preserve original evidence and create a new derived artifact during migration.
+
+## Alternatives considered
+
+The qualification evidence needs local validation, reproducible hashing, and retained source bytes. A database or remote evidence service would add operational dependencies to a file-based qualification workflow.
 
 ## Consequences
 

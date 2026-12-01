@@ -1,0 +1,92 @@
+id: L
+name: Wayland reference environment capture
+kind: foundation
+priority: 7
+capabilities: [CAP-037, CAP-049]
+depends_on: [E]
+scope:
+  paths:
+    - crates/oxyflut-qualification/src/environment.rs
+    - qualification/evidence/environments/wayland
+    - qualification/fixtures/environments/wayland
+    - qualification/fixtures/environments/wayland-arm64
+    - qualification/fixtures/environments/wayland-missing-package
+    - qualification/fixtures/environments/wayland-multiple-gpus
+    - qualification/fixtures/environments/wayland-nixos
+    - qualification/fixtures/environments/wayland-nixos-old-release
+    - qualification/fixtures/environments/wayland-nixos-wrong-compositor
+    - qualification/fixtures/environments/wayland-nixos-wrong-gpu
+    - qualification/fixtures/environments/wayland-nixos-wrong-host
+    - qualification/fixtures/environments/wayland-no-session
+    - qualification/fixtures/environments/wayland-nvidia-ambiguous
+    - qualification/tools/native-contract-toolchain.json
+    - xtask/src/commands/environment/linux.rs
+    - xtask/src/commands/environment/linux_tests.rs
+    - xtask/src/commands/environment/mod.rs
+    - xtask/src/commands/environment/wayland.rs
+  tech_spec_patchable: []
+estimated_diff_lines: 1000
+estimate_source: planned
+tickets:
+  - id: OXY-L006
+    title: Capture the Wayland reference-environment projection
+    type: Chore
+    effort: 3
+    depends_on: []
+    category: DX
+    scope:
+      in:
+        - crates/oxyflut-qualification/src/environment.rs
+        - qualification/evidence/environments/wayland
+        - qualification/fixtures/environments/wayland
+        - qualification/fixtures/environments/wayland-arm64
+        - qualification/fixtures/environments/wayland-missing-package
+        - qualification/fixtures/environments/wayland-multiple-gpus
+        - qualification/fixtures/environments/wayland-nixos
+        - qualification/fixtures/environments/wayland-nixos-old-release
+        - qualification/fixtures/environments/wayland-nixos-wrong-compositor
+        - qualification/fixtures/environments/wayland-nixos-wrong-gpu
+        - qualification/fixtures/environments/wayland-nixos-wrong-host
+        - qualification/fixtures/environments/wayland-no-session
+        - qualification/fixtures/environments/wayland-nvidia-ambiguous
+        - qualification/tools/native-contract-toolchain.json
+        - xtask/src/commands/environment/linux.rs
+        - xtask/src/commands/environment/linux_tests.rs
+        - xtask/src/commands/environment/mod.rs
+        - xtask/src/commands/environment/wayland.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/fixtures/environments/macos
+        - qualification/fixtures/environments/windows
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: "nix shell github:NixOS/nixpkgs/56c02bc00adcf003215cc4bd996d6efaf4cff188#wayland-utils --command cargo +1.98.0 run -p xtask -- environment inspect --environment wayland --output qualification/evidence/environments/wayland/projection.json"
+      expected: The command exits 0 and emits projection.json and projection.inventory.json. The unchanged lock passes contracts validate.
+    stop_conditions:
+      - "STOP if a capture is not from `thinkpadp14s`, or if it lacks a Nix system-closure digest; do not substitute an Ubuntu package snapshot."
+      - "STOP if a required observed Wayland compositor, protocol, or interface version is absent. Keep the Wayland minimum-version requirement open."
+      - "STOP if a resolved tool lacks an exact matching record in `qualification/tools/native-contract-toolchain.json`; retain the gate as open."
+      - "STOP if the pinned `wayland-info` capture is incomplete or exceeds 256 KiB. Keep the Wayland floor open and route an insufficient bound to Stage 3."
+    description: "Apply the capture and classification parts of T3.3c and T7.2 after OXY-E011 migrates the active lock. Capture typed compositor, protocol, and complete advertised interface versions on `thinkpadp14s`. Preserve the NixOS, AMD Renoir, and Hyprland identities. Record the byte count of complete `wayland-info` stdout alongside `projection.inventory.json` and verify that it fits within 256 KiB. Record the NixOS system-closure `narHash` from `nix path-info --json /run/current-system` in the companion inventory and compute its SHA-256 for `systemPackageLockDigest`. Publish the validated projection and companion inventory for OXY-N015 to bind to the active lock and freeze the observed Wayland minimum versions. Run the pinned Nix inspection command from the locked devenv shell."
+    acceptance:
+      mode: hitl_sil
+      evidence: "The pinned environment command publishes a valid Wayland projection and companion inventory. Fixture tests reject missing, partial, or mismatched versions, invalid closure proof, and unclassified tools. The complete pinned `wayland-info` capture on `thinkpadp14s` fits within 256 KiB. The `oversized_wayland_response_reports_inventory_exceeds_bound` test confirms that a truncated response with a parseable prefix yields `inventory-exceeds-bound` and cannot supply the protocol observation required to freeze the floor. Run `contracts validate` against the unchanged active lock."
+    flows: [run-independent-windows, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+    replaces: ["EPIC-B#follow-up:75c24a6aeb3f", "EPIC-C#follow-up:09950f238aff"]

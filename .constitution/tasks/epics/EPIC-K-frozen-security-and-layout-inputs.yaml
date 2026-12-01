@@ -1,0 +1,96 @@
+id: K
+name: Frozen security and layout inputs
+kind: foundation
+priority: 6
+capabilities: [CAP-044, CAP-049]
+depends_on: [E, J]
+scope:
+  paths:
+    - qualification/staged/fuzz-corpora.json
+    - qualification/staged/layout-visit-corpus.json
+    - qualification/staged/layout-visit-counting-rules.json
+    - qualification/staged/security-patch-rehearsal.json
+  tech_spec_patchable: []
+estimated_diff_lines: 700
+estimate_source: planned
+tickets:
+  - id: OXY-K021
+    title: Stage fuzz-corpus and security-patch records
+    type: Feature
+    effort: 2
+    depends_on: []
+    category: Security
+    scope:
+      in:
+        - qualification/staged/fuzz-corpora.json
+        - qualification/staged/security-patch-rehearsal.json
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a staged byte stream differs from its canonical SPK-OXY-B006 digest; reject it before lock binding."
+    description: Apply the staging part of T8.3. Preserve the approved SPK-OXY-B006 fuzz-corpus and security-patch records and their campaign-host classification. Verify their canonical bytes and SHA-256 digests before handing them to OXY-N015 for lock binding.
+    acceptance:
+      mode: contract_test
+      evidence: Compare both staged files to the canonical SPK-OXY-B006 SHA-256 digests. Confirm that the records retain the approved campaign-host classification. A byte change or an unclassified host fails acceptance.
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-K022
+    title: Stage layout artifacts and lock bindings
+    type: Feature
+    effort: 2
+    depends_on: []
+    category: Correctness
+    scope:
+      in:
+        - qualification/staged/layout-visit-corpus.json
+        - qualification/staged/layout-visit-counting-rules.json
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if the corpus or counting-rule bytes differ from the approved SPK-OXY-B005 inputs, or if the schema digests differ from the revised schemas landed in OXY-J010."
+    description: "Apply the staging part of T8.4. After OXY-E011 migrates the active lock and OXY-J010 validates the layout schemas, preserve the SPK-OXY-B005 corpus and counting rules. Verify their digests and the record, run, and suite schema digests before handing them to OXY-N015 for lock binding. Keep `layoutVisitCap` unresolved until OXY-Q001 supplies the null-substrate result."
+    acceptance:
+      mode: contract_test
+      evidence: "Verify that the corpus and counting-rule files match SPK-OXY-B005. Check the three schema digests against the exact record, run, and suite schemas from OXY-J010. A changed artifact or schema fails acceptance."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

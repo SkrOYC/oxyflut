@@ -1,6 +1,10 @@
+---
+decision: deferred
+date: 2026-08-26
+ruling: ".constitution/reports/2026-08-09-interview-prd.md#r-15-out-of-scope-boundaries (R-02 and R-15)"
+revisit_when: A product and architecture revision admits WebAssembly delivery.
+---
+
 # WebAssembly delivery
 
-- **Context:** The product can later target browser-hosted or other WebAssembly environments.
-- **Decision:** deferred.
-- **Reason:** WebAssembly delivery has different window, input, accessibility, rendering, packaging, and lifecycle constraints from Tier 1 desktop environments.
-- **Consequences:** Stage 2 doesn't include WebAssembly boundaries or flows. Delivery requires a product-requirements Evolution pass for CAP-PLT-003.
+Browser-hosted and other WebAssembly environments differ from desktop environments in windowing, input, accessibility, rendering, packaging, and lifecycle. CAP-054 (formerly CAP-PLT-003) places delivery at P2. A product and architecture revision must establish its requirements before adding delivery boundaries or flows. [Product ruling](../../reports/2026-08-09-interview-prd.md#r-15-out-of-scope-boundaries)

@@ -1,0 +1,54 @@
+decisions:
+  - id: OD-01
+    question: Which qualified rendering substrate should Oxyflut ship across all four Tier 1 environments?
+    blocks:
+      - .constitution/tech-spec/adrs/ADR-0010-production-substrate.md
+    options:
+      - name: Integrated engine
+        pros:
+          - Retains the engine's renderer, compositor, frame pipeline, and platform embedders.
+          - Follows the approved integrated-first qualification sequence.
+        cons:
+          - Requires an owned engine fork and a verified Dart-free build.
+          - Inherited scheduling and platform transport must meet Oxyflut's safety and per-display requirements.
+      - name: Focused standalone SDK
+        pros:
+          - Keeps application runtime, scheduling, and platform policy under Oxyflut's direct control.
+        cons:
+          - Requires Oxyflut to own more operating-environment integration.
+          - Enters qualification only after the integrated candidate fails eligibility in Wayland.
+    recommendation: Integrated engine
+    closure: ruling
+    ruler: Project owner
+    waiting_on: Immutable eligibility evidence for every entered candidate, all four environment results, and the prescribed selection record and release evidence.
+    interim:
+      assumption: Qualify the integrated candidate first. Treat any Wayland selection as provisional and retain the focused candidate recipe while its trigger remains unmet.
+      applied_by:
+        - .constitution/tech-spec/adrs/ADR-0010-production-substrate.md
+        - .constitution/tech-spec/adrs/ADR-0011-environment-sequenced-readiness.md
+    status: open
+    asked:
+      date: 2026-08-25
+      in: .constitution/reports/2026-08-09-interview-prd.md
+  - id: OD-02
+    question: Which pinned RustSec snapshot and refresh procedure will supply offline advisory verification?
+    blocks: [.constitution/tech-spec/guidelines.md]
+    options:
+      - name: Project-pinned upstream snapshot
+        pros:
+          - Gives each verification run a reproducible content digest and an auditable upstream origin.
+        cons:
+          - Requires a designated maintainer to refresh and review the pinned snapshot.
+      - name: Approved mirrored snapshot
+        pros:
+          - Can reuse an existing maintained snapshot if its origin and refresh records are verifiable.
+        cons:
+          - Adds a separate availability and provenance dependency.
+    recommendation: Project-pinned upstream snapshot
+    closure: ruling
+    ruler: Project owner
+    waiting_on: Approval of the source, snapshot digest, refresh authority, and cadence.
+    status: proposed
+    asked:
+      date: 2026-12-01
+      in: .constitution/tech-spec/guidelines.md

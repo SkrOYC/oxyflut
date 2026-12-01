@@ -1,0 +1,97 @@
+terms:
+  - term: Application
+    definition: A desktop program that uses Oxyflut to present views and handle user interaction.
+    do_not_use: []
+  - term: Application developer
+    definition: "A developer who builds an application with Oxyflut's safe public surface."
+    do_not_use: [App author]
+  - term: Application runtime
+    definition: "The Oxyflut-owned state, component, layout, interaction, and lifecycle behavior inside an application process."
+    do_not_use: [Framework core, app engine]
+  - term: Attempted ordinary visit
+    definition: A requested ordinary visit counted before the applicable per-child cap check. It remains recorded when that check rejects the invocation.
+    do_not_use: [Requested ordinary visit, attempted layout visit]
+  - term: Authorship independence
+    definition: An eligibility condition that prevents a person who authors candidate implementation or qualification evidence from independently scoring that candidate. It preserves independent assessment.
+    do_not_use: [Scorer independence]
+  - term: Campaign host
+    definition: A non-reference host that runs fuzzing and security campaigns. It is not a qualification environment and cannot supply reference-environment evidence.
+    do_not_use: [Campaign machine]
+  - term: Capability baseline
+    definition: The candidate-neutral complete set of required P0 capability behavior and evidence.
+    do_not_use: [Adapter checklist]
+  - term: Component
+    definition: "A stable unit of user-interface composition with identity, state, lifecycle, layout, and rendering behavior."
+    do_not_use: []
+  - term: Display epoch
+    definition: A measured interval during which a view has one display association and display timing source. Evidence for the same interval uses one display-epoch equality tuple.
+    do_not_use: []
+  - term: Display-epoch equality tuple
+    definition: "The identity tuple that establishes whether observations belong to the same display epoch. It includes the display association and `targetModeSignature`, the declared display-timing mode signature."
+    do_not_use: [Display-epoch identity tuple]
+  - term: Exported telemetry
+    definition: Diagnostic records that cross the machine boundary or another declared trust boundary.
+    do_not_use: []
+  - term: Input method editor
+    definition: "Operating-system text-entry behavior for composition, conversion, candidate selection, and commit."
+    do_not_use: []
+  - term: Known known (KK)
+    definition: "A claim backed by cited, immutable, verified evidence."
+    do_not_use: []
+  - term: Known unknown (KU)
+    definition: A named unanswered question that blocks the relevant gate until evidence resolves it.
+    do_not_use: []
+  - term: Layout prequalification suite
+    definition: "A frozen corpus and procedure that assesses layout behavior under declared candidate and environment identities. It records required timing, counter, and validity evidence."
+    do_not_use: [Layout prequalification test suite]
+  - term: Local diagnostics
+    definition: "Bounded diagnostic records written only to machine-local, user-controlled sinks within the application trust boundary."
+    do_not_use: []
+  - term: Operating environment
+    definition: "The host system that supplies windows, displays, input, accessibility services, and lifecycle events to an application."
+    do_not_use: []
+  - term: Ordinary visit
+    definition: A regular layout request from a policy to a realized direct child in one root layout transaction. It completes only after it passes the applicable per-child cap.
+    do_not_use: [Regular layout visit]
+  - term: Presentation opportunity
+    definition: An independently observed display event at which a completed frame can be presented.
+    do_not_use: []
+  - term: Provisional selection
+    definition: A substrate selection made from complete evidence for the first qualified Tier 1 environment. It becomes final only after every Tier 1 environment passes.
+    do_not_use: []
+  - term: Qualification sequence
+    definition: The declared progression of substrate candidates and Tier 1 environments for readiness and selection. It evaluates the integrated candidate first and the focused candidate only after the integrated candidate fails hard-gate eligibility in the first Tier 1 environment.
+    do_not_use: []
+  - term: Release maintainer
+    definition: "The person accountable for verifying, packaging, signing, and updating Oxyflut releases and their rendering substrate."
+    do_not_use: []
+  - term: Rendering substrate
+    definition: The replaceable rendering and presentation foundation beneath the application runtime.
+    do_not_use: []
+  - term: Second-configuration score-4 evidence
+    definition: Qualification evidence from a physically distinct hardware configuration that supports score 4 for a criterion. It is not a candidate score and does not substitute for a complete qualification result.
+    do_not_use: [Score-4 second-configuration evidence]
+  - term: Semantic-role registry
+    definition: A governed record of canonical semantic roles and their stable identities. It lets semantics tree evidence name roles consistently during qualification.
+    do_not_use: [Semantic-role catalog]
+  - term: Semantics tree
+    definition: "The framework-owned accessible representation of visible content, relationships, state, geometry, and actions."
+    do_not_use: [a11y tree]
+  - term: Substrate candidate
+    definition: One complete rendering-substrate family evaluated against the same release gates.
+    do_not_use: []
+  - term: Surface recovery
+    definition: "Restoration of valid presentation after resize, surface loss, display change, resume, or recoverable graphics-device loss."
+    do_not_use: []
+  - term: Test and verification harness
+    definition: "The facility that supplies controlled inputs, observes independent timing and faults, and preserves evidence of product behavior."
+    do_not_use: []
+  - term: Tier 1 environment
+    definition: "A release-blocking desktop environment: macOS, Windows, Wayland, or X11."
+    do_not_use: []
+  - term: View
+    definition: "An independently measured, focused, rendered, and accessible application surface associated with a window or headless target."
+    do_not_use: []
+  - term: Window
+    definition: An operating-environment top-level container that can be associated with one view.
+    do_not_use: []

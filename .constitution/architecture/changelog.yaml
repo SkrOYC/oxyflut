@@ -1,0 +1,42 @@
+entries:
+  - version: v2.0.0
+    date: 2026-12-01
+    added:
+      - "Cataloged 14 logical boundaries and their communication protocols, including evidence admission, external trust crossings, and callback ownership."
+    changed:
+      - "Organized the 52 release-blocking capability flows into seven user jobs and preserved their failure paths, Linux-first qualification sequence, and provisional-to-final selection gates."
+    upstream:
+      prd: v2.0.0
+    by: stage
+  - version: v1.1.0
+    date: 2026-08-29
+    added:
+      - Added ARC-R12 for reversal of provisional selection and ARC-R13 for the Linux reference-session and second-configuration risks
+      - "Added the candidate-neutral invariant for implementation against a null or test substrate while retaining Platform integration's selected-rendering-substrate dependency"
+    changed:
+      - Reframed substrate qualification as sequential and provisional while retaining the frozen common suite
+      - Updated ARC-R02 to require the Linux null-substrate layout suite before candidate implementation and retain the entered-candidate performance gates
+      - Recast structural debt as the retained contract seam and untriggered focused candidate build recipe rather than two live adapters
+    by: stage
+    upstream:
+      prd: v1.1.0
+  - version: v1.0.0
+    date: 2026-08-26
+    added:
+      - Defined the layered in-process software development kit and separate qualification plane
+      - "Defined application-runtime, view, platform, rendering-substrate, diagnostics, test, and release boundaries"
+      - "Defined candidate-invariant ownership, failure handling, privacy, observability, and compatibility rules"
+      - Added one critical flow for every P0 capability in product requirements v1.0.0
+      - "Recorded architecture risks, sensitivity points, threat notes, and temporary dual-candidate debt"
+    fixed:
+      - Replaced generic flow templates with capability-specific behavior and failure views
+      - Separated canonical policy ownership from candidate-delegated mechanisms and added one allocation view per substrate candidate
+      - "Added execution domains, a complete ingress register, distinct recovery contracts, and one-way diagnostics"
+    by: stage
+    upstream:
+      prd: v1.0.0
+  - version: v0.0.1
+    date: 2026-08-26
+    added:
+      - Structured history baseline. The first published architecture was v1.0.0.
+    by: migrate

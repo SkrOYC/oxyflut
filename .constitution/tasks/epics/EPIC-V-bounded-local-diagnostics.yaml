@@ -1,0 +1,57 @@
+id: V
+name: Bounded local diagnostics
+kind: product
+priority: 19
+capabilities: [CAP-045, CAP-046, CAP-047, CAP-048]
+depends_on: []
+scope:
+  paths: [crates/oxyflut-diagnostics]
+  tech_spec_patchable: []
+estimated_diff_lines: 950
+estimate_source: planned
+tickets:
+  - id: OXY-V005
+    title: Implement bounded local diagnostics
+    type: Feature
+    effort: 3
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in: [crates/oxyflut-diagnostics]
+      out:
+        - Cargo.lock
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 test -p CRATE --all-features
+      expected: "`exit 0` after replacing `CRATE` with `oxyflut-diagnostics`."
+    stop_conditions:
+      - "STOP if a diagnostic record, privacy classification, or public function is absent from `qualification/contracts/oxyflut-public.rs`; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Implement CAP-DIA-001 through CAP-DIA-004 with versioned local-diagnostic records, bounded buffers, sampling and drop counts, monotonic correlation, bounded-lifetime runtime, view, and frame identifiers, and machine-local user-controlled sinks. Implement and verify the interface in its owning crate. OXY-AC001 publishes the reviewed public reexports."
+    acceptance:
+      mode: contract_test
+      evidence: |
+        LocalDiagnosticSinkAdmission and LocalDiagnosticSink tests accept only declared machine-local destinations.
+        A full buffer or unavailable sink increments the relevant drop count and returns without blocking the producer.
+        Correlation tests reject stale, missing, or cross-runtime identifiers and never copy private text content into a record.
+        The separate `cargo +1.98.0 clippy --workspace --all-targets --all-features -- -D warnings` check succeeds.
+    flows: [diagnose-local-failures]
+    certainty: assumed
+    status: planned

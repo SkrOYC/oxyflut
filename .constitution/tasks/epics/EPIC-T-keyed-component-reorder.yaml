@@ -1,0 +1,57 @@
+id: T
+name: Keyed component reorder
+kind: product
+priority: 17
+capabilities: [CAP-007]
+depends_on: [G]
+scope:
+  paths: [crates/oxyflut-runtime]
+  tech_spec_patchable: []
+estimated_diff_lines: 750
+estimate_source: planned
+tickets:
+  - id: OXY-T002
+    title: Preserve keyed component state on reorder
+    type: Feature
+    effort: 3
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in: [crates/oxyflut-runtime]
+      out:
+        - Cargo.lock
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 test -p CRATE --all-features
+      expected: "`exit 0` after replacing `CRATE` with `oxyflut-runtime`."
+    stop_conditions:
+      - "STOP if keyed reconciliation requires a public type or function absent from `qualification/contracts/oxyflut-public.rs`; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Implement CAP-CMP-007 keyed reconciliation. Preserve component state, focus, scroll position, and reusable render state during an owned reorder, and reject duplicate or unstable keys before state changes. Implement and verify the interface in its owning crate. OXY-AC001 publishes the reviewed public reexports."
+    acceptance:
+      mode: contract_test
+      evidence: |
+        A contract test reconciles a reordered key sequence and preserves state, focus, scroll position, and reusable render state for each retained key.
+        A duplicate or unstable key rejects reconciliation before any owner state changes.
+        A removed key follows the OXY-G001 teardown path exactly once.
+        The separate `cargo +1.98.0 clippy --workspace --all-targets --all-features -- -D warnings` check succeeds.
+    flows: [build-desktop-interface]
+    certainty: assumed
+    status: planned

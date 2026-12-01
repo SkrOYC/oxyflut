@@ -1,0 +1,12 @@
+artifact_path: qualification/schemas/sample-validity.schema.json
+surface: data-model
+flows: [verify-interface-headlessly, qualify-rendering-substrate]
+boundaries: [BND-13, BND-14]
+pinned: true
+validate_with: cargo +1.98.0 run -p xtask -- contracts validate
+certainty: settled
+evidence:
+  kind: repository
+  ref: xtask/src/commands/measurement.rs
+  date: 2026-12-01
+  note: This checks the declared qualification artifact and its fixtures. Runtime readiness remains evidence-gated.

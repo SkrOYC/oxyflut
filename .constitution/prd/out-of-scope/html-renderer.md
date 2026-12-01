@@ -1,6 +1,9 @@
+---
+decision: rejected
+date: 2026-08-26
+ruling: ".constitution/reports/2026-08-09-interview-prd.md#r-15-out-of-scope-boundaries (R-15)"
+---
+
 # HTML renderer
 
-- **Context:** Browser delivery can use an HTML or Document Object Model rendering surface.
-- **Decision:** rejected.
-- **Reason:** The product focuses on one retained graphics and system-integration model. An HTML renderer would introduce a second layout, input, accessibility, and rendering contract.
-- **Consequences:** Downstream stages must not add an HTML or Document Object Model renderer without a product-requirements Evolution pass.
+An HTML or Document Object Model renderer would introduce a second layout, input, accessibility, and rendering contract. Oxyflut uses one retained graphics and system-integration model. Adding a second renderer requires a product revision. [Product ruling](../../reports/2026-08-09-interview-prd.md#r-15-out-of-scope-boundaries)

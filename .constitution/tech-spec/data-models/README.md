@@ -1,6 +1,6 @@
 # Durable qualification data
 
-Oxyflut has no database in Phase 3A. The JSON Schema files in this directory govern durable or exchanged qualification data.
+Oxyflut has no database in Phase 3A. The native JSON Schemas govern durable or exchanged qualification data. Their sidecars identify the related job flows and validators. [Qualification data models](../../../qualification/data-models/)
 
 | Schema | Purpose | Compatibility rule |
 | :-- | :-- | :-- |
@@ -25,7 +25,7 @@ All JSON uses UTF-8. Validation disables network resolution. Evidence migration 
 
 Schema validation is necessary but not sufficient. The `xtask contracts validate` command must resolve only the local schema registry and verify file existence and SHA-256 bindings; the exact PRD and architecture ID sets; traceability symbols and contract tests; diagnostic names, registry versions, registered privacy classes, field kinds, bounds, and closed values; unique canonical artifact paths; unique `(constraintId, launch, ordinal)` raw-sample keys; every capability baseline; every unique absent-event ID and gate binding; every external schema snapshot; score arithmetic and assessor consensus; zero-, one-, and two-candidate selection arithmetic; and every Phase 3B promotion reference. Diagnostic event files cannot declare or override privacy metadata. A schema-valid document with a missing, duplicated, mismatched, or fabricated reference fails validation.
 
-The current promotion validator binds all references to one qualification-lock digest and Stage 3 version. The planned v6 validator binds each entered environment's evidence to its immutable measurement-ready snapshot. All Phase 3B references must agree with the final snapshot, selected candidate, Stage 3 version, and verified lineage. See [Provisional selection artifact](../adrs/ADR-0011-environment-sequenced-readiness.md#provisional-selection-artifact).
+The current promotion validator binds all references to one qualification-lock digest and Stage 3 version. The planned environment-sequenced v7 validator binds each entered environment's evidence to its immutable measurement-ready snapshot. All Phase 3B references must agree with the final snapshot, selected candidate, Stage 3 version, and verified lineage. See [Provisional selection artifact](../adrs/ADR-0011-environment-sequenced-readiness.md#provisional-selection-artifact).
 
 Artifact paths use canonical repository-relative slash separators. They cannot contain drive prefixes, backslashes, null bytes, `.` segments, or `..` segments. Raw-measurement records cannot repeat a `(constraintId, launch, ordinal)` tuple. A valid sample cannot include `exclusionReason`.
 
@@ -33,4 +33,6 @@ Platform IME index units map exactly to the native ABI constants: `utf8-bytes` i
 
 Link targets are artifact-root-relative canonical paths. For a regular file or hardlink, `size` and `sha256` describe the referenced content bytes. A hardlink's size and digest must equal its target regular file. For a symlink, they describe the UTF-8 bytes of `linkTarget`, not dereferenced content. Every hardlink target must equal another regular-file path in the same manifest. Every symlink target must resolve within the artifact root. Canonical link targets cannot use absolute paths, drive prefixes, backslashes, null bytes, `.` segments, or `..` segments. A regular file cannot declare `linkTarget`.
 
-The accessibility-map v5, artifact-manifest v4, capability-baseline v4, capability-traceability v3, qualification-evidence v5, raw-measurement v2, platform-contracts v5, and qualification-lock v5 identities supersede their earlier pre-evidence contracts. No durable qualification instance was produced under the superseded identities. Git history preserves the earlier schema bytes. Stage 3 must include old-reader rejection and explicit supersession fixtures; no evidence migration is required until an instance exists.
+The current schemas supersede their previous identities. The earlier active traceability instance, global lock, schema bytes, and synthetic lock-bound fixtures are preserved in the pre-migration Git tree. No measured candidate qualification evidence was published there. The active registry rejects superseded identities, and checked-in migration fixtures preserve verified historical source bytes where applicable.
+
+The current baseline and traceability schemas bind one approved job-flow path per capability. The validator resolves each path against the capability and job catalogs and the flow front matter. Qualification records retain their published capability and constraint identifiers. The structured catalogs map those identifiers using their `legacy_id` fields.

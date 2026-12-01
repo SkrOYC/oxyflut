@@ -1,0 +1,242 @@
+id: E
+name: Qualification schema and lock foundation
+kind: foundation
+priority: 1
+capabilities: [CAP-049, CAP-050, CAP-051]
+depends_on: []
+scope:
+  paths:
+    - crates/oxyflut-qualification/src/readiness.rs
+    - qualification/contracts/qualification-lock.json
+    - qualification/data-models/capability-traceability.schema.json
+    - qualification/data-models/ingress-inventory.schema.json
+    - qualification/data-models/qualification-lock.schema.json
+    - qualification/data-models/raw-measurement.schema.json
+    - qualification/data-models/semantic-role-registry-snapshot.schema.json
+    - qualification/data-models/semantic-role-registry.schema.json
+    - qualification/data-models/specification-phase.schema.json
+    - qualification/fixtures/contracts/capability-traceability
+    - qualification/fixtures/contracts/ci-invocation
+    - qualification/fixtures/contracts/ingress-inventory
+    - qualification/fixtures/contracts/migration/qualification-lock-v6-to-v7.expected.json
+    - qualification/fixtures/contracts/migration/qualification-lock-v6-to-v7.input.json
+    - qualification/fixtures/contracts/qualification-evidence
+    - qualification/fixtures/contracts/qualification-lock
+    - qualification/fixtures/contracts/raw-measurement
+    - qualification/fixtures/contracts/readiness
+    - qualification/fixtures/contracts/semantic-role-registry
+    - qualification/fixtures/contracts/semantic-role-registry-snapshot
+    - qualification/fixtures/contracts/specification-phase
+    - qualification/fixtures/contracts/supersession.json
+    - qualification/fixtures/measurements
+    - qualification/fixtures/readiness
+    - qualification/fixtures/sample-validity
+    - xtask/src/commands/environment/mod.rs
+    - xtask/src/commands/lock.rs
+    - xtask/src/commands/lock_tests.rs
+    - xtask/src/contracts/digests.rs
+    - xtask/src/contracts/readiness.rs
+    - xtask/src/contracts/readiness_tests.rs
+    - xtask/src/contracts/schema.rs
+    - xtask/src/contracts/traceability/mod.rs
+    - xtask/src/toolchain/lock.rs
+  tech_spec_patchable: []
+estimated_diff_lines: 2200
+estimate_source: planned
+tickets:
+  - id: OXY-E001
+    title: Reassign readiness-input owners
+    type: Chore
+    effort: 2
+    depends_on: []
+    category: Correctness
+    scope:
+      in:
+        - crates/oxyflut-qualification/src/readiness.rs
+        - xtask/src/commands/lock_tests.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if an owner or binding lacks an approved Stage 3 definition; route the gap to Stage 3."
+    description: "Apply T5.2a. Reassign the named `POLICY_FIELDS` and `KNOWN_UNKNOWN_BINDINGS` owners without changing their enforcing-check names or the historical report assertions."
+    acceptance:
+      mode: contract_test
+      evidence: "POLICY_FIELDS, KNOWN_UNKNOWN_BINDINGS, candidate_report_lines_are_stable_and_content_free, and staged_input_registry_binds_every_pathless_measurement_policy_digest preserve their stated checks while assigning the checklist owners."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-E002
+    title: Land foundational schema and inventory types
+    type: Feature
+    effort: 3
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in:
+        - qualification/data-models/capability-traceability.schema.json
+        - qualification/data-models/ingress-inventory.schema.json
+        - qualification/data-models/raw-measurement.schema.json
+        - qualification/data-models/specification-phase.schema.json
+        - qualification/fixtures/contracts/capability-traceability
+        - qualification/fixtures/contracts/ingress-inventory
+        - qualification/fixtures/contracts/raw-measurement
+        - qualification/fixtures/contracts/specification-phase
+        - xtask/src/contracts/schema.rs
+        - xtask/src/contracts/traceability/mod.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a physical contract-test location or typed evidence reference lacks an approved Stage 3 definition; route the gap to Stage 3."
+    description: "Apply the remaining T1.1 changes. Land the approved traceability, promotion-evidence, raw-measurement, and ingress-inventory shapes with any affected active fixtures. OXY-E011 owns the v7 lock's environment-inventory binding for T1.6. Use traceability schema v4 as the starting point and preserve the source qualification identifiers. Add the self-declared instance schema to raw measurements. Record the non-decreasing `monotonicNs` rule within each `(constraintId, launch)` group in the authoritative data model and verify it through the checked reader."
+    acceptance:
+      mode: contract_test
+      evidence: |
+        discover_contract_instances validates self-declared raw measurements and traceability contract-test locations. The ingress-inventory fixture corpus passes.
+        Exercise raw measurement discovery with its declared `$schema`. Run `monotonic_timestamps_are_checked_per_constraint_and_launch` to prove that the checked reader accepts separate clocks across constraints or launches and rejects decreasing timestamps within one group.
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+    replaces: ["EPIC-C#follow-up:1e19572d88ee"]
+  - id: OXY-E003
+    title: Land semantic-role schemas and fixture corpora
+    type: Feature
+    effort: 3
+    depends_on: [OXY-E002]
+    category: Feature-Evolution
+    scope:
+      in:
+        - qualification/data-models/semantic-role-registry-snapshot.schema.json
+        - qualification/data-models/semantic-role-registry.schema.json
+        - qualification/fixtures/contracts/semantic-role-registry
+        - qualification/fixtures/contracts/semantic-role-registry-snapshot
+        - xtask/src/contracts/schema.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if the schema and fixture-directory sets cannot land together; route the gap to Stage 3."
+    description: Apply T1.2 and T2.1 as one schema and corpus migration. Add valid and invalid registry and snapshot fixtures with expected sidecars. Advance the schema count from 18 to 20.
+    acceptance:
+      mode: contract_test
+      evidence: run_fixture_corpus accepts the semantic-role registry and snapshot directory sets only when each schema has the required valid and invalid corpus.
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-E011
+    title: Migrate the qualification lock and its fixture corpus
+    type: Feature
+    effort: 5
+    depends_on: [OXY-E001, OXY-E002]
+    category: Correctness
+    scope:
+      in:
+        - crates/oxyflut-qualification/src/readiness.rs
+        - qualification/contracts/qualification-lock.json
+        - qualification/data-models/qualification-lock.schema.json
+        - qualification/fixtures/contracts/ci-invocation
+        - qualification/fixtures/contracts/migration/qualification-lock-v6-to-v7.expected.json
+        - qualification/fixtures/contracts/migration/qualification-lock-v6-to-v7.input.json
+        - qualification/fixtures/contracts/qualification-evidence
+        - qualification/fixtures/contracts/qualification-lock
+        - qualification/fixtures/contracts/raw-measurement
+        - qualification/fixtures/contracts/readiness
+        - qualification/fixtures/contracts/supersession.json
+        - qualification/fixtures/measurements
+        - qualification/fixtures/readiness
+        - qualification/fixtures/sample-validity
+        - xtask/src/commands/environment/mod.rs
+        - xtask/src/commands/lock.rs
+        - xtask/src/commands/lock_tests.rs
+        - xtask/src/contracts/digests.rs
+        - xtask/src/contracts/readiness.rs
+        - xtask/src/contracts/readiness_tests.rs
+        - xtask/src/contracts/schema.rs
+        - xtask/src/toolchain/lock.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a lock field, migration pair, or readiness fixture lacks an approved v7 definition; route the gap to Stage 3."
+    description: "Apply T1.4, T1.6, and T2.4 after OXY-E001 reassigns readiness-input owners and OXY-E002 lands the inventory types. Migrate the active lock, schema, v6-to-v7 fixture pair, and dependent readiness, projection, schema, and tool readers together. Rebind the fixtures and sidecars that must resolve the new active lock bytes. Preserve immutable historical evidence with its original lock reference. Type the layout and inventory bindings and both declared sequences. Convert the global version requirements to per-environment requirements in both KU sets. Keep all readiness flags false and preserve unresolved inputs. Leave the five layout artifact digests unbound in the active lock until OXY-N015 binds the artifacts and schema digests verified by OXY-K022 against OXY-J010. Start with the active global-lock schema v6. The v6-to-v7 fixture pair covers the environment-sequenced schema. Update the affected current synthetic references and digest sidecars under `qualification/fixtures/` in the same change. Preserve immutable snapshots and historical evidence. Run `contracts validate` and the affected fixture tests after the lock write."
+    acceptance:
+      mode: contract_test
+      evidence: |
+        contracts validate and the workspace tests accept the active v7 lock and regenerated fixtures and sidecars with all readiness flags false and the five layout artifact digests set to null. run_fixture_corpus accepts schema-valid v7 fixtures and rejects v6 as an active lock, missing layout fields, and inconsistent environments. validate_migration_fixture maps the preserved v6 input to the expected v7 output with every unresolved environment still open.
+        The committed v6 global-lock migration remains reproducible against its own historical inputs.
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
