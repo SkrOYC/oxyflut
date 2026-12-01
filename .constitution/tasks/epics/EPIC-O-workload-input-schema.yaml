@@ -6,6 +6,7 @@ capabilities: [CAP-049]
 depends_on: [I, J]
 scope:
   paths:
+    - crates/oxyflut-qualification/src/schema.rs
     - qualification/data-models/workload-input.schema.json
     - qualification/fixtures/contracts/workload-input
     - xtask/src/contracts/schema.rs
@@ -21,6 +22,7 @@ tickets:
     category: Feature-Evolution
     scope:
       in:
+        - crates/oxyflut-qualification/src/schema.rs
         - qualification/data-models/workload-input.schema.json
         - qualification/fixtures/contracts/workload-input
         - xtask/src/contracts/schema.rs
@@ -47,7 +49,7 @@ tickets:
       expected: "`exit 0`."
     stop_conditions:
       - "STOP if a required workload-input field or fixture rule lacks the Stage 3 contract; route the gap to Stage 3."
-    description: "Land `workload-input.schema.json` and its valid and invalid fixture corpus. Each document has `schemaVersion`; `field` as an enum of `referenceApplication`, `scenes`, `interactionScripts`, `fonts`, `assets`, `windowMatrix`, `cacheStates`, and `releaseFlags`; `id`; `description`; a repository-relative `path` under `qualification/staged/workload/`; `sha256`; `byteCount`; `identities` with `name` and `revision`; and `license` as an SPDX expression or `LicenseRef-` value. Advance the schema count from 23 to 24 after OXY-J010 lands the layout schemas and OXY-I012 adds the seventh instance."
+    description: "Land `workload-input.schema.json` and its valid and invalid fixture corpus. Each document has `schemaVersion`; `field` as an enum of `referenceApplication`, `scenes`, `interactionScripts`, `fonts`, `assets`, `windowMatrix`, `cacheStates`, and `releaseFlags`; `id`; `description`; a repository-relative `path` under `qualification/staged/workload/`; `sha256`; `byteCount`; `identities` with `name` and `revision`; and `license` as an SPDX expression or `LicenseRef-` value. Advance the schema count from 23 to 24 after OXY-J010 lands the layout schemas and OXY-I012 adds the seventh instance. Update the exact registry count assertions in both the qualification library and xtask when the schema set expands."
     acceptance:
       mode: contract_test
       evidence: "run_fixture_corpus accepts the workload-input corpus only when its valid and invalid fixtures conform to workload-input.schema.json. schema_compiles_committed_contract_instances_and_fixture_corpus pins schema_count=24 and instance_count=7."

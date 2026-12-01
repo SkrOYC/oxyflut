@@ -7,12 +7,14 @@ depends_on: [E]
 scope:
   paths:
     - ".constitution/tech-spec/adrs/ADR-0005-platform-hosts.md"
+    - ".constitution/tech-spec/data-models/README.md"
+    - crates/oxyflut-qualification/src/schema.rs
     - qualification/contracts/oxyflut-public.rs
     - qualification/contracts/oxyflut-qualification.rs
-    - qualification/data-models/README.md
     - qualification/data-models/layout-prequalification-run.schema.json
     - qualification/data-models/layout-prequalification-suite.schema.json
     - qualification/data-models/layout-qualification-record.schema.json
+    - qualification/evidence/layout-prequalification/synthetic
     - qualification/fixtures/contracts/layout-prequalification-run
     - qualification/fixtures/contracts/layout-prequalification-suite
     - qualification/fixtures/contracts/layout-qualification-record
@@ -25,6 +27,7 @@ scope:
     - xtask/tests/cli_output.rs
   tech_spec_patchable:
     - ".constitution/tech-spec/adrs/ADR-0005-platform-hosts.md"
+    - ".constitution/tech-spec/data-models/README.md"
 estimated_diff_lines: 2400
 estimate_source: planned
 tickets:
@@ -36,9 +39,11 @@ tickets:
     category: Feature-Evolution
     scope:
       in:
+        - crates/oxyflut-qualification/src/schema.rs
         - qualification/data-models/layout-prequalification-run.schema.json
         - qualification/data-models/layout-prequalification-suite.schema.json
         - qualification/data-models/layout-qualification-record.schema.json
+        - qualification/evidence/layout-prequalification/synthetic
         - qualification/fixtures/contracts/layout-prequalification-run
         - qualification/fixtures/contracts/layout-prequalification-suite
         - qualification/fixtures/contracts/layout-qualification-record
@@ -67,11 +72,11 @@ tickets:
         - xtask/src/commands/candidate.rs
         - xtask/src/commands/probe.rs
     verification:
-      command: cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock LOCK_PATH --corpus CORPUS_PATH --suite-schema SUITE_SCHEMA_PATH --suite SUITE_PATH --output RESULT_PATH
-      expected: "`exit 0` and one schema-valid suite result at `RESULT_PATH` for the valid fixture. Each invalid fixture exits `1`. The supplied lock stays unchanged."
+      command: cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock qualification/fixtures/layout-prequalification/valid/lock-snapshot.json --corpus qualification/fixtures/layout-prequalification/valid/corpus.json --suite-schema qualification/data-models/layout-prequalification-suite.schema.json --suite qualification/fixtures/layout-prequalification/valid/suite.json --output qualification/evidence/layout-prequalification/synthetic/suite-result.json
+      expected: Exit 0 with the schema-valid result at qualification/evidence/layout-prequalification/synthetic/suite-result.json. Invalid fixture cases exit 1. The supplied lock stays unchanged.
     stop_conditions:
       - "STOP if the null-substrate candidate shape or nullable paint-submission field lacks an approved Stage 3 schema definition; route the gap to Stage 3."
-    description: "Apply T1.5, T2.3, T2.5, and T3.4b after OXY-E011 lands the authoritative v7 lock schema. Register `layout-prequalification validate` in `CommandRoute`, `dispatch`, and `execute`, and cover the route in the dispatcher tests. Add the three schemas and their corpora, and advance the schema count from 20 to 23. Classify the custom fixture directory separately from schema corpora. Implement the six-tuple Wayland matrix and the null paint arithmetic in ADR-0011. Exercise the public command with a synthetic snapshot validated against the committed v7 lock schema. Bind the fixture corpus and revised schema bytes in that snapshot so validation can run before OXY-K022 verifies the staged artifacts and schema digests and OXY-N015 binds them in the active lock."
+    description: "Apply T1.5, T2.3, T2.5, and T3.4b after OXY-E011 lands the authoritative v7 lock schema. Register `layout-prequalification validate` in `CommandRoute`, `dispatch`, and `execute`, and cover the route in the dispatcher tests. Add the three schemas and their corpora, and advance the schema count from 20 to 23. Classify the custom fixture directory separately from schema corpora. Implement the six-tuple Wayland matrix and the null paint arithmetic in ADR-0011. Exercise the public command with a synthetic snapshot validated against the committed v7 lock schema. Bind the fixture corpus and revised schema bytes in that snapshot so validation can run before OXY-K022 verifies the staged artifacts and schema digests and OXY-N015 binds them in the active lock. Update the exact registry count assertions in both the qualification library and xtask when the schema set expands. Put the valid lock snapshot, corpus, and suite at the paths in the verification command. Keep its synthetic output separate from reference-host evidence."
     acceptance:
       mode: contract_test
       evidence: |
@@ -89,9 +94,9 @@ tickets:
     scope:
       in:
         - ".constitution/tech-spec/adrs/ADR-0005-platform-hosts.md"
+        - ".constitution/tech-spec/data-models/README.md"
         - qualification/contracts/oxyflut-public.rs
         - qualification/contracts/oxyflut-qualification.rs
-        - qualification/data-models/README.md
         - xtask/src/commands/contracts.rs
       out:
         - crates/oxyflut

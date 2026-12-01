@@ -6,7 +6,9 @@ capabilities: [CAP-008, CAP-009, CAP-049]
 depends_on: [H, J, K, L, M, "N", P, S]
 scope:
   paths:
+    - Cargo.lock
     - crates/oxyflut-layout
+    - crates/oxyflut-layout/Cargo.toml
     - crates/oxyflut-qualification/src/readiness.rs
     - qualification/contracts/qualification-lock.json
     - qualification/evidence/layout-prequalification
@@ -30,7 +32,9 @@ tickets:
     category: Perf
     scope:
       in:
+        - Cargo.lock
         - crates/oxyflut-layout
+        - crates/oxyflut-layout/Cargo.toml
         - crates/oxyflut-layout/examples/layout_prequalification.rs
         - qualification/evidence/layout-prequalification
       out:
@@ -42,13 +46,12 @@ tickets:
         - xtask/src/commands/candidate.rs
         - xtask/src/commands/probe.rs
     verification:
-      command: cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock LOCK_PATH --corpus CORPUS_PATH --suite-schema SUITE_SCHEMA_PATH --suite SUITE_PATH --output RESULT_PATH
-      expected: "`exit 0`, one schema-valid null-substrate layout-cap result at `RESULT_PATH`, and no lock mutation."
+      command: cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock qualification/evidence/layout-prequalification/lock-snapshot.json --corpus qualification/staged/layout-visit-corpus.json --suite-schema qualification/data-models/layout-prequalification-suite.schema.json --suite qualification/evidence/layout-prequalification/suite.json --output qualification/evidence/layout-prequalification/suite-result.json
+      expected: Exit 0 with the schema-valid cap result at qualification/evidence/layout-prequalification/suite-result.json. The archived lock stays unchanged.
     stop_conditions:
       - "STOP if `thinkpadp14s` cannot supply the required reference-host identity or if the null-substrate evidence fails schema or lock validation; retain layoutVisitCap as a KU."
       - "STOP if the suite needs a candidate adapter or a paint-submission value for the null substrate; route the gap to Stage 3."
-      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
-    description: "Add and run `cargo +1.98.0 run -p oxyflut-layout --release --locked --example layout_prequalification -- --lock LOCK_PATH --corpus CORPUS_PATH --suite SUITE_PATH` on `thinkpadp14s`. Archive the schema-valid v7 snapshot with frozen source, Wayland capture, and release-flag identities before running. Store the snapshot, run manifests, records, suite, and result in `qualification/evidence/layout-prequalification/`. Validate against the archive with the OXY-J010 command. Publish the binding input for OXY-Q002 and leave the active lock to that ticket."
+    description: "Add and run `cargo +1.98.0 run -p oxyflut-layout --release --locked --example layout_prequalification -- --lock qualification/evidence/layout-prequalification/lock-snapshot.json --corpus qualification/staged/layout-visit-corpus.json --suite qualification/evidence/layout-prequalification/suite.json` on `thinkpadp14s`. Archive the schema-valid v7 snapshot with frozen source, Wayland capture, and release-flag identities before running. Store the snapshot, run manifests, records, suite, and result in `qualification/evidence/layout-prequalification/`. Store the immutable lock at `qualification/evidence/layout-prequalification/lock-snapshot.json` and validate the captured suite with this ticket's command. Publish the binding input for OXY-Q002 and leave the active lock to that ticket. If the layout example's approved JSON, digest, and evidence dependencies require a manifest change, resolve it with this ticket's Cargo.lock update. Preserve unrelated pins and run the workspace dependency-policy checks."
     acceptance:
       mode: runbook_probe
       evidence: The owned runner produces six Wayland null-substrate runs. The validator accepts their archived snapshot and recomputes the corpus counters and exact timing threshold with null paint. The resulting cap evidence resolves to the archive by path and digest and contains no candidate measurement or selection record.

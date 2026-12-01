@@ -1,4 +1,13 @@
 entries:
+  - version: v0.17.1
+    date: 2026-12-01
+    upstream:
+      prd: v2.0.0
+      architecture: v2.0.0
+    fixed:
+      - Aligned the Phase 3A source-admission check with the authorized shared runtime and reviewed facade. Retained validated readiness for integrated candidate work and separate focused and host admission.
+      - "Verify exact crates.io requirements and local workspace links from Cargo metadata. Assign the approved lockfile changes to their ordered runtime, layout example, bridge, and smoke-harness milestones."
+      - "Declare concrete active crate, baseline, and layout verification commands. Keep the generated critical path out of Markdown formatting and point the schema migration at its existing inventory."
   - version: v0.17.0
     date: 2026-12-01
     by: migrate

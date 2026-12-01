@@ -3,7 +3,7 @@ name: Per-environment policy and provisional selection
 kind: foundation
 priority: 9
 capabilities: [CAP-049, CAP-050, CAP-051]
-depends_on: [E, H, K, L, M]
+depends_on: [E, H, I, K, L, M]
 scope:
   paths:
     - crates/oxyflut-qualification/src/readiness.rs
@@ -15,6 +15,7 @@ scope:
     - qualification/fixtures/contracts/qualification-lock
     - qualification/fixtures/contracts/readiness/production-3b
     - qualification/fixtures/contracts/selection-decision
+    - qualification/fixtures/contracts/supersession.json
     - qualification/fixtures/measurements
     - qualification/fixtures/readiness/cleared-without-evidence.json
     - qualification/fixtures/readiness/complete.synthetic.json
@@ -25,6 +26,8 @@ scope:
     - xtask/src/contracts/readiness.rs
     - xtask/src/contracts/readiness_promotion.rs
     - xtask/src/contracts/readiness_tests.rs
+    - xtask/src/contracts/traceability/tests.rs
+    - xtask/src/contracts/traceability/validation.rs
     - xtask/src/toolchain/lock.rs
   tech_spec_patchable: []
 estimated_diff_lines: 1900
@@ -143,8 +146,11 @@ tickets:
         - qualification/fixtures/contracts/qualification-evidence
         - qualification/fixtures/contracts/readiness/production-3b
         - qualification/fixtures/contracts/selection-decision
+        - qualification/fixtures/contracts/supersession.json
         - xtask/src/contracts/readiness_promotion.rs
         - xtask/src/contracts/readiness_tests.rs
+        - xtask/src/contracts/traceability/tests.rs
+        - xtask/src/contracts/traceability/validation.rs
       out:
         - crates/oxyflut
         - crates/oxyflut-assets
@@ -168,7 +174,7 @@ tickets:
       expected: "`exit 0`."
     stop_conditions:
       - "STOP if a provisional record can promote Phase 3B, remove an untriggered candidate recipe, or require scores for one entered candidate; reject the record."
-    description: Apply the ADR-0011 provisional-selection landing and D6. Migrate qualification evidence to distinguish entered and not-entered environments. Require every entered row to cite its immutable measurement-ready lock snapshot. Migrate selection records to cite every entrant and require scores only when two candidates are eligible. Validate all ordered snapshots and common frozen inputs before final selection or promotion.
+    description: Apply the ADR-0011 provisional-selection landing and D6. Migrate qualification evidence to distinguish entered and not-entered environments. Require every entered row to cite its immutable measurement-ready lock snapshot. Migrate selection records to cite every entrant and require scores only when two candidates are eligible. Validate all ordered snapshots and common frozen inputs before final selection or promotion. Update the supersession fixture for the new active schema and verify that it rejects the prior identity in the same change. Migrate the qualification-evidence traceability reader with promotion. It verifies entered rows against their own locks and accepts explicit not-entered rows without fabricating results.
     acceptance:
       mode: contract_test
       evidence: "The corpus accepts a one-eligible-candidate provisional outcome and a final outcome with valid ordered snapshots. It accepts an entered ineligible candidate only with cited evidence and requires assessor scores only for two eligible candidates. Promotion rejects premature final status, missing entered evidence, unrelated or out-of-order snapshots, and comparable-input or existing-source drift."

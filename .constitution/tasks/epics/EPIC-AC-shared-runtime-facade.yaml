@@ -24,11 +24,7 @@ capabilities:
   - CAP-048
 depends_on: [T, U, V, W, X]
 scope:
-  paths:
-    - Cargo.lock
-    - crates/oxyflut/Cargo.toml
-    - crates/oxyflut/src/lib.rs
-    - crates/oxyflut/tests/public_reexports.rs
+  paths: [crates/oxyflut/src/lib.rs, crates/oxyflut/tests/public_reexports.rs]
   tech_spec_patchable: []
 estimated_diff_lines: 200
 estimate_source: planned
@@ -39,22 +35,19 @@ tickets:
     effort: 1
     depends_on: []
     scope:
-      in:
-        - Cargo.lock
-        - crates/oxyflut/Cargo.toml
-        - crates/oxyflut/src/lib.rs
-        - crates/oxyflut/tests/public_reexports.rs
+      in: [crates/oxyflut/src/lib.rs, crates/oxyflut/tests/public_reexports.rs]
       out:
-        - qualification/contracts/oxyflut-public.rs
-        - native/engine-bridge
+        - Cargo.lock
         - crates/oxyflut-substrate-engine
+        - crates/oxyflut/Cargo.toml
+        - native/engine-bridge
+        - qualification/contracts/oxyflut-public.rs
     verification:
-      command: cargo +1.98.0 test -p CRATE --all-features
-      expected: Replace CRATE with oxyflut. Exit 0 with the external-client public reexport contract test passing.
+      command: cargo +1.98.0 test -p oxyflut --all-features
+      expected: Exit 0 with the external-client public reexport contract test passing.
     stop_conditions:
       - "If a reexport requires a type or function missing from the approved public Rust contract, route the gap to Stage 3."
-      - "If another epic needs an approved workspace dependency change, coordinate the exact Cargo.lock ownership and merge order with that epic before regenerating the lock."
-    description: "Publish the reviewed reactive state, keyed reconciliation, layout, scene, diagnostics, text, and platform interfaces through the oxyflut facade. After the owning crates land, add the agreed facade path dependencies and regenerate Cargo.lock from the merged graph. Preserve the exact OXY-AD001 resolutions. Keep the facade independent of candidate readiness and native adapters."
+    description: "Publish the reviewed reactive state, keyed reconciliation, layout, scene, diagnostics, text, and platform interfaces through the oxyflut facade. Use the workspace links already locked by OXY-AD001 and publish the reexports after the owning crates land. Keep the facade independent of candidate readiness and native adapters."
     acceptance:
       mode: contract_test
       evidence: "Compile an external client against the oxyflut crate. Resolve every reviewed reexport at its approved public path. Use the owning crate export and the facade export interchangeably in a typed assignment or function signature for each reviewed item. Verify the same type identity and callable signature, including generics and lifetimes where applicable. Workspace Clippy passes."
