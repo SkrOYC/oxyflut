@@ -338,16 +338,24 @@ impl SubstrateText<NullError> for NullText {
                 hit_scalar = line.end_scalar - 1;
             }
         }
+        let mut line_has_glyphs = false;
         for scalar_index in line.start_scalar..line.end_scalar {
             let scalar = paragraph
                 .scalars
                 .get(scalar_index)
                 .ok_or(NullError::InternalInconsistency)?;
-            if scalar.advance > 0.0 && x < scalar.x + scalar.advance * 0.5 {
-                hit_scalar = scalar_index;
-                affinity = TextAffinity::Downstream;
-                break;
+            if scalar.advance > 0.0 {
+                line_has_glyphs = true;
+                if x < scalar.x + scalar.advance * 0.5 {
+                    hit_scalar = scalar_index;
+                    affinity = TextAffinity::Downstream;
+                    break;
+                }
             }
+        }
+        if !line_has_glyphs {
+            hit_scalar = line.start_scalar;
+            affinity = TextAffinity::Downstream;
         }
         let hit_index = u32_from_usize(hit_scalar)?;
         Ok(TextHit {
