@@ -4,7 +4,7 @@ use crate::error::{DiagnosticEmitError, OxyError};
 use crate::record::DiagnosticRecordBuilder;
 use crate::registry::{DiagnosticEvent, DiagnosticValue, MAX_DIAGNOSTIC_FIELDS};
 use crate::sampling::SamplingPolicy;
-use crate::sinks::LocalDiagnosticSink;
+use crate::sinks::{LocalDiagnosticSink, SinkDropCounts};
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 
@@ -27,6 +27,7 @@ pub enum DiagnosticEmission {
 /// represented as outcomes so a failed diagnostic path cannot fail frame processing.
 pub struct DiagnosticRecorder<S: LocalDiagnosticSink> {
     sink: S,
+    sink_drop_baseline: SinkDropCounts,
     correlation: CorrelationEngine,
     sampling_policy: SamplingPolicy,
     sampling_positions: Mutex<BTreeMap<DiagnosticEvent, u32>>,
@@ -41,8 +42,10 @@ impl<S: LocalDiagnosticSink> DiagnosticRecorder<S> {
 
     /// Creates a recorder with one deterministic sampling policy.
     pub fn with_sampling_policy(sink: S, sampling_policy: SamplingPolicy) -> Self {
+        let sink_drop_baseline = sink.drop_counts();
         Self {
             sink,
+            sink_drop_baseline,
             correlation: CorrelationEngine::new(),
             sampling_policy,
             sampling_positions: Mutex::new(BTreeMap::new()),
@@ -61,8 +64,21 @@ impl<S: LocalDiagnosticSink> DiagnosticRecorder<S> {
     }
 
     /// Returns a snapshot of distinct diagnostic loss counters.
+    ///
+    /// Queue-full and sink-failure loss is derived from the sink's own exactly-once drop counters
+    /// relative to the baseline captured when this recorder took ownership. This counts records
+    /// accepted into the queue and later discarded by asynchronous destination failure exactly
+    /// once, and avoids double-counting synchronous rejections the sink already counted.
     pub fn drop_counts(&self) -> DiagnosticDropCounts {
-        self.drop_counts.snapshot()
+        let mut counts = self.drop_counts.snapshot();
+        let sink_counts = self.sink.drop_counts();
+        counts.queue_full = sink_counts
+            .queue_full
+            .saturating_sub(self.sink_drop_baseline.queue_full);
+        counts.sink_failures = sink_counts
+            .sink_failures
+            .saturating_sub(self.sink_drop_baseline.sink_failures);
+        counts
     }
 
     /// Stamps, validates, correlates, samples, encodes, and attempts to emit one event using the
@@ -152,11 +168,12 @@ impl<S: LocalDiagnosticSink> DiagnosticRecorder<S> {
         match self.sink.try_emit(record.as_bytes()) {
             Ok(()) => Ok(DiagnosticEmission::Emitted),
             Err(error) => {
+                // The sink counts every rejected record exactly once per the sink contract, so the
+                // recorder does not increment its own counters here: merging recorder-local counts
+                // with the sink snapshot in `drop_counts` would double-count synchronous rejections.
                 if error == OxyError::ResourceLimit {
-                    self.drop_counts.increment_queue_full();
                     Ok(DiagnosticEmission::QueueFull)
                 } else {
-                    self.drop_counts.increment_sink_failures();
                     Ok(DiagnosticEmission::SinkFailed)
                 }
             }

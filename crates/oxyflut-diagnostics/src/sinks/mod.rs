@@ -57,8 +57,19 @@ pub trait LocalDiagnosticSink {
     /// Returns promptly with [`OxyError::ResourceLimit`] when full or another error when unavailable.
     fn try_emit(&self, record: &[u8]) -> Result<(), OxyError>;
 
+    /// Returns distinct destination-side loss counters since creation.
+    ///
+    /// Implementations must count every record rejected by [`Self::try_emit`] exactly once in the
+    /// matching category, and must also count every accepted record later discarded before durable
+    /// persistence exactly once. Recorders derive their queue-full and sink-failure loss counters
+    /// from this snapshot, so an uncounted rejection or a double-counted drop corrupts recorder
+    /// accounting.
+    fn drop_counts(&self) -> SinkDropCounts;
+
     /// Returns the number of records dropped since creation.
-    fn dropped_records(&self) -> u64;
+    fn dropped_records(&self) -> u64 {
+        self.drop_counts().total()
+    }
 }
 
 /// Snapshots destination-side loss counters for one concrete sink.
@@ -103,10 +114,10 @@ impl LocalDiagnosticSink for MachineLocalDiagnosticSink {
         }
     }
 
-    fn dropped_records(&self) -> u64 {
+    fn drop_counts(&self) -> SinkDropCounts {
         match self {
-            Self::File(sink) => sink.dropped_records(),
-            Self::Memory(sink) => sink.dropped_records(),
+            Self::File(sink) => sink.drop_counts(),
+            Self::Memory(sink) => sink.drop_counts(),
         }
     }
 }

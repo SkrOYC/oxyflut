@@ -116,8 +116,8 @@ impl LocalDiagnosticSink for FileDiagnosticSink {
         self.emit_for_contract(record)
     }
 
-    fn dropped_records(&self) -> u64 {
-        self.drop_counts().total()
+    fn drop_counts(&self) -> SinkDropCounts {
+        FileDiagnosticSink::drop_counts(self)
     }
 }
 
