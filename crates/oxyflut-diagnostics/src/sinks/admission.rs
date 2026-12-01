@@ -137,7 +137,13 @@ fn verify_machine_local_file(path: &Path) -> Result<PathBuf, OxyError> {
     match fs::symlink_metadata(&candidate) {
         Ok(metadata) => {
             let resolved = if metadata.file_type().is_symlink() {
-                fs::canonicalize(&candidate).map_err(|_| OxyError::Unsupported)?
+                let resolved = fs::canonicalize(&candidate).map_err(|_| OxyError::Unsupported)?;
+                // Canonicalization can change the path syntax class: on Windows a symlink or
+                // junction targeting a network share resolves to a UNC or verbatim-UNC path even
+                // when the original candidate passed validation. Revalidate the canonical
+                // resolved path so those destinations fail closed.
+                verify_path_syntax(&resolved)?;
+                resolved
             } else {
                 candidate
             };
@@ -163,6 +169,10 @@ fn verify_machine_local_directory(path: &Path) -> Result<PathBuf, OxyError> {
 
 fn canonical_directory(path: &Path) -> Result<PathBuf, OxyError> {
     let canonical = fs::canonicalize(path).map_err(|_| OxyError::Unsupported)?;
+    // Revalidate the canonical resolved path: on Windows canonicalization can surface verbatim
+    // or UNC prefixes even when the supplied path passed validation, and junction resolution
+    // must fail closed for network targets.
+    verify_path_syntax(&canonical)?;
     let metadata = fs::metadata(&canonical).map_err(|_| OxyError::Unsupported)?;
     if !metadata.is_dir() {
         return Err(OxyError::InvalidInput);
@@ -277,22 +287,80 @@ fn path_is_within_mount(path: &[u8], mount: &[u8]) -> bool {
     path == mount || (path.starts_with(mount) && path.get(mount.len()) == Some(&b'/'))
 }
 
+/// Network and remote-backed filesystem types rejected for machine-local diagnostic destinations.
+///
+/// The list covers kernel network filesystems and the FUSE front ends used for remote or
+/// virtual user-shares, including the KDE and GNOME virtual filesystem gateways whose backing
+/// storage is not machine-local.
+#[cfg(target_os = "linux")]
+const REMOTE_FILESYSTEM_TYPES: &[&[u8]] = &[
+    b"nfs",
+    b"nfs4",
+    b"cifs",
+    b"smbfs",
+    b"smb3",
+    b"sshfs",
+    b"fuse.sshfs",
+    b"ceph",
+    b"glusterfs",
+    b"9p",
+    b"afs",
+    b"ncpfs",
+    b"davfs",
+    b"fuse.davfs",
+    b"fuse.gvfsd-fuse",
+    b"fuse.kio-fuse",
+];
+
 #[cfg(target_os = "linux")]
 fn is_remote_filesystem(filesystem: &[u8]) -> bool {
-    matches!(
-        filesystem,
-        b"nfs"
-            | b"nfs4"
-            | b"cifs"
-            | b"smbfs"
-            | b"sshfs"
-            | b"fuse.sshfs"
-            | b"ceph"
-            | b"glusterfs"
-            | b"9p"
-            | b"afs"
-            | b"ncpfs"
-            | b"davfs"
-            | b"fuse.davfs"
-    )
+    REMOTE_FILESYSTEM_TYPES.contains(&filesystem)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn remote_filesystem_denylist_covers_network_and_virtual_share_types() {
+        for remote in REMOTE_FILESYSTEM_TYPES {
+            assert!(
+                is_remote_filesystem(remote),
+                "expected remote filesystem rejection"
+            );
+        }
+        assert!(is_remote_filesystem(b"smb3"));
+        assert!(is_remote_filesystem(b"fuse.gvfsd-fuse"));
+        assert!(is_remote_filesystem(b"fuse.kio-fuse"));
+        for local in [
+            &b"ext4"[..],
+            b"xfs",
+            b"btrfs",
+            b"tmpfs",
+            b"overlay",
+            b"fuse",
+        ] {
+            assert!(
+                !is_remote_filesystem(local),
+                "local filesystem must not be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn canonical_directory_revalidation_accepts_ordinary_local_canonical_paths() {
+        let scratch = std::env::temp_dir().join(format!(
+            "oxyflut-admission-test-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        if std::fs::create_dir_all(&scratch).is_ok() {
+            let canonical = canonical_directory(&scratch);
+            assert!(canonical.is_ok(), "canonical local directory rejected");
+            if let Ok(canonical) = canonical {
+                assert!(verify_path_syntax(&canonical).is_ok());
+            }
+            let _removed = std::fs::remove_dir(&scratch);
+        }
+    }
 }

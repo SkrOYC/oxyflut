@@ -178,6 +178,169 @@ fn file_sink_io_failure_is_counted_and_rejects_promptly() -> TestResult {
 }
 
 #[test]
+fn recorder_drop_counts_include_asynchronous_file_worker_loss_exactly_once() -> TestResult {
+    let scratch = ScratchDirectory::new("recorder-async-loss")?;
+    let diagnostic_file = scratch.path().join("recorder-fail.jsonl");
+    // A directory at the rotation backup path makes every rotation attempt fail, so the worker
+    // discards accepted-but-unwritten records asynchronously once the active file fills.
+    fs::create_dir(scratch.path().join("recorder-fail.jsonl.1"))?;
+    let mut admission = LocalDiagnosticAdmission::new();
+    admission.authorize_user_selected_machine_local_file(&diagnostic_file)?;
+    let capacity = NonZeroU32::new(6200)
+        .ok_or_else(|| TestFailure::new("async-loss test capacity must be nonzero"))?;
+    let sink = admission.open_local(
+        LocalDiagnosticDestination::UserSelectedMachineLocalFile,
+        capacity,
+    )?;
+    let recorder = DiagnosticRecorder::new(sink);
+    let runtime = recorder.correlation().open_runtime()?;
+    let context = DiagnosticContext::runtime(runtime);
+    let lifecycle_fields = [
+        ("state", DiagnosticValue::Integer(1)),
+        ("reason", DiagnosticValue::Integer(0)),
+    ];
+    let mut monotonic_ns = 10_u64;
+    let mut synchronous_sink_failures = 0_u64;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    loop {
+        let file_failed = match recorder.sink() {
+            MachineLocalDiagnosticSink::File(file) => file.is_failed(),
+            MachineLocalDiagnosticSink::Memory(_) => {
+                return Err(TestFailure::new("file admission returned a memory sink"));
+            }
+        };
+        if file_failed {
+            break;
+        }
+        if std::time::Instant::now() >= deadline {
+            return Err(TestFailure::new(
+                "file worker did not observe the rotation failure before the deadline",
+            ));
+        }
+        let outcome = recorder.emit(
+            DiagnosticEvent::RuntimeLifecycle,
+            context,
+            monotonic_ns,
+            &lifecycle_fields,
+        )?;
+        monotonic_ns = monotonic_ns.saturating_add(1);
+        match outcome {
+            DiagnosticEmission::Emitted => {}
+            DiagnosticEmission::QueueFull => {
+                std::thread::sleep(std::time::Duration::from_millis(1))
+            }
+            DiagnosticEmission::SinkFailed => {
+                synchronous_sink_failures = synchronous_sink_failures.saturating_add(1);
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+            DiagnosticEmission::SampledOut => {
+                return Err(TestFailure::new("default policy must not sample out"));
+            }
+        }
+    }
+
+    let counts = recorder.drop_counts();
+    let sink_counts = recorder.sink().drop_counts();
+    // The sink baseline was zero at recorder construction, so recorder counters must equal the
+    // sink counters exactly: no synchronous rejection is double-counted, and no asynchronous
+    // worker loss is omitted.
+    assert_eq!(counts.queue_full, sink_counts.queue_full);
+    assert_eq!(counts.sink_failures, sink_counts.sink_failures);
+    // The record that triggered the failed rotation was accepted into the queue before being
+    // discarded, so at least one asynchronous loss must be present beyond synchronous rejections.
+    assert!(
+        counts.sink_failures > synchronous_sink_failures,
+        "asynchronous worker loss absent from recorder drop counters"
+    );
+
+    // A synchronous rejection after the failure transition is still counted exactly once.
+    let before = recorder.drop_counts().sink_failures;
+    assert_eq!(
+        recorder.emit(
+            DiagnosticEvent::RuntimeLifecycle,
+            context,
+            monotonic_ns,
+            &lifecycle_fields
+        )?,
+        DiagnosticEmission::SinkFailed
+    );
+    assert_eq!(recorder.drop_counts().sink_failures, before + 1);
+    assert_eq!(
+        recorder.drop_counts().sink_failures,
+        recorder.sink().drop_counts().sink_failures
+    );
+    Ok(())
+}
+
+#[test]
+fn recorder_drop_counts_exclude_sink_loss_predating_recorder_ownership() -> TestResult {
+    let memory = memory_sink(1)?;
+    memory.try_emit(SAMPLE_RECORD_JSON.as_bytes())?;
+    assert_eq!(
+        memory.try_emit(SAMPLE_RECORD_JSON.as_bytes()).err(),
+        Some(OxyError::ResourceLimit)
+    );
+    assert_eq!(memory.drop_counts().queue_full, 1);
+
+    let recorder = DiagnosticRecorder::new(memory);
+    assert_eq!(recorder.drop_counts().queue_full, 0);
+    assert_eq!(recorder.drop_counts().sink_failures, 0);
+    assert_eq!(recorder.sink().drop_counts().queue_full, 1);
+
+    recorder.sink().try_pop_record()?;
+    let runtime = recorder.correlation().open_runtime()?;
+    let context = DiagnosticContext::runtime(runtime);
+    let lifecycle_fields = [
+        ("state", DiagnosticValue::Integer(1)),
+        ("reason", DiagnosticValue::Integer(0)),
+    ];
+    assert_eq!(
+        recorder.emit(
+            DiagnosticEvent::RuntimeLifecycle,
+            context,
+            10,
+            &lifecycle_fields
+        )?,
+        DiagnosticEmission::Emitted
+    );
+    assert_eq!(
+        recorder.emit(
+            DiagnosticEvent::RuntimeLifecycle,
+            context,
+            11,
+            &lifecycle_fields
+        )?,
+        DiagnosticEmission::QueueFull
+    );
+    assert_eq!(recorder.drop_counts().queue_full, 1);
+    assert_eq!(recorder.sink().drop_counts().queue_full, 2);
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn admission_resolves_symlinked_file_to_canonical_local_target() -> TestResult {
+    let scratch = ScratchDirectory::new("symlink-admission")?;
+    let target = scratch.path().join("target.jsonl");
+    fs::write(&target, "")?;
+    let link = scratch.path().join("link.jsonl");
+    std::os::unix::fs::symlink(&target, &link)?;
+    let mut admission = LocalDiagnosticAdmission::new();
+    admission.authorize_user_selected_machine_local_file(&link)?;
+    let sink = admission.open_local(
+        LocalDiagnosticDestination::UserSelectedMachineLocalFile,
+        NonZeroU32::MIN,
+    )?;
+    sink.try_emit(SAMPLE_RECORD_JSON.as_bytes())?;
+    drop(sink);
+    assert_eq!(
+        fs::read_to_string(&target)?,
+        format!("{SAMPLE_RECORD_JSON}\n")
+    );
+    Ok(())
+}
+
+#[test]
 fn bounded_sinks_sampling_and_failures_are_counted_without_blocking() -> TestResult {
     let memory = memory_sink(1)?;
     memory.try_emit(SAMPLE_RECORD_JSON.as_bytes())?;
@@ -766,8 +929,11 @@ impl LocalDiagnosticSink for FailingSink {
         Err(OxyError::SubstrateFailure)
     }
 
-    fn dropped_records(&self) -> u64 {
-        self.dropped.load(Ordering::Relaxed)
+    fn drop_counts(&self) -> oxyflut_diagnostics::SinkDropCounts {
+        oxyflut_diagnostics::SinkDropCounts {
+            queue_full: 0,
+            sink_failures: self.dropped.load(Ordering::Relaxed),
+        }
     }
 }
 

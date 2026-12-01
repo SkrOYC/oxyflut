@@ -40,13 +40,17 @@ impl DiagnosticDropCounts {
     }
 }
 
+/// Recorder-local counters for loss that happens before sink ownership.
+///
+/// Queue-full and sink-failure loss is deliberately absent: the sink counts every rejected or
+/// discarded record exactly once, including accepted records lost asynchronously after admission,
+/// so the recorder derives those categories from the sink snapshot instead of double-counting
+/// synchronous rejections it already observed.
 #[derive(Debug, Default)]
 pub(crate) struct AtomicDiagnosticDropCounts {
     contract_errors: AtomicU64,
     correlation_errors: AtomicU64,
     sampled_out: AtomicU64,
-    queue_full: AtomicU64,
-    sink_failures: AtomicU64,
 }
 
 impl AtomicDiagnosticDropCounts {
@@ -62,21 +66,15 @@ impl AtomicDiagnosticDropCounts {
         increment(&self.sampled_out);
     }
 
-    pub(crate) fn increment_queue_full(&self) {
-        increment(&self.queue_full);
-    }
-
-    pub(crate) fn increment_sink_failures(&self) {
-        increment(&self.sink_failures);
-    }
-
+    /// Snapshots the recorder-local counters, leaving sink-derived categories at zero for the
+    /// recorder to fill from its sink snapshot.
     pub(crate) fn snapshot(&self) -> DiagnosticDropCounts {
         DiagnosticDropCounts {
             contract_errors: self.contract_errors.load(Ordering::Relaxed),
             correlation_errors: self.correlation_errors.load(Ordering::Relaxed),
             sampled_out: self.sampled_out.load(Ordering::Relaxed),
-            queue_full: self.queue_full.load(Ordering::Relaxed),
-            sink_failures: self.sink_failures.load(Ordering::Relaxed),
+            queue_full: 0,
+            sink_failures: 0,
         }
     }
 }
