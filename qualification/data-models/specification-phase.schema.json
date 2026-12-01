@@ -17,7 +17,10 @@
   ],
   "properties": {
     "$schema": { "type": "string" },
-    "schemaVersion": { "const": "2.0.0" },
+    "schemaVersion": {
+      "description": "Minor versions inside specification-phase major v2. Legacy 2.0.0 production-3b records may carry generic {path, sha256} promotion references for compatibility with committed readiness evidence. New 2.1.0 production-3b records must type the five artifact references with the forward-typed evidence shape.",
+      "enum": ["2.0.0", "2.1.0"]
+    },
     "specificationVersion": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
@@ -71,33 +74,33 @@
         "layoutQualification": {
           "anyOf": [
             { "$ref": "#/$defs/evidence" },
-            { "$ref": "#/$defs/layoutQualificationEvidence" }
+            { "$ref": "#/$defs/typedEvidence" }
           ]
         },
         "acceptedAdr0010": { "$ref": "#/$defs/evidence" },
         "finalContractSet": {
           "anyOf": [
             { "$ref": "#/$defs/evidence" },
-            { "$ref": "#/$defs/finalContractSetEvidence" }
+            { "$ref": "#/$defs/typedEvidence" }
           ]
         },
         "targetMatrix": {
           "anyOf": [
             { "$ref": "#/$defs/evidence" },
-            { "$ref": "#/$defs/targetMatrixEvidence" }
+            { "$ref": "#/$defs/typedEvidence" }
           ]
         },
         "allTier1Results": { "$ref": "#/$defs/evidence" },
         "losingCandidateRemoval": {
           "anyOf": [
             { "$ref": "#/$defs/evidence" },
-            { "$ref": "#/$defs/losingCandidateRemovalEvidence" }
+            { "$ref": "#/$defs/typedEvidence" }
           ]
         },
         "billOfMaterials": {
           "anyOf": [
             { "$ref": "#/$defs/evidence" },
-            { "$ref": "#/$defs/billOfMaterialsEvidence" }
+            { "$ref": "#/$defs/typedEvidence" }
           ]
         },
         "releaseQualification": { "$ref": "#/$defs/evidence" }
@@ -186,6 +189,30 @@
           }
         ]
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "schemaVersion": { "const": "2.1.0" },
+          "phase": { "const": "production-3b" }
+        },
+        "required": ["schemaVersion", "phase"]
+      },
+      "then": {
+        "description": "New typed-reference form: under minor version 2.1.0 the five artifact promotion references must carry the forward-typed evidence shape; a generic {path, sha256} reference alone is no longer sufficient. Legacy 2.0.0 production-3b records keep generic references for compatibility.",
+        "properties": {
+          "promotionEvidence": {
+            "type": "object",
+            "properties": {
+              "layoutQualification": { "$ref": "#/$defs/typedEvidence" },
+              "finalContractSet": { "$ref": "#/$defs/typedEvidence" },
+              "targetMatrix": { "$ref": "#/$defs/typedEvidence" },
+              "losingCandidateRemoval": { "$ref": "#/$defs/typedEvidence" },
+              "billOfMaterials": { "$ref": "#/$defs/typedEvidence" }
+            }
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -202,54 +229,22 @@
         "sha256": { "$ref": "#/$defs/sha256" }
       }
     },
-    "layoutQualificationEvidence": {
+    "typedEvidence": {
+      "description": "Uniform forward-typed promotion evidence. The schema URI is validated syntactically but deliberately not const-pinned: the referenced artifact schemas are reserved identities whose definitions do not exist yet, so any well-formed urn:oxyflut:schema:<lower-kebab-name>:<integer> identity is accepted.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "sha256", "schema"],
+      "required": ["path", "sha256", "schema", "schemaVersion"],
       "properties": {
         "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$" },
         "sha256": { "$ref": "#/$defs/sha256" },
-        "schema": { "const": "urn:oxyflut:schema:layout-prequalification-suite:1" }
-      }
-    },
-    "finalContractSetEvidence": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path", "sha256", "schema"],
-      "properties": {
-        "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$" },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "schema": { "const": "urn:oxyflut:schema:final-contract-set:1" }
-      }
-    },
-    "targetMatrixEvidence": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path", "sha256", "schema"],
-      "properties": {
-        "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$" },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "schema": { "const": "urn:oxyflut:schema:target-matrix:1" }
-      }
-    },
-    "losingCandidateRemovalEvidence": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path", "sha256", "schema"],
-      "properties": {
-        "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$" },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "schema": { "const": "urn:oxyflut:schema:losing-candidate-removal:1" }
-      }
-    },
-    "billOfMaterialsEvidence": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path", "sha256", "schema"],
-      "properties": {
-        "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$" },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "schema": { "const": "urn:oxyflut:schema:bill-of-materials:1" }
+        "schema": {
+          "type": "string",
+          "pattern": "^urn:oxyflut:schema:[a-z0-9]+(-[a-z0-9]+)*:[0-9]+$"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        }
       }
     }
   }

@@ -602,7 +602,7 @@ mod tests {
 
     use oxyflut_qualification::hash::{Sha256Digest, hash_file};
     use oxyflut_qualification::schema::{SchemaError, SchemaRegistry, ValidationIssue};
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use super::{
         FIXTURES_DIRECTORY, FixtureErrorLocation, compile_workspace, discover_contract_instances,
@@ -709,25 +709,121 @@ mod tests {
                 .join("specification-phase/valid/typed-promotion-evidence.json"),
         )?;
         let current = compile_workspace(&root)?;
+        assert_eq!(
+            phase.get("schemaVersion").and_then(Value::as_str),
+            Some("2.1.0")
+        );
         current.validate(PHASE_V2_SCHEMA, &phase)?;
 
-        for pointer in [
-            "/promotionEvidence/layoutQualification/schema",
-            "/promotionEvidence/finalContractSet/schema",
-            "/promotionEvidence/targetMatrix/schema",
-            "/promotionEvidence/losingCandidateRemoval/schema",
-            "/promotionEvidence/billOfMaterials/schema",
+        // Forward-typed: a well-formed but unknown artifact schema URN is intentionally accepted.
+        let mut unknown_identity = phase.clone();
+        *unknown_identity
+            .pointer_mut("/promotionEvidence/finalContractSet/schema")
+            .ok_or("typed promotion schema field must exist")? =
+            json!("urn:oxyflut:schema:unknown-promotion-artifact:1");
+        current.validate(PHASE_V2_SCHEMA, &unknown_identity)?;
+
+        for field in [
+            "layoutQualification",
+            "finalContractSet",
+            "targetMatrix",
+            "losingCandidateRemoval",
+            "billOfMaterials",
+        ] {
+            // A generic {path, sha256} reference alone must fail under minor version 2.1.0.
+            let mut generic = phase.clone();
+            let entry = generic
+                .pointer_mut(&format!("/promotionEvidence/{field}"))
+                .and_then(Value::as_object_mut)
+                .ok_or("typed promotion evidence entry must be an object")?;
+            entry.remove("schema");
+            entry.remove("schemaVersion");
+            assert!(
+                matches!(
+                    current.validate(PHASE_V2_SCHEMA, &generic),
+                    Err(SchemaError::Validation { .. })
+                ),
+                "generic reference must fail for {field} under 2.1.0"
+            );
+        }
+
+        for (pointer, replacement, mode) in [
+            (
+                "/promotionEvidence/finalContractSet/schema",
+                json!("https://example.com/final-contract-set.schema.json"),
+                "malformed schema URI",
+            ),
+            (
+                "/promotionEvidence/finalContractSet/schema",
+                json!("urn:oxyflut:schema:Final-Contract-Set:1"),
+                "wrong-shaped schema URI",
+            ),
+            (
+                "/promotionEvidence/finalContractSet/schemaVersion",
+                json!("1.0"),
+                "malformed schemaVersion",
+            ),
         ] {
             let mut incorrect = phase.clone();
             *incorrect
                 .pointer_mut(pointer)
-                .ok_or("typed promotion schema field must exist")? =
-                json!("urn:oxyflut:schema:unknown-promotion-artifact:1");
-            assert!(matches!(
-                current.validate(PHASE_V2_SCHEMA, &incorrect),
-                Err(SchemaError::Validation { .. })
-            ));
+                .ok_or("typed promotion evidence field must exist")? = replacement;
+            assert!(
+                matches!(
+                    current.validate(PHASE_V2_SCHEMA, &incorrect),
+                    Err(SchemaError::Validation { .. })
+                ),
+                "{mode} must fail validation"
+            );
         }
+
+        for removed in ["schema", "schemaVersion"] {
+            let mut missing = phase.clone();
+            missing
+                .pointer_mut("/promotionEvidence/targetMatrix")
+                .and_then(Value::as_object_mut)
+                .ok_or("typed promotion evidence entry must be an object")?
+                .remove(removed);
+            assert!(
+                matches!(
+                    current.validate(PHASE_V2_SCHEMA, &missing),
+                    Err(SchemaError::Validation { .. })
+                ),
+                "missing {removed} must fail validation"
+            );
+        }
+
+        let mut extra = phase.clone();
+        extra
+            .pointer_mut("/promotionEvidence/billOfMaterials")
+            .and_then(Value::as_object_mut)
+            .ok_or("typed promotion evidence entry must be an object")?
+            .insert("unexpected".to_owned(), json!(true));
+        assert!(matches!(
+            current.validate(PHASE_V2_SCHEMA, &extra),
+            Err(SchemaError::Validation { .. })
+        ));
+
+        // Legacy 2.0.0 production-3b records retain generic references for compatibility.
+        let mut legacy = phase.clone();
+        *legacy
+            .pointer_mut("/schemaVersion")
+            .ok_or("phase record must declare schemaVersion")? = json!("2.0.0");
+        for field in [
+            "layoutQualification",
+            "finalContractSet",
+            "targetMatrix",
+            "losingCandidateRemoval",
+            "billOfMaterials",
+        ] {
+            let entry = legacy
+                .pointer_mut(&format!("/promotionEvidence/{field}"))
+                .and_then(Value::as_object_mut)
+                .ok_or("typed promotion evidence entry must be an object")?;
+            entry.remove("schema");
+            entry.remove("schemaVersion");
+        }
+        current.validate(PHASE_V2_SCHEMA, &legacy)?;
         Ok(())
     }
 
