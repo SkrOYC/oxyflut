@@ -7,3 +7,11 @@ publish = false
 
 [lints]
 workspace = true
+
+[dependencies]
+oxyflut-runtime = { version = "=0.1.0", path = "../oxyflut-runtime" }
+oxyflut-layout = { version = "=0.1.0", path = "../oxyflut-layout" }
+oxyflut-scene = { version = "=0.1.0", path = "../oxyflut-scene" }
+oxyflut-diagnostics = { version = "=0.1.0", path = "../oxyflut-diagnostics" }
+oxyflut-text = { version = "=0.1.0", path = "../oxyflut-text" }
+oxyflut-platform = { version = "=0.1.0", path = "../oxyflut-platform" }
