@@ -7,3 +7,9 @@ publish = false
 
 [lints]
 workspace = true
+
+[dependencies]
+slotmap = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true, features = ["std"] }
