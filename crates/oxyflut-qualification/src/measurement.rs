@@ -170,8 +170,8 @@ impl RawSample {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RawMeasurement {
-    #[serde(rename = "$schema", default = "default_raw_measurement_schema")]
-    schema: String,
+    #[serde(rename = "$schema", skip_serializing_if = "Option::is_none")]
+    schema: Option<String>,
     schema_version: String,
     candidate: String,
     environment: String,
@@ -285,11 +285,15 @@ impl RawMeasurement {
     }
 
     fn validate_schema_identity(&self) -> Result<(), MeasurementError> {
-        if self.schema == RAW_MEASUREMENT_SCHEMA {
-            Ok(())
-        } else {
-            Err(MeasurementError::RawSchema)
+        if let Some(schema) = &self.schema {
+            if schema != RAW_MEASUREMENT_SCHEMA {
+                return Err(MeasurementError::RawSchema);
+            }
         }
+        if self.schema_version == RAW_MEASUREMENT_SCHEMA_VERSION && self.schema.is_none() {
+            return Err(MeasurementError::RawSchema);
+        }
+        Ok(())
     }
 }
 
@@ -510,7 +514,7 @@ impl RawMeasurementTemplate {
             return Err(MeasurementError::TemplateConstraint);
         }
         Ok(RawMeasurement {
-            schema: RAW_MEASUREMENT_SCHEMA.to_owned(),
+            schema: Some(RAW_MEASUREMENT_SCHEMA.to_owned()),
             schema_version: RAW_MEASUREMENT_SCHEMA_VERSION.to_owned(),
             candidate: self.candidate.to_string(),
             environment: self.environment.to_string(),
@@ -855,10 +859,6 @@ pub enum MeasurementError {
         #[source]
         source: io::Error,
     },
-}
-
-fn default_raw_measurement_schema() -> String {
-    RAW_MEASUREMENT_SCHEMA.to_owned()
 }
 
 fn validate_validity(

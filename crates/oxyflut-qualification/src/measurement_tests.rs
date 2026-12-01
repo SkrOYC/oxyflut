@@ -153,9 +153,33 @@ fn raw_v2_preserves_historical_records_and_rejects_wrong_schema_identity()
         .ok_or("raw fixture must declare schemaVersion")? =
         serde_json::Value::String("2.0.0".to_owned());
     registry.validate(super::RAW_MEASUREMENT_SCHEMA, &historical)?;
-    super::RawMeasurement::parse_value(historical)?.validate(&root, lock_digest)?;
+    let historical_record = super::RawMeasurement::parse_value(historical.clone())?;
+    historical_record.validate(&root, lock_digest)?;
 
-    let mut wrong_identity = fixture;
+    let round_tripped = historical_record.to_value()?;
+    assert_eq!(round_tripped, historical);
+    assert!(round_tripped.get("$schema").is_none());
+
+    let mut declared_historical = historical.clone();
+    declared_historical
+        .as_object_mut()
+        .ok_or("raw fixture must be an object")?
+        .insert(
+            "$schema".to_owned(),
+            serde_json::Value::String(super::RAW_MEASUREMENT_SCHEMA.to_owned()),
+        );
+    registry.validate(super::RAW_MEASUREMENT_SCHEMA, &declared_historical)?;
+    let declared_record = super::RawMeasurement::parse_value(declared_historical)?;
+    declared_record.validate(&root, lock_digest)?;
+    assert_eq!(
+        declared_record
+            .to_value()?
+            .get("$schema")
+            .and_then(serde_json::Value::as_str),
+        Some(super::RAW_MEASUREMENT_SCHEMA)
+    );
+
+    let mut wrong_identity = fixture.clone();
     *wrong_identity
         .as_object_mut()
         .ok_or("raw fixture must be an object")?
@@ -169,6 +193,21 @@ fn raw_v2_preserves_historical_records_and_rejects_wrong_schema_identity()
     );
     assert!(matches!(
         super::RawMeasurement::parse_value(wrong_identity),
+        Err(MeasurementError::RawSchema)
+    ));
+
+    let mut undeclared_current = fixture;
+    undeclared_current
+        .as_object_mut()
+        .ok_or("raw fixture must be an object")?
+        .remove("$schema");
+    assert!(
+        registry
+            .validate(super::RAW_MEASUREMENT_SCHEMA, &undeclared_current)
+            .is_err()
+    );
+    assert!(matches!(
+        super::RawMeasurement::parse_value(undeclared_current),
         Err(MeasurementError::RawSchema)
     ));
     Ok(())

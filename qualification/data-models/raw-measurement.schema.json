@@ -13,7 +13,10 @@
     "samples"
   ],
   "properties": {
-    "$schema": { "const": "urn:oxyflut:schema:raw-measurement:2" },
+    "$schema": {
+      "description": "Required for schemaVersion 2.1.0 records. Historical 2.0.0 records predate the self-declaration rule and may omit it; when present it must always be the exact raw-measurement v2 identity.",
+      "const": "urn:oxyflut:schema:raw-measurement:2"
+    },
     "schemaVersion": { "enum": ["2.0.0", "2.1.0"] },
     "candidate": { "enum": ["focused", "integrated"] },
     "environment": { "enum": ["macos", "windows", "wayland", "x11"] },
@@ -26,6 +29,15 @@
       "minItems": 1
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "schemaVersion": { "const": "2.1.0" } },
+        "required": ["schemaVersion"]
+      },
+      "then": { "required": ["$schema"] }
+    }
+  ],
   "$defs": {
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "evidence": {

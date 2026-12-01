@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0.0",
+  "schemaVersion": "2.1.0",
   "specificationVersion": "1.0.0",
   "phase": "production-3b",
   "productionReady": true,
@@ -28,7 +28,8 @@
     "layoutQualification": {
       "path": "evidence/layoutQualification.txt",
       "sha256": "14fd383035a3791b1d0c0b65cf32157bc2ce2e07ee88398f4fc1eb2fac0d4f8f",
-      "schema": "urn:oxyflut:schema:layout-prequalification-suite:1"
+      "schema": "urn:oxyflut:schema:layout-prequalification-suite:1",
+      "schemaVersion": "1.0.0"
     },
     "acceptedAdr0010": {
       "path": ".constitution/tech-spec/adrs/ADR-0010-production-substrate.md",
@@ -37,12 +38,14 @@
     "finalContractSet": {
       "path": "evidence/finalContractSet.txt",
       "sha256": "80438aa1cd1f9bd86aa58ad95db6ec4dd140afd4ba7c3bfa37c9495a33bfaffd",
-      "schema": "urn:oxyflut:schema:final-contract-set:1"
+      "schema": "urn:oxyflut:schema:final-contract-set:1",
+      "schemaVersion": "1.0.0"
     },
     "targetMatrix": {
       "path": "evidence/targetMatrix.txt",
       "sha256": "19acde8d87d03436fb5c0e5caaa70e3e31a812ce1e35d456dd929e678f52f1de",
-      "schema": "urn:oxyflut:schema:target-matrix:1"
+      "schema": "urn:oxyflut:schema:target-matrix:1",
+      "schemaVersion": "1.0.0"
     },
     "allTier1Results": {
       "path": "evidence/all-tier1-results.json",
@@ -51,12 +54,14 @@
     "losingCandidateRemoval": {
       "path": "evidence/losingCandidateRemoval.txt",
       "sha256": "eda84e96dfa02bc73aa1e974b8bef8c2c82950ccb70979233e4a7bb24b5d328b",
-      "schema": "urn:oxyflut:schema:losing-candidate-removal:1"
+      "schema": "urn:oxyflut:schema:losing-candidate-removal:1",
+      "schemaVersion": "1.0.0"
     },
     "billOfMaterials": {
       "path": "evidence/billOfMaterials.txt",
       "sha256": "89957b758c2e9dca76a0d667256733af8f26fec1f2561499f4ff602cfe1d926d",
-      "schema": "urn:oxyflut:schema:bill-of-materials:1"
+      "schema": "urn:oxyflut:schema:bill-of-materials:1",
+      "schemaVersion": "1.0.0"
     },
     "releaseQualification": {
       "path": "evidence/release-qualification.json",
