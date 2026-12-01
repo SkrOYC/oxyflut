@@ -1,176 +1,25 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:oxyflut:schema:qualification-lock:6",
-  "title": "Oxyflut qualification lock",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "schemaVersion",
-    "candidateImplementationReady",
-    "measurementReady",
-    "sourcePins",
-    "candidateArtifacts",
-    "referenceEnvironments",
-    "workload",
-    "measurementPolicy",
-    "resolvedTools",
-    "preImplementationKnownUnknowns",
-    "gatingKnownUnknowns"
-  ],
-  "properties": {
-    "$schema": { "type": "string" },
-    "schemaVersion": { "const": "6.0.0" },
-    "candidateImplementationReady": { "type": "boolean" },
-    "measurementReady": { "type": "boolean" },
-    "sourcePins": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "rust",
-        "flutterFramework",
-        "flutterEngine",
-        "impellerHeaderBlob",
-        "integratedFork",
-        "oxyflutAdapter",
-        "upgradeLines"
-      ],
-      "properties": {
-        "rust": { "$ref": "#/$defs/versionCommit" },
-        "flutterFramework": { "$ref": "#/$defs/versionCommit" },
-        "flutterEngine": { "$ref": "#/$defs/versionCommit" },
-        "impellerHeaderBlob": { "$ref": "#/$defs/sha40" },
-        "integratedFork": { "$ref": "#/$defs/unresolvedCommit" },
-        "oxyflutAdapter": { "$ref": "#/$defs/unresolvedCommit" },
-        "upgradeLines": {
-          "type": "array",
-          "prefixItems": [
-            { "$ref": "#/$defs/versionCommit" },
-            { "$ref": "#/$defs/versionCommit" },
-            { "$ref": "#/$defs/versionCommit" }
-          ],
-          "items": false,
-          "minItems": 3,
-          "maxItems": 3
-        }
-      }
-    },
-    "candidateArtifacts": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["darwin-arm64", "linux-x64", "windows-x64"],
-      "properties": {
-        "darwin-arm64": { "$ref": "#/$defs/artifact" },
-        "linux-x64": { "$ref": "#/$defs/artifact" },
-        "windows-x64": { "$ref": "#/$defs/artifact" }
-      }
-    },
-    "referenceEnvironments": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "macos-arm64",
-        "windows-x86_64",
-        "wayland-linux-x86_64",
-        "x11-linux-x86_64"
-      ],
-      "properties": {
-        "macos-arm64": { "$ref": "#/$defs/environment" },
-        "windows-x86_64": { "$ref": "#/$defs/environment" },
-        "wayland-linux-x86_64": { "$ref": "#/$defs/environment" },
-        "x11-linux-x86_64": { "$ref": "#/$defs/environment" }
-      }
-    },
-    "workload": { "$ref": "#/$defs/workload" },
-    "measurementPolicy": { "$ref": "#/$defs/measurementPolicy" },
-    "resolvedTools": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/tool" },
-      "uniqueItems": true
-    },
-    "preImplementationKnownUnknowns": {
-      "type": "array",
-      "items": { "type": "string", "minLength": 1 },
-      "uniqueItems": true
-    },
-    "gatingKnownUnknowns": {
-      "type": "array",
-      "items": { "type": "string", "minLength": 1 },
-      "uniqueItems": true
-    }
-  },
-  "allOf": [
-    {
-      "if": {
-        "properties": { "candidateImplementationReady": { "const": true } },
-        "required": ["candidateImplementationReady"]
-      },
-      "then": {
-        "properties": {
-          "candidateArtifacts": {
-            "type": "object",
-            "properties": {
-              "darwin-arm64": { "$ref": "#/$defs/resolvedArtifact" },
-              "linux-x64": { "$ref": "#/$defs/resolvedArtifact" },
-              "windows-x64": { "$ref": "#/$defs/resolvedArtifact" }
-            }
-          },
-          "referenceEnvironments": {
-            "type": "object",
-            "additionalProperties": { "$ref": "#/$defs/resolvedEnvironment" }
-          },
-          "workload": { "$ref": "#/$defs/resolvedWorkload" },
-          "measurementPolicy": { "$ref": "#/$defs/resolvedMeasurementPolicy" },
-          "resolvedTools": { "type": "array", "minItems": 1 },
-          "preImplementationKnownUnknowns": { "type": "array", "maxItems": 0 }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": { "measurementReady": { "const": true } },
-        "required": ["measurementReady"]
-      },
-      "then": {
-        "properties": {
-          "candidateImplementationReady": { "const": true },
-          "sourcePins": { "$ref": "#/$defs/resolvedSourcePins" },
-          "candidateArtifacts": {
-            "type": "object",
-            "properties": {
-              "darwin-arm64": { "$ref": "#/$defs/resolvedArtifact" },
-              "linux-x64": { "$ref": "#/$defs/resolvedArtifact" },
-              "windows-x64": { "$ref": "#/$defs/resolvedArtifact" }
-            }
-          },
-          "referenceEnvironments": {
-            "type": "object",
-            "additionalProperties": { "$ref": "#/$defs/resolvedEnvironment" }
-          },
-          "workload": { "$ref": "#/$defs/resolvedWorkload" },
-          "measurementPolicy": { "$ref": "#/$defs/resolvedMeasurementPolicy" },
-          "gatingKnownUnknowns": { "type": "array", "maxItems": 0 },
-          "preImplementationKnownUnknowns": { "type": "array", "maxItems": 0 },
-          "resolvedTools": { "type": "array", "minItems": 1 }
-        }
-      }
-    }
-  ],
   "$defs": {
-    "sha40": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
-    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "digestOrNull": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
-    "evidenceReference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path", "sha256"],
-      "properties": {
-        "path": { "type": "string", "minLength": 1 },
-        "sha256": { "$ref": "#/$defs/sha256" }
-      }
-    },
     "approvedBaselineReference": {
-      "type": "object",
       "additionalProperties": false,
+      "properties": {
+        "approvalEvidence": {
+          "$ref": "#/$defs/evidenceReference"
+        },
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "provenance": {
+          "const": "approved"
+        },
+        "schemaVersion": {
+          "const": "5.0.0"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
       "required": [
         "path",
         "sha256",
@@ -178,55 +27,42 @@
         "provenance",
         "approvalEvidence"
       ],
-      "properties": {
-        "path": { "type": "string", "minLength": 1 },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "schemaVersion": { "const": "5.0.0" },
-        "provenance": { "const": "approved" },
-        "approvalEvidence": { "$ref": "#/$defs/evidenceReference" }
-      }
+      "type": "object"
     },
     "approvedBaselineReferenceOrNull": {
       "oneOf": [
-        { "type": "null" },
-        { "$ref": "#/$defs/approvedBaselineReference" }
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/approvedBaselineReference"
+        }
       ]
     },
-    "versionCommit": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["version", "commit"],
-      "properties": {
-        "version": { "type": "string", "minLength": 1 },
-        "commit": { "$ref": "#/$defs/sha40" }
-      }
-    },
-    "unresolvedCommit": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["status", "commit"],
-      "properties": {
-        "status": { "enum": ["kk", "ku-gating"] },
-        "commit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" }
-      }
-    },
-    "resolvedCommit": {
-      "type": "object",
-      "properties": {
-        "status": { "const": "kk" },
-        "commit": { "$ref": "#/$defs/sha40" }
-      }
-    },
-    "resolvedSourcePins": {
-      "type": "object",
-      "properties": {
-        "integratedFork": { "$ref": "#/$defs/resolvedCommit" },
-        "oxyflutAdapter": { "$ref": "#/$defs/resolvedCommit" }
-      }
-    },
     "artifact": {
-      "type": "object",
       "additionalProperties": false,
+      "properties": {
+        "httpVerified": {
+          "type": "boolean"
+        },
+        "sha256": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "sizeBytes": {
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sourceRevision": {
+          "$ref": "#/$defs/sha40"
+        },
+        "url": {
+          "format": "uri",
+          "type": "string"
+        }
+      },
       "required": [
         "url",
         "sourceRevision",
@@ -234,83 +70,305 @@
         "sha256",
         "sizeBytes"
       ],
-      "properties": {
-        "url": { "type": "string", "format": "uri" },
-        "sourceRevision": { "$ref": "#/$defs/sha40" },
-        "httpVerified": { "type": "boolean" },
-        "sha256": { "$ref": "#/$defs/digestOrNull" },
-        "sizeBytes": { "type": ["integer", "null"], "minimum": 1 }
-      }
+      "type": "object"
     },
-    "resolvedArtifact": {
-      "type": "object",
+    "candidateEnvironmentIdentities": {
+      "additionalProperties": false,
       "properties": {
-        "httpVerified": { "const": true },
-        "sha256": { "$ref": "#/$defs/sha256" },
-        "sizeBytes": { "type": "integer", "minimum": 1 }
-      }
+        "macos": {
+          "$ref": "#/$defs/layoutPrequalificationIdentity"
+        },
+        "wayland": {
+          "$ref": "#/$defs/layoutPrequalificationIdentity"
+        },
+        "windows": {
+          "$ref": "#/$defs/layoutPrequalificationIdentity"
+        },
+        "x11": {
+          "$ref": "#/$defs/layoutPrequalificationIdentity"
+        }
+      },
+      "required": [
+        "macos",
+        "windows",
+        "wayland",
+        "x11"
+      ],
+      "type": "object"
+    },
+    "digestOrNull": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "environment": {
-      "type": "object",
       "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "candidateImplementationReady": {
+                "const": true
+              }
+            },
+            "required": [
+              "candidateImplementationReady"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/resolvedEnvironment"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "measurementReady": {
+                "const": true
+              }
+            },
+            "required": [
+              "measurementReady"
+            ]
+          },
+          "then": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resolvedEnvironment"
+              }
+            ],
+            "properties": {
+              "candidateImplementationReady": {
+                "const": true
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "candidateImplementationReady": {
+          "type": "boolean"
+        },
+        "driverVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "gpuId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hardwareId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inventory": {
+          "$ref": "#/$defs/environmentArtifactBinding"
+        },
+        "measurementReady": {
+          "type": "boolean"
+        },
+        "minimumVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operatingSystem": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "projection": {
+          "$ref": "#/$defs/environmentArtifactBinding"
+        },
+        "systemPackageLockDigest": {
+          "$ref": "#/$defs/digestOrNull"
+        }
+      },
       "required": [
         "operatingSystem",
         "minimumVersion",
         "hardwareId",
         "gpuId",
         "driverVersion",
-        "systemPackageLockDigest"
+        "systemPackageLockDigest",
+        "candidateImplementationReady",
+        "measurementReady",
+        "projection",
+        "inventory"
       ],
-      "properties": {
-        "operatingSystem": { "type": "string", "minLength": 1 },
-        "minimumVersion": { "type": ["string", "null"] },
-        "hardwareId": { "type": ["string", "null"] },
-        "gpuId": { "type": ["string", "null"] },
-        "driverVersion": { "type": ["string", "null"] },
-        "systemPackageLockDigest": { "$ref": "#/$defs/digestOrNull" }
-      }
+      "type": "object"
     },
-    "resolvedEnvironment": {
-      "type": "object",
-      "properties": {
-        "minimumVersion": { "type": "string", "minLength": 1 },
-        "hardwareId": { "type": "string", "minLength": 1 },
-        "gpuId": { "type": "string", "minLength": 1 },
-        "driverVersion": { "type": "string", "minLength": 1 },
-        "systemPackageLockDigest": { "$ref": "#/$defs/sha256" }
-      }
-    },
-    "workload": {
-      "type": "object",
+    "environmentArtifactBinding": {
       "additionalProperties": false,
-      "required": [
-        "referenceApplication",
-        "scenes",
-        "interactionScripts",
-        "fonts",
-        "assets",
-        "windowMatrix",
-        "cacheStates",
-        "releaseFlags"
+      "oneOf": [
+        {
+          "properties": {
+            "path": {
+              "type": "null"
+            },
+            "sha256": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
       ],
       "properties": {
-        "referenceApplication": { "$ref": "#/$defs/digestOrNull" },
-        "scenes": { "$ref": "#/$defs/digestOrNull" },
-        "interactionScripts": { "$ref": "#/$defs/digestOrNull" },
-        "fonts": { "$ref": "#/$defs/digestOrNull" },
-        "assets": { "$ref": "#/$defs/digestOrNull" },
-        "windowMatrix": { "$ref": "#/$defs/digestOrNull" },
-        "cacheStates": { "$ref": "#/$defs/digestOrNull" },
-        "releaseFlags": { "$ref": "#/$defs/digestOrNull" }
-      }
+        "path": {
+          "minLength": 1,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
     },
-    "resolvedWorkload": {
-      "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/sha256" }
+    "evidenceReference": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "layoutPrequalificationIdentities": {
+      "additionalProperties": false,
+      "properties": {
+        "focused": {
+          "$ref": "#/$defs/candidateEnvironmentIdentities"
+        },
+        "integrated": {
+          "$ref": "#/$defs/candidateEnvironmentIdentities"
+        }
+      },
+      "required": [
+        "focused",
+        "integrated"
+      ],
+      "type": "object"
+    },
+    "layoutPrequalificationIdentitiesOrNull": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/layoutPrequalificationIdentities"
+        }
+      ]
+    },
+    "layoutPrequalificationIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "artifactSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "revision": {
+          "$ref": "#/$defs/sha40"
+        }
+      },
+      "required": [
+        "revision",
+        "artifactSha256"
+      ],
+      "type": "object"
     },
     "measurementPolicy": {
-      "type": "object",
       "additionalProperties": false,
+      "properties": {
+        "assessors": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "capabilityBaseline": {
+          "$ref": "#/$defs/approvedBaselineReferenceOrNull"
+        },
+        "externalContractLock": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "fuzzCorpora": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "layoutPrequalificationIdentities": {
+          "$ref": "#/$defs/layoutPrequalificationIdentitiesOrNull"
+        },
+        "layoutPrequalificationRunSchema": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "layoutPrequalificationSuiteSchema": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "layoutQualificationRecordSchema": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "layoutVisitCap": {
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "layoutVisitCorpus": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "layoutVisitCountingRules": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "platformContracts": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "rawMeasurementSchema": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "sampleValidityRules": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "scoringAnchors": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "securityPatchRehearsal": {
+          "$ref": "#/$defs/digestOrNull"
+        }
+      },
       "required": [
         "rawMeasurementSchema",
         "sampleValidityRules",
@@ -321,41 +379,268 @@
         "fuzzCorpora",
         "securityPatchRehearsal",
         "externalContractLock",
-        "layoutVisitCap"
+        "layoutVisitCap",
+        "layoutVisitCorpus",
+        "layoutQualificationRecordSchema",
+        "layoutPrequalificationRunSchema",
+        "layoutPrequalificationSuiteSchema",
+        "layoutVisitCountingRules",
+        "layoutPrequalificationIdentities"
       ],
+      "type": "object"
+    },
+    "qualificationSequence": {
+      "additionalProperties": false,
       "properties": {
-        "rawMeasurementSchema": { "$ref": "#/$defs/digestOrNull" },
-        "sampleValidityRules": { "$ref": "#/$defs/digestOrNull" },
-        "capabilityBaseline": {
-          "$ref": "#/$defs/approvedBaselineReferenceOrNull"
+        "candidateOrder": {
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "const": "integrated"
+            },
+            {
+              "const": "focused"
+            }
+          ],
+          "type": "array"
         },
-        "platformContracts": { "$ref": "#/$defs/digestOrNull" },
-        "scoringAnchors": { "$ref": "#/$defs/digestOrNull" },
-        "assessors": { "$ref": "#/$defs/digestOrNull" },
-        "fuzzCorpora": { "$ref": "#/$defs/digestOrNull" },
-        "securityPatchRehearsal": { "$ref": "#/$defs/digestOrNull" },
-        "externalContractLock": { "$ref": "#/$defs/digestOrNull" },
-        "layoutVisitCap": { "type": ["integer", "null"], "minimum": 1 }
-      }
+        "environmentOrder": {
+          "items": false,
+          "maxItems": 4,
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "const": "wayland"
+            },
+            {
+              "const": "x11"
+            },
+            {
+              "const": "macos"
+            },
+            {
+              "const": "windows"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "candidateOrder",
+        "environmentOrder"
+      ],
+      "type": "object"
+    },
+    "resolvedArtifact": {
+      "properties": {
+        "httpVerified": {
+          "const": true
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "sizeBytes": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "resolvedCandidateMeasurementPolicy": {
+      "properties": {
+        "capabilityBaseline": {
+          "$ref": "#/$defs/approvedBaselineReference"
+        },
+        "externalContractLock": {
+          "$ref": "#/$defs/sha256"
+        },
+        "fuzzCorpora": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutPrequalificationIdentities": {
+          "$ref": "#/$defs/layoutPrequalificationIdentities"
+        },
+        "layoutPrequalificationRunSchema": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutPrequalificationSuiteSchema": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutQualificationRecordSchema": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutVisitCap": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "layoutVisitCorpus": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutVisitCountingRules": {
+          "$ref": "#/$defs/sha256"
+        },
+        "platformContracts": {
+          "$ref": "#/$defs/sha256"
+        },
+        "rawMeasurementSchema": {
+          "$ref": "#/$defs/sha256"
+        },
+        "sampleValidityRules": {
+          "$ref": "#/$defs/sha256"
+        },
+        "securityPatchRehearsal": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "type": "object"
+    },
+    "resolvedCommit": {
+      "properties": {
+        "commit": {
+          "$ref": "#/$defs/sha40"
+        },
+        "status": {
+          "const": "kk"
+        }
+      },
+      "type": "object"
+    },
+    "resolvedEnvironment": {
+      "properties": {
+        "driverVersion": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "gpuId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "hardwareId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "minimumVersion": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "systemPackageLockDigest": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "type": "object"
     },
     "resolvedMeasurementPolicy": {
-      "type": "object",
       "properties": {
-        "rawMeasurementSchema": { "$ref": "#/$defs/sha256" },
-        "sampleValidityRules": { "$ref": "#/$defs/sha256" },
-        "capabilityBaseline": { "$ref": "#/$defs/approvedBaselineReference" },
-        "platformContracts": { "$ref": "#/$defs/sha256" },
-        "scoringAnchors": { "$ref": "#/$defs/sha256" },
-        "assessors": { "$ref": "#/$defs/sha256" },
-        "fuzzCorpora": { "$ref": "#/$defs/sha256" },
-        "securityPatchRehearsal": { "$ref": "#/$defs/sha256" },
-        "externalContractLock": { "$ref": "#/$defs/sha256" },
-        "layoutVisitCap": { "type": "integer", "minimum": 1 }
-      }
+        "assessors": {
+          "$ref": "#/$defs/sha256"
+        },
+        "capabilityBaseline": {
+          "$ref": "#/$defs/approvedBaselineReference"
+        },
+        "externalContractLock": {
+          "$ref": "#/$defs/sha256"
+        },
+        "fuzzCorpora": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutPrequalificationIdentities": {
+          "$ref": "#/$defs/layoutPrequalificationIdentities"
+        },
+        "layoutPrequalificationRunSchema": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutPrequalificationSuiteSchema": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutQualificationRecordSchema": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutVisitCap": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "layoutVisitCorpus": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutVisitCountingRules": {
+          "$ref": "#/$defs/sha256"
+        },
+        "platformContracts": {
+          "$ref": "#/$defs/sha256"
+        },
+        "rawMeasurementSchema": {
+          "$ref": "#/$defs/sha256"
+        },
+        "sampleValidityRules": {
+          "$ref": "#/$defs/sha256"
+        },
+        "scoringAnchors": {
+          "$ref": "#/$defs/sha256"
+        },
+        "securityPatchRehearsal": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "type": "object"
+    },
+    "resolvedSourcePins": {
+      "properties": {
+        "integratedFork": {
+          "$ref": "#/$defs/resolvedCommit"
+        },
+        "oxyflutAdapter": {
+          "$ref": "#/$defs/resolvedCommit"
+        }
+      },
+      "type": "object"
+    },
+    "resolvedWorkload": {
+      "additionalProperties": {
+        "$ref": "#/$defs/sha256"
+      },
+      "type": "object"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "sha40": {
+      "pattern": "^[0-9a-f]{40}$",
+      "type": "string"
     },
     "tool": {
-      "type": "object",
       "additionalProperties": false,
+      "properties": {
+        "executablePath": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "hostTriple": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "licenseId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "sourceIdentity": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
       "required": [
         "name",
         "version",
@@ -365,15 +650,972 @@
         "executablePath",
         "sha256"
       ],
+      "type": "object"
+    },
+    "unresolvedCommit": {
+      "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "version": { "type": "string", "minLength": 1 },
-        "sourceIdentity": { "type": "string", "minLength": 1 },
-        "hostTriple": { "type": "string", "minLength": 1 },
-        "licenseId": { "type": "string", "minLength": 1 },
-        "executablePath": { "type": "string", "minLength": 1 },
-        "sha256": { "$ref": "#/$defs/sha256" }
+        "commit": {
+          "pattern": "^[0-9a-f]{40}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "kk",
+            "ku-gating"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "commit"
+      ],
+      "type": "object"
+    },
+    "versionCommit": {
+      "additionalProperties": false,
+      "properties": {
+        "commit": {
+          "$ref": "#/$defs/sha40"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "commit"
+      ],
+      "type": "object"
+    },
+    "workload": {
+      "additionalProperties": false,
+      "properties": {
+        "assets": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "cacheStates": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "fonts": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "interactionScripts": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "referenceApplication": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "releaseFlags": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "scenes": {
+          "$ref": "#/$defs/digestOrNull"
+        },
+        "windowMatrix": {
+          "$ref": "#/$defs/digestOrNull"
+        }
+      },
+      "required": [
+        "referenceApplication",
+        "scenes",
+        "interactionScripts",
+        "fonts",
+        "assets",
+        "windowMatrix",
+        "cacheStates",
+        "releaseFlags"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "urn:oxyflut:schema:qualification-lock:7",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "x11-linux-x86_64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "candidateImplementationReady"
+                ]
+              }
+            },
+            "required": [
+              "x11-linux-x86_64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "wayland-linux-x86_64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "macos-arm64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "candidateImplementationReady"
+                ]
+              }
+            },
+            "required": [
+              "macos-arm64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "wayland-linux-x86_64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                }
+              },
+              "x11-linux-x86_64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "windows-x86_64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "candidateImplementationReady"
+                ]
+              }
+            },
+            "required": [
+              "windows-x86_64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "macos-arm64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                }
+              },
+              "wayland-linux-x86_64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                }
+              },
+              "x11-linux-x86_64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "x11-linux-x86_64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "measurementReady"
+                ]
+              }
+            },
+            "required": [
+              "x11-linux-x86_64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "wayland-linux-x86_64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "macos-arm64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "measurementReady"
+                ]
+              }
+            },
+            "required": [
+              "macos-arm64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "wayland-linux-x86_64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                }
+              },
+              "x11-linux-x86_64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "windows-x86_64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "measurementReady"
+                ]
+              }
+            },
+            "required": [
+              "windows-x86_64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "macos-arm64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                }
+              },
+              "wayland-linux-x86_64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                }
+              },
+              "x11-linux-x86_64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "wayland-linux-x86_64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "candidateImplementationReady"
+                ]
+              }
+            },
+            "required": [
+              "wayland-linux-x86_64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidateArtifacts": {
+            "properties": {
+              "darwin-arm64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "linux-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "windows-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              }
+            },
+            "type": "object"
+          },
+          "measurementPolicy": {
+            "$ref": "#/$defs/resolvedCandidateMeasurementPolicy"
+          },
+          "resolvedTools": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "workload": {
+            "$ref": "#/$defs/resolvedWorkload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "x11-linux-x86_64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "candidateImplementationReady"
+                ]
+              }
+            },
+            "required": [
+              "x11-linux-x86_64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidateArtifacts": {
+            "properties": {
+              "darwin-arm64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "linux-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "windows-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              }
+            },
+            "type": "object"
+          },
+          "measurementPolicy": {
+            "$ref": "#/$defs/resolvedCandidateMeasurementPolicy"
+          },
+          "resolvedTools": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "workload": {
+            "$ref": "#/$defs/resolvedWorkload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "macos-arm64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "candidateImplementationReady"
+                ]
+              }
+            },
+            "required": [
+              "macos-arm64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidateArtifacts": {
+            "properties": {
+              "darwin-arm64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "linux-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "windows-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              }
+            },
+            "type": "object"
+          },
+          "measurementPolicy": {
+            "$ref": "#/$defs/resolvedCandidateMeasurementPolicy"
+          },
+          "resolvedTools": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "workload": {
+            "$ref": "#/$defs/resolvedWorkload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "windows-x86_64": {
+                "properties": {
+                  "candidateImplementationReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "candidateImplementationReady"
+                ]
+              }
+            },
+            "required": [
+              "windows-x86_64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidateArtifacts": {
+            "properties": {
+              "darwin-arm64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "linux-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "windows-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              }
+            },
+            "type": "object"
+          },
+          "measurementPolicy": {
+            "$ref": "#/$defs/resolvedCandidateMeasurementPolicy"
+          },
+          "resolvedTools": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "workload": {
+            "$ref": "#/$defs/resolvedWorkload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "wayland-linux-x86_64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "measurementReady"
+                ]
+              }
+            },
+            "required": [
+              "wayland-linux-x86_64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidateArtifacts": {
+            "properties": {
+              "darwin-arm64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "linux-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "windows-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              }
+            },
+            "type": "object"
+          },
+          "measurementPolicy": {
+            "$ref": "#/$defs/resolvedMeasurementPolicy"
+          },
+          "resolvedTools": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "sourcePins": {
+            "$ref": "#/$defs/resolvedSourcePins"
+          },
+          "workload": {
+            "$ref": "#/$defs/resolvedWorkload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "x11-linux-x86_64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "measurementReady"
+                ]
+              }
+            },
+            "required": [
+              "x11-linux-x86_64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidateArtifacts": {
+            "properties": {
+              "darwin-arm64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "linux-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "windows-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              }
+            },
+            "type": "object"
+          },
+          "measurementPolicy": {
+            "$ref": "#/$defs/resolvedMeasurementPolicy"
+          },
+          "resolvedTools": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "sourcePins": {
+            "$ref": "#/$defs/resolvedSourcePins"
+          },
+          "workload": {
+            "$ref": "#/$defs/resolvedWorkload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "macos-arm64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "measurementReady"
+                ]
+              }
+            },
+            "required": [
+              "macos-arm64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidateArtifacts": {
+            "properties": {
+              "darwin-arm64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "linux-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "windows-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              }
+            },
+            "type": "object"
+          },
+          "measurementPolicy": {
+            "$ref": "#/$defs/resolvedMeasurementPolicy"
+          },
+          "resolvedTools": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "sourcePins": {
+            "$ref": "#/$defs/resolvedSourcePins"
+          },
+          "workload": {
+            "$ref": "#/$defs/resolvedWorkload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "referenceEnvironments": {
+            "properties": {
+              "windows-x86_64": {
+                "properties": {
+                  "measurementReady": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "measurementReady"
+                ]
+              }
+            },
+            "required": [
+              "windows-x86_64"
+            ]
+          }
+        },
+        "required": [
+          "referenceEnvironments"
+        ]
+      },
+      "then": {
+        "properties": {
+          "candidateArtifacts": {
+            "properties": {
+              "darwin-arm64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "linux-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              },
+              "windows-x64": {
+                "$ref": "#/$defs/resolvedArtifact"
+              }
+            },
+            "type": "object"
+          },
+          "measurementPolicy": {
+            "$ref": "#/$defs/resolvedMeasurementPolicy"
+          },
+          "resolvedTools": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "sourcePins": {
+            "$ref": "#/$defs/resolvedSourcePins"
+          },
+          "workload": {
+            "$ref": "#/$defs/resolvedWorkload"
+          }
+        }
       }
     }
-  }
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "candidateArtifacts": {
+      "additionalProperties": false,
+      "properties": {
+        "darwin-arm64": {
+          "$ref": "#/$defs/artifact"
+        },
+        "linux-x64": {
+          "$ref": "#/$defs/artifact"
+        },
+        "windows-x64": {
+          "$ref": "#/$defs/artifact"
+        }
+      },
+      "required": [
+        "darwin-arm64",
+        "linux-x64",
+        "windows-x64"
+      ],
+      "type": "object"
+    },
+    "gatingKnownUnknowns": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "measurementPolicy": {
+      "$ref": "#/$defs/measurementPolicy"
+    },
+    "preImplementationKnownUnknowns": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "qualificationSequence": {
+      "$ref": "#/$defs/qualificationSequence"
+    },
+    "referenceEnvironments": {
+      "additionalProperties": false,
+      "properties": {
+        "macos-arm64": {
+          "$ref": "#/$defs/environment"
+        },
+        "wayland-linux-x86_64": {
+          "$ref": "#/$defs/environment"
+        },
+        "windows-x86_64": {
+          "$ref": "#/$defs/environment"
+        },
+        "x11-linux-x86_64": {
+          "$ref": "#/$defs/environment"
+        }
+      },
+      "required": [
+        "macos-arm64",
+        "windows-x86_64",
+        "wayland-linux-x86_64",
+        "x11-linux-x86_64"
+      ],
+      "type": "object"
+    },
+    "resolvedTools": {
+      "items": {
+        "$ref": "#/$defs/tool"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "schemaVersion": {
+      "const": "7.0.0"
+    },
+    "sourcePins": {
+      "additionalProperties": false,
+      "properties": {
+        "flutterEngine": {
+          "$ref": "#/$defs/versionCommit"
+        },
+        "flutterFramework": {
+          "$ref": "#/$defs/versionCommit"
+        },
+        "impellerHeaderBlob": {
+          "$ref": "#/$defs/sha40"
+        },
+        "integratedFork": {
+          "$ref": "#/$defs/unresolvedCommit"
+        },
+        "oxyflutAdapter": {
+          "$ref": "#/$defs/unresolvedCommit"
+        },
+        "rust": {
+          "$ref": "#/$defs/versionCommit"
+        },
+        "upgradeLines": {
+          "items": false,
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/versionCommit"
+            },
+            {
+              "$ref": "#/$defs/versionCommit"
+            },
+            {
+              "$ref": "#/$defs/versionCommit"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "rust",
+        "flutterFramework",
+        "flutterEngine",
+        "impellerHeaderBlob",
+        "integratedFork",
+        "oxyflutAdapter",
+        "upgradeLines"
+      ],
+      "type": "object"
+    },
+    "workload": {
+      "$ref": "#/$defs/workload"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "qualificationSequence",
+    "sourcePins",
+    "candidateArtifacts",
+    "referenceEnvironments",
+    "workload",
+    "measurementPolicy",
+    "resolvedTools",
+    "preImplementationKnownUnknowns",
+    "gatingKnownUnknowns"
+  ],
+  "title": "Oxyflut qualification lock",
+  "type": "object"
 }

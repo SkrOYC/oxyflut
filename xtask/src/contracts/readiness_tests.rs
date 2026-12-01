@@ -405,12 +405,15 @@ fn external_snapshots_and_platform_versions_fail_closed() -> Result<(), Box<dyn 
     *platform_field = Value::String(platform_digest.to_string());
     let result = validate_documents(&root, &lock, &phase, &registry);
     fs::remove_dir_all(&root)?;
-    assert!(matches!(
-        result,
-        Err(ReadinessError::Invariant {
-            code: "platform-contracts-specification-version"
-        })
-    ));
+    assert!(
+        matches!(
+            result,
+            Err(ReadinessError::Invariant {
+                code: "platform-contracts-specification-version"
+            })
+        ),
+        "{result:?}"
+    );
     Ok(())
 }
 
@@ -516,12 +519,15 @@ fn fabricated_promotion_fixtures_reject_lock_candidate_version_selection_and_mis
                     code: "promotion-artifact-lock-digest"
                 })
             )),
-            "negative/promotion-selection-lower-score-phase.json" => assert!(matches!(
-                result,
-                Err(ReadinessError::Invariant {
-                    code: "selection-selected-candidate"
-                })
-            )),
+            "negative/promotion-selection-lower-score-phase.json" => assert!(
+                matches!(
+                    result,
+                    Err(ReadinessError::Invariant {
+                        code: "selection-selected-candidate"
+                    })
+                ),
+                "{result:?}"
+            ),
             "negative/promotion-missing-artifact-phase.json" => assert!(matches!(
                 result,
                 Err(ReadinessError::Digest(DigestError::MissingFile { .. }))

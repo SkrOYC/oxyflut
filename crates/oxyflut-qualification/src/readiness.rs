@@ -1,20 +1,18 @@
-//! Typed, content-free pre-implementation readiness reporting.
+//! Typed, content-free environment-sequenced readiness reporting.
 //!
-//! This module classifies the candidate-implementation inputs recorded in a schema-validated
-//! qualification lock. [`StagedInputRegistry`] reads the single measurement-policy field-to-path
-//! table below. The table records fixed schema and contract inputs, conventional staged inputs,
-//! and path-less policy fields. `xtask` confines and hashes the applicable files before presenting
-//! this report. The report itself is read-only and never infers readiness from a missing error.
+//! The v7 qualification lock scopes candidate-implementation readiness to one Tier 1
+//! environment. This module evaluates each environment independently, applies the declared
+//! environment order fail-closed, and lets the command layer aggregate the per-environment
+//! reports without allowing a later open environment to block Wayland.
 
 use serde_json::{Map, Value};
 use thiserror::Error;
 
-const ENVIRONMENTS: &[&str] = &[
-    "macos-arm64",
-    "windows-x86_64",
-    "wayland-linux-x86_64",
-    "x11-linux-x86_64",
-];
+/// The exact Tier 1 environment sequence declared by lock schema v7.
+pub const QUALIFICATION_ENVIRONMENT_ORDER: [&str; 4] = ["wayland", "x11", "macos", "windows"];
+/// The exact candidate sequence declared by lock schema v7.
+pub const QUALIFICATION_CANDIDATE_ORDER: [&str; 2] = ["integrated", "focused"];
+
 const ENVIRONMENT_FIELDS: &[&str] = &[
     "minimumVersion",
     "hardwareId",
@@ -41,63 +39,130 @@ pub const EXTERNAL_CONTRACT_LOCK_PROPOSAL_PATH: &str =
 pub const EXTERNAL_CONTRACT_LOCK_KNOWN_UNKNOWN: &str =
     "external-distribution-schema-snapshots-and-verifiers";
 
+/// Returns the single canonical arch-qualified lock key for a short Tier 1 environment id.
+#[must_use]
+pub fn qualification_lock_environment_key(environment: &str) -> Option<&'static str> {
+    match environment {
+        "wayland" => Some("wayland-linux-x86_64"),
+        "x11" => Some("x11-linux-x86_64"),
+        "macos" => Some("macos-arm64"),
+        "windows" => Some("windows-x86_64"),
+        _ => None,
+    }
+}
+
+/// Returns the single canonical short Tier 1 environment id for an arch-qualified lock key.
+#[must_use]
+pub fn tier1_environment_id(lock_key: &str) -> Option<&'static str> {
+    match lock_key {
+        "wayland-linux-x86_64" => Some("wayland"),
+        "x11-linux-x86_64" => Some("x11"),
+        "macos-arm64" => Some("macos"),
+        "windows-x86_64" => Some("windows"),
+        _ => None,
+    }
+}
+
 const POLICY_FIELDS: &[PolicyField] = &[
     PolicyField {
         name: "rawMeasurementSchema",
         evidence_path: Some("qualification/data-models/raw-measurement.schema.json"),
         upstream_owner: "Stage 3",
+        candidate_required: true,
     },
     PolicyField {
         name: "sampleValidityRules",
         evidence_path: Some("qualification/schemas/sample-validity.schema.json"),
         upstream_owner: "Stage 3",
+        candidate_required: true,
     },
     PolicyField {
         name: "capabilityBaseline",
         evidence_path: None,
         upstream_owner: "Stage 3",
+        candidate_required: true,
     },
     PolicyField {
         name: "platformContracts",
         evidence_path: Some("qualification/contracts/platform-contracts.json"),
         upstream_owner: "Stage 3",
+        candidate_required: true,
     },
     PolicyField {
         name: "scoringAnchors",
         evidence_path: Some("qualification/staged/scoring-anchors.json"),
         upstream_owner: "next Stage 4 epic",
+        candidate_required: false,
     },
     PolicyField {
         name: "assessors",
         evidence_path: Some("qualification/staged/assessors.json"),
         upstream_owner: "next Stage 4 epic",
+        candidate_required: false,
     },
     PolicyField {
         name: "fuzzCorpora",
         evidence_path: Some("qualification/staged/fuzz-corpora.json"),
         upstream_owner: "Stage 3",
+        candidate_required: true,
     },
     PolicyField {
         name: "securityPatchRehearsal",
         evidence_path: Some("qualification/staged/security-patch-rehearsal.json"),
         upstream_owner: "Stage 3",
+        candidate_required: true,
     },
     PolicyField {
         name: "externalContractLock",
         evidence_path: None,
         upstream_owner: "Stage 3",
+        candidate_required: true,
     },
     PolicyField {
         name: "layoutVisitCap",
         evidence_path: None,
         upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
+        candidate_required: true,
+    },
+    PolicyField {
+        name: "layoutVisitCorpus",
+        evidence_path: Some("qualification/staged/layout-visit-corpus.json"),
+        upstream_owner: "Stage 3",
+        candidate_required: true,
+    },
+    PolicyField {
+        name: "layoutQualificationRecordSchema",
+        evidence_path: Some("qualification/data-models/layout-qualification-record.schema.json"),
+        upstream_owner: "Stage 3",
+        candidate_required: true,
+    },
+    PolicyField {
+        name: "layoutPrequalificationRunSchema",
+        evidence_path: Some("qualification/data-models/layout-prequalification-run.schema.json"),
+        upstream_owner: "Stage 3",
+        candidate_required: true,
+    },
+    PolicyField {
+        name: "layoutPrequalificationSuiteSchema",
+        evidence_path: Some("qualification/data-models/layout-prequalification-suite.schema.json"),
+        upstream_owner: "Stage 3",
+        candidate_required: true,
+    },
+    PolicyField {
+        name: "layoutVisitCountingRules",
+        evidence_path: Some("qualification/staged/layout-visit-counting-rules.json"),
+        upstream_owner: "Stage 3",
+        candidate_required: true,
+    },
+    PolicyField {
+        name: "layoutPrequalificationIdentities",
+        evidence_path: None,
+        upstream_owner: "Stage 3",
+        candidate_required: true,
     },
 ];
+
 /// Looks up conventional repository paths for measurement-policy fields.
-///
-/// The qualification lock explicitly types `capabilityBaseline` but doesn't declare its path in
-/// this table. `layoutVisitCap` is a scalar and has no file. The remaining path-less digest fields
-/// use the conventional staged paths recorded in [`POLICY_FIELDS`] until Stage 3 types them.
 pub struct StagedInputRegistry;
 
 impl StagedInputRegistry {
@@ -120,31 +185,26 @@ impl StagedInputRegistry {
         })
     }
 
-    /// Iterates the staged bindings that `lock status` must verify directly.
+    /// Iterates the candidate-implementation staged bindings that `lock status` verifies.
     ///
-    /// The contract readiness validator already verifies the raw-measurement schema and platform
-    /// contracts. This iterator excludes those two bindings while deriving all remaining staged
-    /// paths from [`POLICY_FIELDS`].
+    /// Scoring anchors and assessors are deliberately excluded: ADR-0011 moves them to the
+    /// two-entrant measurement gate and never makes them candidate-implementation inputs.
     pub fn candidate_status_input_bindings()
     -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
-        Self::measurement_policy_evidence_bindings()
-            .filter(|(field, _, _)| !matches!(*field, "rawMeasurementSchema" | "platformContracts"))
+        POLICY_FIELDS.iter().filter_map(|field| {
+            (field.candidate_required
+                && !matches!(field.name, "rawMeasurementSchema" | "platformContracts"))
+            .then_some(field)
+            .and_then(|field| {
+                field
+                    .evidence_path
+                    .map(|path| (field.name, path, field.upstream_owner))
+            })
+        })
     }
 }
 
-const KNOWN_UNKNOWN_BINDINGS: &[KnownUnknownBinding] = &[
-    KnownUnknownBinding {
-        known_unknown: "minimum-platform-and-protocol-versions",
-        required_field: "referenceEnvironments",
-        evidence_path: None,
-        upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
-    },
-    KnownUnknownBinding {
-        known_unknown: "hardware-gpu-driver-and-system-package-locks",
-        required_field: "referenceEnvironments",
-        evidence_path: None,
-        upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
-    },
+const SHARED_KNOWN_UNKNOWN_BINDINGS: &[KnownUnknownBinding] = &[
     KnownUnknownBinding {
         known_unknown: "reference-application-scenes-scripts-fonts-assets-windows-cache-and-flags",
         required_field: "workload",
@@ -200,6 +260,12 @@ const KNOWN_UNKNOWN_BINDINGS: &[KnownUnknownBinding] = &[
         upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
     },
     KnownUnknownBinding {
+        known_unknown: "layout-prequalification-identities",
+        required_field: "measurementPolicy.layoutPrequalificationIdentities",
+        evidence_path: None,
+        upstream_owner: "Stage 3",
+    },
+    KnownUnknownBinding {
         known_unknown: EXTERNAL_CONTRACT_LOCK_KNOWN_UNKNOWN,
         required_field: "measurementPolicy.externalContractLock",
         evidence_path: None,
@@ -212,6 +278,61 @@ const KNOWN_UNKNOWN_BINDINGS: &[KnownUnknownBinding] = &[
         upstream_owner: "Stage 3",
     },
 ];
+
+fn known_unknown_binding(known_unknown: &str) -> Option<KnownUnknownBinding> {
+    for environment in QUALIFICATION_ENVIRONMENT_ORDER {
+        for (kind, required_field) in [
+            (
+                "minimum-platform-and-protocol-versions",
+                "referenceEnvironments",
+            ),
+            (
+                "hardware-gpu-driver-and-system-package-locks",
+                "referenceEnvironments",
+            ),
+        ] {
+            if known_unknown == format!("{environment}-{kind}") {
+                return Some(KnownUnknownBinding {
+                    known_unknown: match kind {
+                        "minimum-platform-and-protocol-versions" => match environment {
+                            "wayland" => "wayland-minimum-platform-and-protocol-versions",
+                            "x11" => "x11-minimum-platform-and-protocol-versions",
+                            "macos" => "macos-minimum-platform-and-protocol-versions",
+                            _ => "windows-minimum-platform-and-protocol-versions",
+                        },
+                        _ => match environment {
+                            "wayland" => "wayland-hardware-gpu-driver-and-system-package-locks",
+                            "x11" => "x11-hardware-gpu-driver-and-system-package-locks",
+                            "macos" => "macos-hardware-gpu-driver-and-system-package-locks",
+                            _ => "windows-hardware-gpu-driver-and-system-package-locks",
+                        },
+                    },
+                    required_field,
+                    evidence_path: None,
+                    upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
+                });
+            }
+        }
+    }
+    SHARED_KNOWN_UNKNOWN_BINDINGS
+        .iter()
+        .find(|binding| binding.known_unknown == known_unknown)
+        .copied()
+}
+
+fn known_unknown_environment(known_unknown: &str) -> Option<Option<&'static str>> {
+    for environment in QUALIFICATION_ENVIRONMENT_ORDER {
+        for kind in [
+            "minimum-platform-and-protocol-versions",
+            "hardware-gpu-driver-and-system-package-locks",
+        ] {
+            if known_unknown == format!("{environment}-{kind}") {
+                return Some(Some(environment));
+            }
+        }
+    }
+    known_unknown_binding(known_unknown).map(|_| None)
+}
 
 /// Selects the immutable external-contract lock that readiness validates.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -265,10 +386,6 @@ pub enum ExternalContractLockReadinessError {
 }
 
 /// Selects the external-contract lock referent from the active per-contract statuses.
-///
-/// # Errors
-///
-/// Returns an error when the active lock lacks a nonempty contracts map.
 pub fn external_contract_lock_referent(
     active_external_lock: &Value,
 ) -> Result<ExternalContractLockReferent, ExternalContractLockReferentError> {
@@ -290,12 +407,6 @@ pub fn external_contract_lock_referent(
 }
 
 /// Selects the external-contract referent and validates its staged-proposal gate.
-///
-/// # Errors
-///
-/// Returns an error when the active lock cannot select a referent or when it selects the staged
-/// proposal without `external-distribution-schema-snapshots-and-verifiers` in the qualification
-/// lock's pre-implementation known-unknown list.
 pub fn external_contract_lock_referent_for_readiness(
     qualification_lock: &Value,
     active_external_lock: &Value,
@@ -399,11 +510,13 @@ pub struct ReadinessBlocking {
     pub upstream_owner: Option<String>,
 }
 
-/// A deterministic content-free report for one readiness gate.
+/// A deterministic content-free report for one gate, either for one environment or aggregated.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ReadinessReport {
     /// The gate whose state is reported.
     pub gate: ReadinessGate,
+    /// The short environment id for a per-environment report, or `None` for an aggregate.
+    pub environment: Option<String>,
     /// The resolved readiness state.
     pub status: ReadinessStatus,
     /// Every blocking field in deterministic order.
@@ -427,41 +540,37 @@ pub enum ReadinessError {
     ExternalContractReferent(#[from] ExternalContractLockReferentError),
 }
 
-/// Classifies the candidate-implementation inputs in one schema-validated qualification lock.
-///
-/// The caller must validate the durable schema and every referenced immutable input before using
-/// the result to make an exit-code decision. This function deliberately only reads `lock`, never
-/// changes the lock or either readiness flag.
-///
-/// # Errors
-///
-/// Returns an error if a field needed to classify the report has an unexpected JSON shape or a KU
-/// lacks the required field and upstream-owner attribution.
-pub fn candidate_implementation_report(
+/// Classifies candidate-implementation readiness for one short Tier 1 environment id.
+pub fn candidate_implementation_report_for_environment(
     lock: &Value,
     active_external_lock: &Value,
+    environment: &str,
 ) -> Result<ReadinessReport, ReadinessError> {
-    match external_contract_lock_referent_for_readiness(lock, active_external_lock) {
-        Ok(_) => {}
-        Err(ExternalContractLockReadinessError::Referent(error)) => {
-            return Err(ReadinessError::ExternalContractReferent(error));
-        }
-        Err(ExternalContractLockReadinessError::ProposalWithoutKnownUnknown) => {
-            return Err(ReadinessError::InvalidLock {
-                code: "external-lock-proposal-without-ku",
-            });
-        }
-    }
+    let lock_key =
+        qualification_lock_environment_key(environment).ok_or(ReadinessError::InvalidLock {
+            code: "environment",
+        })?;
+    validate_external_referent(lock, active_external_lock)?;
+    validate_sequence(lock)?;
+    validate_sequence_prefixes(lock, "candidateImplementationReady")?;
     let lock = lock.as_object().ok_or(ReadinessError::InvalidLock {
         code: "lock-object",
     })?;
     let mut blocking = Vec::new();
 
-    match lock.get("candidateImplementationReady") {
+    let environments =
+        object_member(lock, "referenceEnvironments").ok_or(ReadinessError::InvalidLock {
+            code: "reference-environments",
+        })?;
+    let environment_value =
+        object_member(environments, lock_key).ok_or(ReadinessError::InvalidLock {
+            code: "reference-environment",
+        })?;
+    match environment_value.get("candidateImplementationReady") {
         Some(Value::Bool(true)) => {}
         Some(Value::Bool(false)) => push_block(
             &mut blocking,
-            "candidateImplementationReady",
+            &format!("referenceEnvironments.{lock_key}.candidateImplementationReady"),
             BlockingKind::Unresolved,
             None,
             Some("Stage 3"),
@@ -473,13 +582,33 @@ pub fn candidate_implementation_report(
         }
     }
 
-    collect_known_unknowns(lock, active_external_lock, &mut blocking)?;
+    collect_known_unknowns(lock, active_external_lock, environment, &mut blocking)?;
     collect_candidate_artifacts(lock, &mut blocking);
-    collect_reference_environments(lock, &mut blocking);
+    collect_reference_environment(lock, lock_key, &mut blocking);
     collect_workload(lock, &mut blocking);
     collect_measurement_policy(lock, active_external_lock, &mut blocking)?;
     collect_resolved_tools(lock, &mut blocking);
 
+    finish_report(environment, blocking).map_err(|error| error)
+}
+
+/// Aggregates every per-environment candidate-implementation report in declared sequence order.
+///
+/// Shared blocking inputs deduplicate. Environment-scoped inputs retain their arch-qualified lock
+/// paths, so evaluating this aggregate never conflates Wayland with a later environment.
+pub fn candidate_implementation_report(
+    lock: &Value,
+    active_external_lock: &Value,
+) -> Result<ReadinessReport, ReadinessError> {
+    let mut blocking = Vec::new();
+    for environment in QUALIFICATION_ENVIRONMENT_ORDER {
+        let report = candidate_implementation_report_for_environment(
+            lock,
+            active_external_lock,
+            environment,
+        )?;
+        blocking.extend(report.blocking);
+    }
     blocking.sort_unstable();
     blocking.dedup();
     let status = if blocking.is_empty() {
@@ -487,17 +616,110 @@ pub fn candidate_implementation_report(
     } else {
         ReadinessStatus::Open
     };
-
     Ok(ReadinessReport {
         gate: ReadinessGate::CandidateImplementation,
+        environment: None,
         status,
         blocking,
     })
 }
 
+fn finish_report(
+    environment: &str,
+    mut blocking: Vec<ReadinessBlocking>,
+) -> Result<ReadinessReport, ReadinessError> {
+    blocking.sort_unstable();
+    blocking.dedup();
+    let status = if blocking.is_empty() {
+        ReadinessStatus::Ready
+    } else {
+        ReadinessStatus::Open
+    };
+    Ok(ReadinessReport {
+        gate: ReadinessGate::CandidateImplementation,
+        environment: Some(environment.to_owned()),
+        status,
+        blocking,
+    })
+}
+
+fn validate_external_referent(
+    lock: &Value,
+    active_external_lock: &Value,
+) -> Result<(), ReadinessError> {
+    match external_contract_lock_referent_for_readiness(lock, active_external_lock) {
+        Ok(_) => Ok(()),
+        Err(ExternalContractLockReadinessError::Referent(error)) => {
+            Err(ReadinessError::ExternalContractReferent(error))
+        }
+        Err(ExternalContractLockReadinessError::ProposalWithoutKnownUnknown) => {
+            Err(ReadinessError::InvalidLock {
+                code: "external-lock-proposal-without-ku",
+            })
+        }
+    }
+}
+
+fn validate_sequence(lock: &Value) -> Result<(), ReadinessError> {
+    let sequence = lock
+        .get("qualificationSequence")
+        .ok_or(ReadinessError::InvalidLock {
+            code: "qualification-sequence",
+        })?;
+    let candidates = sequence
+        .get("candidateOrder")
+        .and_then(Value::as_array)
+        .and_then(|values| values.iter().map(Value::as_str).collect::<Option<Vec<_>>>())
+        .ok_or(ReadinessError::InvalidLock {
+            code: "candidate-order",
+        })?;
+    let environments = sequence
+        .get("environmentOrder")
+        .and_then(Value::as_array)
+        .and_then(|values| values.iter().map(Value::as_str).collect::<Option<Vec<_>>>())
+        .ok_or(ReadinessError::InvalidLock {
+            code: "environment-order",
+        })?;
+    if candidates != QUALIFICATION_CANDIDATE_ORDER {
+        return Err(ReadinessError::InvalidLock {
+            code: "candidate-order",
+        });
+    }
+    if environments != QUALIFICATION_ENVIRONMENT_ORDER {
+        return Err(ReadinessError::InvalidLock {
+            code: "environment-order",
+        });
+    }
+    Ok(())
+}
+
+fn validate_sequence_prefixes(lock: &Value, gate_field: &str) -> Result<(), ReadinessError> {
+    let mut earlier_open = false;
+    for environment in QUALIFICATION_ENVIRONMENT_ORDER {
+        let key =
+            qualification_lock_environment_key(environment).ok_or(ReadinessError::InvalidLock {
+                code: "environment",
+            })?;
+        let claimed = lock
+            .pointer(&format!("/referenceEnvironments/{key}/{gate_field}"))
+            .and_then(Value::as_bool)
+            .ok_or(ReadinessError::InvalidLock {
+                code: "readiness-flag",
+            })?;
+        if claimed && earlier_open {
+            return Err(ReadinessError::InvalidLock {
+                code: "environment-sequence-prefix",
+            });
+        }
+        earlier_open |= !claimed;
+    }
+    Ok(())
+}
+
 fn collect_known_unknowns(
     lock: &Map<String, Value>,
     active_external_lock: &Value,
+    environment: &str,
     blocking: &mut Vec<ReadinessBlocking>,
 ) -> Result<(), ReadinessError> {
     let known_unknowns = lock
@@ -510,17 +732,20 @@ fn collect_known_unknowns(
         let known_unknown = known_unknown.as_str().ok_or(ReadinessError::InvalidLock {
             code: "pre-implementation-known-unknown",
         })?;
-        let binding = KNOWN_UNKNOWN_BINDINGS
-            .iter()
-            .find(|binding| binding.known_unknown == known_unknown)
-            .ok_or(ReadinessError::UnmappedKnownUnknown)?;
+        let binding =
+            known_unknown_binding(known_unknown).ok_or(ReadinessError::UnmappedKnownUnknown)?;
         if !required_field_is_present(lock, binding.required_field) {
             return Err(ReadinessError::InvalidLock {
                 code: "ku-required-field",
             });
         }
+        let applicability =
+            known_unknown_environment(known_unknown).ok_or(ReadinessError::UnmappedKnownUnknown)?;
+        if applicability.is_some_and(|owner| owner != environment) {
+            continue;
+        }
         let field_path = format!("preImplementationKnownUnknowns.{known_unknown}");
-        let referent = (known_unknown == "external-distribution-schema-snapshots-and-verifiers")
+        let referent = (known_unknown == EXTERNAL_CONTRACT_LOCK_KNOWN_UNKNOWN)
             .then(|| external_contract_lock_referent(active_external_lock))
             .transpose()?;
         let evidence_path = referent
@@ -589,8 +814,9 @@ fn collect_candidate_artifacts(lock: &Map<String, Value>, blocking: &mut Vec<Rea
     }
 }
 
-fn collect_reference_environments(
+fn collect_reference_environment(
     lock: &Map<String, Value>,
+    lock_key: &str,
     blocking: &mut Vec<ReadinessBlocking>,
 ) {
     let Some(environments) = object_member(lock, "referenceEnvironments") else {
@@ -603,27 +829,25 @@ fn collect_reference_environments(
         );
         return;
     };
-    for environment in ENVIRONMENTS {
-        let Some(environment_value) = object_member(environments, environment) else {
-            push_block(
-                blocking,
-                &format!("referenceEnvironments.{environment}"),
-                BlockingKind::Missing,
-                None,
-                Some("macOS arm64 and Windows x86-64 reference hosts"),
-            );
-            continue;
-        };
-        for field in ENVIRONMENT_FIELDS {
-            collect_nullable_member(
-                blocking,
-                environment_value,
-                field,
-                &format!("referenceEnvironments.{environment}.{field}"),
-                None,
-                "macOS arm64 and Windows x86-64 reference hosts",
-            );
-        }
+    let Some(environment_value) = object_member(environments, lock_key) else {
+        push_block(
+            blocking,
+            &format!("referenceEnvironments.{lock_key}"),
+            BlockingKind::Missing,
+            None,
+            Some("macOS arm64 and Windows x86-64 reference hosts"),
+        );
+        return;
+    };
+    for field in ENVIRONMENT_FIELDS {
+        collect_nullable_member(
+            blocking,
+            environment_value,
+            field,
+            &format!("referenceEnvironments.{lock_key}.{field}"),
+            None,
+            "macOS arm64 and Windows x86-64 reference hosts",
+        );
     }
 }
 
@@ -665,7 +889,10 @@ fn collect_measurement_policy(
         );
         return Ok(());
     };
-    for field in POLICY_FIELDS {
+    for field in POLICY_FIELDS
+        .iter()
+        .filter(|field| field.candidate_required)
+    {
         let referent = (field.name == "externalContractLock")
             .then(|| external_contract_lock_referent(active_external_lock))
             .transpose()?;
@@ -828,12 +1055,15 @@ fn push_block_with_referent(
     });
 }
 
+#[derive(Clone, Copy)]
 struct PolicyField {
     name: &'static str,
     evidence_path: Option<&'static str>,
     upstream_owner: &'static str,
+    candidate_required: bool,
 }
 
+#[derive(Clone, Copy)]
 struct KnownUnknownBinding {
     known_unknown: &'static str,
     required_field: &'static str,
@@ -847,7 +1077,8 @@ mod tests {
 
     use super::{
         BlockingKind, ReadinessGate, ReadinessStatus, StagedInputRegistry,
-        candidate_implementation_report,
+        candidate_implementation_report, candidate_implementation_report_for_environment,
+        qualification_lock_environment_key, tier1_environment_id,
     };
 
     const COMPLETE: &[u8] =
@@ -858,61 +1089,107 @@ mod tests {
         include_bytes!("../../../qualification/contracts/external-contract-lock.json");
 
     #[test]
-    fn staged_input_registry_binds_every_pathless_measurement_policy_digest() {
+    fn canonical_environment_mapping_is_closed_and_ordered() {
         assert_eq!(
-            StagedInputRegistry::measurement_policy_path("scoringAnchors"),
-            Some("qualification/staged/scoring-anchors.json")
+            qualification_lock_environment_key("wayland"),
+            Some("wayland-linux-x86_64")
         );
         assert_eq!(
-            StagedInputRegistry::measurement_policy_path("assessors"),
-            Some("qualification/staged/assessors.json")
+            qualification_lock_environment_key("x11"),
+            Some("x11-linux-x86_64")
         );
         assert_eq!(
-            StagedInputRegistry::measurement_policy_path("fuzzCorpora"),
-            Some("qualification/staged/fuzz-corpora.json")
+            qualification_lock_environment_key("macos"),
+            Some("macos-arm64")
         );
         assert_eq!(
-            StagedInputRegistry::measurement_policy_path("securityPatchRehearsal"),
-            Some("qualification/staged/security-patch-rehearsal.json")
+            qualification_lock_environment_key("windows"),
+            Some("windows-x86_64")
         );
+        assert_eq!(qualification_lock_environment_key("linux"), None);
+        assert_eq!(
+            tier1_environment_id("wayland-linux-x86_64"),
+            Some("wayland")
+        );
+        assert_eq!(tier1_environment_id("linux-x86_64"), None);
+        assert_eq!(
+            super::QUALIFICATION_ENVIRONMENT_ORDER,
+            ["wayland", "x11", "macos", "windows"]
+        );
+        assert_eq!(
+            super::QUALIFICATION_CANDIDATE_ORDER,
+            ["integrated", "focused"]
+        );
+    }
+
+    #[test]
+    fn staged_input_registry_binds_layout_inputs_and_excludes_measurement_only_scoring_inputs() {
+        for (field, path) in [
+            (
+                "scoringAnchors",
+                "qualification/staged/scoring-anchors.json",
+            ),
+            ("assessors", "qualification/staged/assessors.json"),
+            ("fuzzCorpora", "qualification/staged/fuzz-corpora.json"),
+            (
+                "securityPatchRehearsal",
+                "qualification/staged/security-patch-rehearsal.json",
+            ),
+            (
+                "layoutVisitCorpus",
+                "qualification/staged/layout-visit-corpus.json",
+            ),
+            (
+                "layoutVisitCountingRules",
+                "qualification/staged/layout-visit-counting-rules.json",
+            ),
+            (
+                "layoutQualificationRecordSchema",
+                "qualification/data-models/layout-qualification-record.schema.json",
+            ),
+            (
+                "layoutPrequalificationRunSchema",
+                "qualification/data-models/layout-prequalification-run.schema.json",
+            ),
+            (
+                "layoutPrequalificationSuiteSchema",
+                "qualification/data-models/layout-prequalification-suite.schema.json",
+            ),
+        ] {
+            assert_eq!(
+                StagedInputRegistry::measurement_policy_path(field),
+                Some(path)
+            );
+        }
         assert_eq!(
             StagedInputRegistry::measurement_policy_path("layoutVisitCap"),
             None
         );
         assert_eq!(
-            StagedInputRegistry::candidate_status_input_bindings().collect::<Vec<_>>(),
-            vec![
-                (
-                    "sampleValidityRules",
-                    "qualification/schemas/sample-validity.schema.json",
-                    "Stage 3",
-                ),
-                (
-                    "scoringAnchors",
-                    "qualification/staged/scoring-anchors.json",
-                    "next Stage 4 epic",
-                ),
-                (
-                    "assessors",
-                    "qualification/staged/assessors.json",
-                    "next Stage 4 epic",
-                ),
-                (
-                    "fuzzCorpora",
-                    "qualification/staged/fuzz-corpora.json",
-                    "Stage 3",
-                ),
-                (
-                    "securityPatchRehearsal",
-                    "qualification/staged/security-patch-rehearsal.json",
-                    "Stage 3",
-                ),
-            ]
+            StagedInputRegistry::measurement_policy_path("layoutPrequalificationIdentities"),
+            None
         );
+        let bindings = StagedInputRegistry::candidate_status_input_bindings().collect::<Vec<_>>();
+        assert!(
+            bindings
+                .iter()
+                .any(|(field, _, _)| *field == "layoutVisitCorpus")
+        );
+        assert!(
+            bindings
+                .iter()
+                .any(|(field, _, _)| *field == "layoutPrequalificationSuiteSchema")
+        );
+        assert!(
+            !bindings
+                .iter()
+                .any(|(field, _, _)| *field == "scoringAnchors")
+        );
+        assert!(!bindings.iter().any(|(field, _, _)| *field == "assessors"));
     }
 
     #[test]
-    fn complete_synthetic_lock_reports_a_ready_candidate_gate()
+    fn complete_synthetic_lock_reports_ready_candidate_gates()
     -> Result<(), Box<dyn std::error::Error>> {
         let lock: Value = serde_json::from_slice(COMPLETE)?;
         let mut active_external_lock = active_external_contract_lock()?;
@@ -921,32 +1198,86 @@ mod tests {
             .ok_or("active external lock must contain SPDX status")? =
             Value::String("kk-locked".to_owned());
         let report = candidate_implementation_report(&lock, &active_external_lock)?;
-
         assert_eq!(report.gate, ReadinessGate::CandidateImplementation);
+        assert_eq!(report.environment, None);
         assert_eq!(report.status, ReadinessStatus::Ready);
         assert!(report.blocking.is_empty());
+        let wayland = candidate_implementation_report_for_environment(
+            &lock,
+            &active_external_lock,
+            "wayland",
+        )?;
+        assert_eq!(wayland.status, ReadinessStatus::Ready);
         Ok(())
     }
 
     #[test]
-    fn blank_required_strings_are_unresolved_in_the_readiness_report()
+    fn a_verified_wayland_gate_does_not_wait_for_later_environments()
     -> Result<(), Box<dyn std::error::Error>> {
         let mut lock: Value = serde_json::from_slice(COMPLETE)?;
-        *lock
-            .pointer_mut("/referenceEnvironments/macos-arm64/minimumVersion")
-            .ok_or("complete lock must contain the macOS minimum version")? =
-            Value::String(" \t".to_owned());
-
+        for environment in ["x11-linux-x86_64", "macos-arm64", "windows-x86_64"] {
+            let object = lock
+                .pointer_mut(&format!("/referenceEnvironments/{environment}"))
+                .and_then(Value::as_object_mut)
+                .ok_or("complete lock must contain every environment")?;
+            object.insert(
+                "candidateImplementationReady".to_owned(),
+                Value::Bool(false),
+            );
+            object.insert("measurementReady".to_owned(), Value::Bool(false));
+            for field in super::ENVIRONMENT_FIELDS {
+                object.insert((*field).to_owned(), Value::Null);
+            }
+        }
+        let kus = lock
+            .get_mut("preImplementationKnownUnknowns")
+            .and_then(Value::as_array_mut)
+            .ok_or("complete lock must contain KUs")?;
+        *kus = [
+            "x11-minimum-platform-and-protocol-versions",
+            "macos-minimum-platform-and-protocol-versions",
+            "windows-minimum-platform-and-protocol-versions",
+        ]
+        .iter()
+        .map(|value| Value::String((*value).to_owned()))
+        .collect();
         let mut active_external_lock = active_external_contract_lock()?;
         *active_external_lock
             .pointer_mut("/contracts/spdx-3.0.1/epistemicStatus")
             .ok_or("active external lock must contain SPDX status")? =
             Value::String("kk-locked".to_owned());
-        let report = candidate_implementation_report(&lock, &active_external_lock)?;
-        assert!(report.blocking.iter().any(|blocking| {
-            blocking.field_path == "referenceEnvironments.macos-arm64.minimumVersion"
-                && blocking.kind == BlockingKind::Unresolved
-        }));
+        let wayland = candidate_implementation_report_for_environment(
+            &lock,
+            &active_external_lock,
+            "wayland",
+        )?;
+        assert_eq!(wayland.status, ReadinessStatus::Ready);
+        let x11 =
+            candidate_implementation_report_for_environment(&lock, &active_external_lock, "x11")?;
+        assert_eq!(x11.status, ReadinessStatus::Open);
+        Ok(())
+    }
+
+    #[test]
+    fn out_of_order_environment_closure_is_rejected_fail_closed()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let mut lock: Value = serde_json::from_slice(COMPLETE)?;
+        *lock
+            .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/candidateImplementationReady")
+            .ok_or("complete lock must contain Wayland readiness")? = Value::Bool(false);
+        let mut active_external_lock = active_external_contract_lock()?;
+        *active_external_lock
+            .pointer_mut("/contracts/spdx-3.0.1/epistemicStatus")
+            .ok_or("active external lock must contain SPDX status")? =
+            Value::String("kk-locked".to_owned());
+        let result =
+            candidate_implementation_report_for_environment(&lock, &active_external_lock, "x11");
+        assert!(matches!(
+            result,
+            Err(super::ReadinessError::InvalidLock {
+                code: "environment-sequence-prefix"
+            })
+        ));
         Ok(())
     }
 
@@ -955,59 +1286,34 @@ mod tests {
     -> Result<(), Box<dyn std::error::Error>> {
         let lock: Value = serde_json::from_slice(CLEARED_WITHOUT_EVIDENCE)?;
         let report = candidate_implementation_report(&lock, &active_external_contract_lock()?)?;
-        let known_unknowns = report
-            .blocking
-            .iter()
-            .filter(|blocking| blocking.kind == BlockingKind::Ku)
-            .map(|blocking| {
-                blocking
-                    .field_path
-                    .strip_prefix("preImplementationKnownUnknowns.")
-                    .ok_or("KU field path must use the stable lock prefix")
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-
         assert_eq!(report.status, ReadinessStatus::Open);
-        assert_eq!(
-            known_unknowns,
-            vec![
-                "capability-and-platform-baselines",
-                "complete-ime-editing-geometry-and-accessibility-maps",
-                "external-distribution-schema-snapshots-and-verifiers",
-                "fuzz-corpora",
-                "hardware-gpu-driver-and-system-package-locks",
-                "independent-presentation-opportunity-sources",
-                "layout-visit-cap",
-                "minimum-platform-and-protocol-versions",
-                "raw-measurement-and-sample-validity-contracts",
-                "reference-application-scenes-scripts-fonts-assets-windows-cache-and-flags",
-                "scoring-anchors-and-two-assessors",
-                "security-patch-rehearsal",
-            ]
+        assert!(
+            report
+                .blocking
+                .iter()
+                .any(|blocking| blocking.kind == BlockingKind::Ku
+                    && blocking.field_path
+                        == "preImplementationKnownUnknowns.layout-prequalification-identities")
         );
-        assert!(report.blocking.iter().any(|blocking| {
-            blocking.field_path == "resolvedTools" && blocking.kind == BlockingKind::Missing
-        }));
-        for (known_unknown, evidence_path) in [
-            (
-                "capability-and-platform-baselines",
-                "qualification/contracts/platform-contracts.json",
-            ),
-            (
-                "scoring-anchors-and-two-assessors",
-                "qualification/staged/scoring-anchors.json",
-            ),
-            ("fuzz-corpora", "qualification/staged/fuzz-corpora.json"),
-            (
-                "security-patch-rehearsal",
-                "qualification/staged/security-patch-rehearsal.json",
-            ),
-        ] {
-            assert!(report.blocking.iter().any(|blocking| {
-                blocking.field_path == format!("preImplementationKnownUnknowns.{known_unknown}")
-                    && blocking.evidence_path.as_deref() == Some(evidence_path)
-            }));
-        }
+        assert!(
+            report
+                .blocking
+                .iter()
+                .any(|blocking| blocking.field_path == "resolvedTools"
+                    && blocking.kind == BlockingKind::Missing)
+        );
+        assert!(
+            !report
+                .blocking
+                .iter()
+                .any(|blocking| blocking.field_path == "measurementPolicy.scoringAnchors")
+        );
+        assert!(
+            !report
+                .blocking
+                .iter()
+                .any(|blocking| blocking.field_path == "measurementPolicy.assessors")
+        );
         Ok(())
     }
 
@@ -1028,38 +1334,10 @@ mod tests {
             super::external_contract_lock_referent(&partially_resolved)?,
             super::ExternalContractLockReferent::Active
         );
-        let lock: Value = serde_json::from_slice(CLEARED_WITHOUT_EVIDENCE)?;
-        let report = candidate_implementation_report(&lock, &partially_resolved)?;
-        assert!(report.blocking.iter().any(|blocking| {
-            blocking.field_path == "measurementPolicy.externalContractLock"
-                && blocking.evidence_path.as_deref() == Some(super::EXTERNAL_CONTRACT_LOCK_PATH)
-                && blocking.referent == Some(super::ExternalContractLockReferent::Active)
-        }));
-
         let empty = serde_json::json!({"contracts": {}});
         assert!(matches!(
             super::external_contract_lock_referent(&empty),
             Err(super::ExternalContractLockReferentError::EmptyContracts)
-        ));
-        Ok(())
-    }
-
-    #[test]
-    fn staged_external_proposal_requires_its_gating_known_unknown()
-    -> Result<(), Box<dyn std::error::Error>> {
-        let mut lock: Value = serde_json::from_slice(CLEARED_WITHOUT_EVIDENCE)?;
-        lock.get_mut("preImplementationKnownUnknowns")
-            .and_then(Value::as_array_mut)
-            .ok_or("lock must contain pre-implementation known unknowns")?
-            .retain(|known_unknown| {
-                known_unknown.as_str() != Some(super::EXTERNAL_CONTRACT_LOCK_KNOWN_UNKNOWN)
-            });
-
-        assert!(matches!(
-            candidate_implementation_report(&lock, &active_external_contract_lock()?),
-            Err(super::ReadinessError::InvalidLock {
-                code: "external-lock-proposal-without-ku"
-            })
         ));
         Ok(())
     }

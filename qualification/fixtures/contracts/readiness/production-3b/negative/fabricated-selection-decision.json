@@ -1,15 +1,15 @@
 {
   "schemaVersion": "1.0.0",
   "specificationVersion": "1.0.0",
-  "qualificationLockDigest": "a7063f6c26756f3100b417c93e536db49f3bd4522471cfee325cb6ca74e42a20",
+  "qualificationLockDigest": "1b477824113ff36299db2fa21c2aab71356234e29fc200440bb5c72edbb88e60",
   "candidateEvidence": {
     "focused": {
       "path": "evidence/selected-qualification.json",
-      "sha256": "21798e9f0dce42c626c9f90b66cad6b713ae9e93f55bd77b36c1d0d8f65aa858"
+      "sha256": "a894069a0a6179ed5b61b487414ad27dbd4b6e2add34fcb5350f61f21ca2a114"
     },
     "integrated": {
       "path": "evidence/eligible-integrated-qualification.json",
-      "sha256": "53ff6392afce5078d79305ace5ad6fe57c86082976a818db72398c386726d7e9"
+      "sha256": "d1b1487695fcdbbc44c185d029b2e74892487f1924c61266dc4a6af8efc0c7b9"
     }
   },
   "eligibility": {

@@ -250,7 +250,7 @@ mod tests {
     use serde::Deserialize;
 
     use super::{CommandError, CommandOutcome, CommandRoute, command_arguments_from, dispatch};
-    use crate::contracts::readiness::{GateStatus, validate_workspace};
+    use crate::contracts::readiness::{candidate_input_issues_for_environment, validate_workspace};
 
     const WORKSPACE_MEMBERS: &[&str] = &[
         "crates/oxyflut",
@@ -345,14 +345,38 @@ mod tests {
     fn candidate_and_host_implementations_follow_qualification_admission()
     -> Result<(), Box<dyn Error>> {
         let root = workspace_root()?;
-        let readiness = validate_workspace(&root)?;
+        let _readiness = validate_workspace(&root)?;
+        let lock: serde_json::Value = serde_json::from_slice(&fs::read(
+            root.join("qualification/contracts/qualification-lock.json"),
+        )?)?;
+        let phase: serde_json::Value = serde_json::from_slice(&fs::read(
+            root.join("qualification/contracts/specification-phase.json"),
+        )?)?;
+        let registry = crate::contracts::schema::compile_workspace(&root)?;
+        let active_version = phase
+            .get("specificationVersion")
+            .and_then(serde_json::Value::as_str)
+            .ok_or("specification phase must declare an active version")?;
+        let wayland_ready = lock
+            .pointer("/referenceEnvironments/wayland-linux-x86_64/candidateImplementationReady")
+            .and_then(serde_json::Value::as_bool)
+            == Some(true)
+            && candidate_input_issues_for_environment(
+                &root,
+                &lock,
+                active_version,
+                &registry,
+                "wayland",
+            )?
+            .is_empty();
 
-        // The global lock can admit integrated work. Focused entry and individual host
-        // implementations require the environment-sequenced admission evidence.
+        // Focused entry and individual host implementations remain closed until their own
+        // sequenced admission evidence exists. A verified Wayland gate independently admits the
+        // integrated engine and common bridge; it does not admit the focused scaffold or other hosts.
         for crate_path in ["crates/oxyflut-substrate-impeller", "crates/oxyflut-assets"] {
             assert_documentation_only(&root, crate_path)?;
         }
-        if !matches!(readiness.candidate_implementation, GateStatus::Ready) {
+        if !wayland_ready {
             assert_documentation_only(&root, "crates/oxyflut-substrate-engine")?;
             assert_directory_contains_only_readme(&root.join("native/engine-bridge"))?;
         }

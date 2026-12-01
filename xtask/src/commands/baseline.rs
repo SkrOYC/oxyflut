@@ -672,10 +672,6 @@ mod tests {
             &root,
         )?;
         copy_directory(
-            &source.join("qualification/data-models"),
-            &root.join("qualification/data-models"),
-        )?;
-        copy_directory(
             &source.join("qualification/schemas"),
             &root.join("qualification/schemas"),
         )?;
