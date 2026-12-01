@@ -247,7 +247,10 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::process::{Command, ExitCode};
 
+    use serde::Deserialize;
+
     use super::{CommandError, CommandOutcome, CommandRoute, command_arguments_from, dispatch};
+    use crate::contracts::readiness::{GateStatus, validate_workspace};
 
     const WORKSPACE_MEMBERS: &[&str] = &[
         "crates/oxyflut",
@@ -268,25 +271,9 @@ mod tests {
         "xtask",
     ];
 
-    const BEHAVIOR_FREE_CRATES: &[&str] = &[
-        "crates/oxyflut-substrate-impeller",
-        "crates/oxyflut-substrate-engine",
-        "crates/oxyflut",
-        "crates/oxyflut-runtime",
-        "crates/oxyflut-layout",
-        "crates/oxyflut-scene",
-        "crates/oxyflut-assets",
-        "crates/oxyflut-view",
-        "crates/oxyflut-input",
-        "crates/oxyflut-text",
-        "crates/oxyflut-semantics",
-        "crates/oxyflut-platform",
-        "crates/oxyflut-diagnostics",
-        "crates/oxyflut-substrate",
-    ];
+    const CRATES_IO: &str = "registry+https://github.com/rust-lang/crates.io-index";
 
     const STACK_ALLOWED_DEPENDENCIES: &[(&str, &str)] = &[
-        ("oxyflut-qualification", "0.1.0"),
         ("thiserror", "2.0.20"),
         ("slotmap", "1.1.1"),
         ("smallvec", "1.15.1"),
@@ -316,33 +303,20 @@ mod tests {
     #[test]
     fn cargo_metadata_lists_each_stage_three_workspace_member_once() -> Result<(), Box<dyn Error>> {
         let root = workspace_root()?;
-        let output = Command::new(env!("CARGO"))
-            .current_dir(&root)
-            .args([
-                "metadata",
-                "--format-version",
-                "1",
-                "--no-deps",
-                "--offline",
-            ])
-            .output()?;
-        assert!(output.status.success());
-
-        let metadata = String::from_utf8(output.stdout)?;
+        let metadata = workspace_metadata(&root)?;
         for member in WORKSPACE_MEMBERS {
             let manifest_path = root.join(member).join("Cargo.toml");
-            let manifest_field = format!("\"manifest_path\":\"{}\"", json_path(&manifest_path));
             assert_eq!(
-                metadata.matches(&manifest_field).count(),
+                metadata
+                    .packages
+                    .iter()
+                    .filter(|package| package.manifest_path == manifest_path)
+                    .count(),
                 1,
                 "metadata must contain {member} exactly once"
             );
         }
-        assert_eq!(
-            metadata.matches("\"manifest_path\":").count(),
-            WORKSPACE_MEMBERS.len(),
-            "metadata must not contain an unlisted workspace member"
-        );
+        assert_eq!(metadata.packages.len(), WORKSPACE_MEMBERS.len());
 
         Ok(())
     }
@@ -368,23 +342,21 @@ mod tests {
     }
 
     #[test]
-    fn candidate_platform_and_product_crates_contain_documentation_only()
+    fn candidate_and_host_implementations_follow_qualification_admission()
     -> Result<(), Box<dyn Error>> {
         let root = workspace_root()?;
-        for crate_path in BEHAVIOR_FREE_CRATES {
-            let source = read_file(&root.join(crate_path).join("src/lib.rs"))?;
-            assert!(
-                is_documentation_only(&source),
-                "{crate_path} must not contain product, candidate, or platform behavior"
-            );
-        }
+        let readiness = validate_workspace(&root)?;
 
-        for directory in [
-            "native/engine-bridge",
-            "platform/macos",
-            "platform/windows",
-            "platform/linux",
-        ] {
+        // The global lock can admit integrated work. Focused entry and individual host
+        // implementations require the environment-sequenced admission evidence.
+        for crate_path in ["crates/oxyflut-substrate-impeller", "crates/oxyflut-assets"] {
+            assert_documentation_only(&root, crate_path)?;
+        }
+        if !matches!(readiness.candidate_implementation, GateStatus::Ready) {
+            assert_documentation_only(&root, "crates/oxyflut-substrate-engine")?;
+            assert_directory_contains_only_readme(&root.join("native/engine-bridge"))?;
+        }
+        for directory in ["platform/macos", "platform/windows", "platform/linux"] {
             assert_directory_contains_only_readme(&root.join(directory))?;
         }
 
@@ -539,33 +511,113 @@ mod tests {
         }
     }
 
-    /// Checks only direct dependencies declared by workspace packages, not Cargo's transitive graph.
     #[test]
     fn workspace_direct_dependencies_use_allowed_stack_pins() -> Result<(), Box<dyn Error>> {
-        let root = workspace_root()?;
-        let lockfile = read_file(&root.join("Cargo.lock"))?;
-
-        for member in WORKSPACE_MEMBERS {
-            let package_name = member
-                .rsplit('/')
-                .next()
-                .ok_or("workspace member must have a name")?;
-            let package = lock_package(&lockfile, package_name)?
-                .ok_or("every workspace package must have a Cargo.lock entry")?;
-            for dependency in lock_dependencies(package) {
-                let (_, expected_version) = STACK_ALLOWED_DEPENDENCIES
-                    .iter()
-                    .find(|(allowed_name, _)| *allowed_name == dependency)
-                    .ok_or("workspace dependency must be allowlisted by the stack")?;
-                let dependency_package = lock_package(&lockfile, dependency)?
-                    .ok_or("workspace dependency must have a Cargo.lock entry")?;
-                let actual_version = package_version(dependency_package)
-                    .ok_or("Cargo.lock package entries must state a version")?;
-                assert_eq!(actual_version, *expected_version);
+        let metadata = workspace_metadata(&workspace_root()?)?;
+        for package in &metadata.packages {
+            for dependency in &package.dependencies {
+                assert!(
+                    metadata.approves(dependency),
+                    "{} must use an approved direct pin or workspace package for {}",
+                    package.manifest_path.display(),
+                    dependency.name
+                );
             }
         }
-
         Ok(())
+    }
+
+    #[derive(Deserialize)]
+    struct WorkspaceMetadata {
+        packages: Vec<WorkspacePackage>,
+    }
+
+    impl WorkspaceMetadata {
+        fn approves(&self, dependency: &DirectDependency) -> bool {
+            if let Some(path) = &dependency.path {
+                return dependency.source.is_none()
+                    && self.packages.iter().any(|member| {
+                        member.name == dependency.name
+                            && member.manifest_path.parent() == Some(path)
+                    });
+            }
+            dependency.source.as_deref() == Some(CRATES_IO)
+                && STACK_ALLOWED_DEPENDENCIES.iter().any(|(name, version)| {
+                    dependency.name == *name && dependency.req.strip_prefix('=') == Some(*version)
+                })
+        }
+    }
+
+    #[derive(Deserialize)]
+    struct WorkspacePackage {
+        name: String,
+        manifest_path: PathBuf,
+        dependencies: Vec<DirectDependency>,
+    }
+
+    #[derive(Deserialize)]
+    struct DirectDependency {
+        name: String,
+        path: Option<PathBuf>,
+        source: Option<String>,
+        req: String,
+    }
+
+    fn workspace_metadata(root: &Path) -> Result<WorkspaceMetadata, Box<dyn Error>> {
+        let output = Command::new(env!("CARGO"))
+            .current_dir(root)
+            .args([
+                "metadata",
+                "--format-version",
+                "1",
+                "--no-deps",
+                "--locked",
+                "--offline",
+            ])
+            .output()?;
+        if !output.status.success() {
+            return Err(format!(
+                "cargo metadata failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            )
+            .into());
+        }
+        Ok(serde_json::from_slice(&output.stdout)?)
+    }
+
+    #[test]
+    fn direct_dependency_policy_checks_package_origin_and_exact_pins() {
+        let member = PathBuf::from("crates/oxyflut-runtime");
+        let metadata = WorkspaceMetadata {
+            packages: vec![WorkspacePackage {
+                name: "oxyflut-runtime".to_owned(),
+                manifest_path: member.join("Cargo.toml"),
+                dependencies: Vec::new(),
+            }],
+        };
+        let local = DirectDependency {
+            name: "oxyflut-runtime".to_owned(),
+            path: Some(member),
+            source: None,
+            req: "*".to_owned(),
+        };
+        assert!(metadata.approves(&local));
+        assert!(!metadata.approves(&DirectDependency {
+            path: Some(PathBuf::from("outside/oxyflut-runtime")),
+            ..local
+        }));
+
+        let registry = DirectDependency {
+            name: "smallvec".to_owned(),
+            path: None,
+            source: Some(CRATES_IO.to_owned()),
+            req: "=1.15.1".to_owned(),
+        };
+        assert!(metadata.approves(&registry));
+        assert!(!metadata.approves(&DirectDependency {
+            req: "=1.15.2".to_owned(),
+            ..registry
+        }));
     }
 
     fn workspace_root() -> Result<PathBuf, Box<dyn Error>> {
@@ -579,14 +631,15 @@ mod tests {
         Ok(fs::read_to_string(path)?)
     }
 
-    fn json_path(path: &Path) -> String {
-        path.to_string_lossy().replace('\\', "\\\\")
-    }
-
-    fn is_documentation_only(source: &str) -> bool {
-        source
-            .lines()
-            .all(|line| line.is_empty() || line.starts_with("//!"))
+    fn assert_documentation_only(root: &Path, crate_path: &str) -> Result<(), Box<dyn Error>> {
+        let source = read_file(&root.join(crate_path).join("src/lib.rs"))?;
+        assert!(
+            source
+                .lines()
+                .all(|line| line.is_empty() || line.starts_with("//!")),
+            "{crate_path} must remain a scaffold until its implementation is authorized"
+        );
+        Ok(())
     }
 
     fn assert_directory_contains_only_readme(directory: &Path) -> Result<(), Box<dyn Error>> {
@@ -595,52 +648,5 @@ mod tests {
         let file_name = entries[0].file_name();
         assert_eq!(file_name, "README.md");
         Ok(())
-    }
-
-    #[test]
-    fn lock_package_rejects_duplicate_package_names() {
-        let lockfile = "[[package]]\nname = \"duplicate\"\nversion = \"1.0.0\"\n\n[[package]]\nname = \"duplicate\"\nversion = \"2.0.0\"\n";
-        assert!(lock_package(lockfile, "duplicate").is_err());
-    }
-
-    fn lock_package<'a>(lockfile: &'a str, name: &str) -> Result<Option<&'a str>, String> {
-        let name_line = format!("name = \"{name}\"");
-        let mut matching_package = None;
-        for package in lockfile
-            .split("[[package]]")
-            .filter(|package| package.lines().any(|line| line == name_line))
-        {
-            if matching_package.replace(package).is_some() {
-                return Err(format!("Cargo.lock contains duplicate package name {name}"));
-            }
-        }
-        Ok(matching_package)
-    }
-
-    fn lock_dependencies(package: &str) -> Vec<&str> {
-        let Some((_, dependencies)) = package.split_once("dependencies = [") else {
-            return Vec::new();
-        };
-        let Some((dependencies, _)) = dependencies.split_once(']') else {
-            return Vec::new();
-        };
-
-        dependencies
-            .lines()
-            .filter_map(|line| {
-                let dependency = line.trim().trim_end_matches(',').trim_matches('"');
-                if dependency.is_empty() {
-                    None
-                } else {
-                    dependency.split_whitespace().next()
-                }
-            })
-            .collect()
-    }
-
-    fn package_version(package: &str) -> Option<&str> {
-        package
-            .lines()
-            .find_map(|line| line.strip_prefix("version = \"")?.strip_suffix('"'))
     }
 }
