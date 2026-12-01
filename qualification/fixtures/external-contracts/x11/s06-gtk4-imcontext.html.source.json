@@ -1,0 +1,15 @@
+{
+  "kind": "authoritative",
+  "repository": "https://docs.gtk.org",
+  "commit": null,
+  "path": "gtk4/class.IMContext.html",
+  "retrievalUrl": "https://docs.gtk.org/gtk4/class.IMContext.html",
+  "license": "LGPL-2.1-or-later",
+  "licenseSource": {
+    "repository": "https://gitlab.gnome.org/GNOME/gtk",
+    "path": "COPYING",
+    "commit": "5957885ec3c8c089965fc73ed2b882e605a1817e"
+  },
+  "version": null,
+  "sha256": "4d22933bbf3a5894ab9f4670c7bcdcade710a6af9b696d61d716882ffe001aa7"
+}

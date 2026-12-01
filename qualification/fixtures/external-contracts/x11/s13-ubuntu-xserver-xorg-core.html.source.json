@@ -1,0 +1,16 @@
+{
+  "kind": "authoritative",
+  "repository": "https://packages.ubuntu.com",
+  "commit": null,
+  "path": "resolute/xserver-xorg-core",
+  "retrievalUrl": "https://packages.ubuntu.com/resolute/xserver-xorg-core",
+  "license": "LicenseRef-page-copyright-notice",
+  "licenseNote": "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+  "licenseUrl": "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+  "licenseSource": {
+    "repository": "https://ubuntu.com",
+    "path": "legal/terms-and-policies/intellectual-property-policy"
+  },
+  "version": "2:21.1.22-1ubuntu1",
+  "sha256": "2f084de8a4eb00988435e8882a4bb650550532937b3a75964dba4f385ba38605"
+}

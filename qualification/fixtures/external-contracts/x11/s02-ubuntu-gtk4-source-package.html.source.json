@@ -1,0 +1,16 @@
+{
+  "kind": "authoritative",
+  "repository": "https://launchpad.net",
+  "commit": null,
+  "path": "ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1",
+  "retrievalUrl": "https://launchpad.net/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1",
+  "license": "LicenseRef-page-copyright-notice",
+  "licenseNote": "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+  "licenseUrl": "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+  "licenseSource": {
+    "repository": "https://ubuntu.com",
+    "path": "legal/terms-and-policies/intellectual-property-policy"
+  },
+  "version": "4.22.2+ds-1ubuntu1",
+  "sha256": "76d3626d466b5eaf164bc498bab891f49d5f780b44b4784ba800b4644a6ad6b5"
+}

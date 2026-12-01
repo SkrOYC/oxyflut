@@ -4,6 +4,7 @@
 //! from `spdx.org`, not from a commit-addressed repository path. Its metadata binds the published
 //! URL and digest to the pinned SPDX serialization document that publishes that URL.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 
@@ -87,7 +88,8 @@ fn verify_at(root: &Path) -> Result<(), ExternalContractsError> {
     verify_snapshots(root)?;
     verify_proposal(root)?;
     let registry = DerivedSchemaRegistry::load(root)?;
-    verify_fixtures(root, registry.registry(), registry.spdx_schema_identity())
+    verify_fixtures(root, registry.registry(), registry.spdx_schema_identity())?;
+    verify_external_fixture_sidecars(root)
 }
 
 fn verify_snapshots(root: &Path) -> Result<(), ExternalContractsError> {
@@ -617,6 +619,385 @@ fn read_json(path: &Path) -> Result<Value, ExternalContractsError> {
     })
 }
 
+fn verify_external_fixture_sidecars(root: &Path) -> Result<(), ExternalContractsError> {
+    for directory in EXTERNAL_FIXTURE_DIRECTORIES {
+        verify_external_fixture_directory(root, directory)?;
+    }
+    Ok(())
+}
+
+fn verify_external_fixture_directory(
+    root: &Path,
+    directory: &ExternalFixtureDirectorySpec,
+) -> Result<(), ExternalContractsError> {
+    let directory_path = root.join(FIXTURES_DIRECTORY).join(directory.name);
+    let entries = collect_external_fixture_entries(&directory_path)?;
+    let mut fixture_names = BTreeSet::new();
+    let mut sidecar_fixture_names = BTreeSet::new();
+    for relative_name in entries.keys() {
+        if let Some(fixture_name) = relative_name.strip_suffix(".source.json") {
+            sidecar_fixture_names.insert(fixture_name.to_owned());
+        } else {
+            fixture_names.insert(relative_name.clone());
+        }
+    }
+    let expected_fixture_names = directory
+        .fixtures
+        .iter()
+        .map(|fixture| fixture.file_name.to_owned())
+        .collect::<BTreeSet<_>>();
+    if fixture_names != expected_fixture_names {
+        return Err(ExternalContractsError::ExternalFixtureSet {
+            path: directory_path,
+        });
+    }
+    for fixture in directory.fixtures {
+        verify_external_fixture(&directory_path, fixture)?;
+    }
+    if sidecar_fixture_names != expected_fixture_names {
+        return Err(ExternalContractsError::ExternalFixtureSet {
+            path: directory_path,
+        });
+    }
+    Ok(())
+}
+
+fn collect_external_fixture_entries(
+    directory: &Path,
+) -> Result<BTreeMap<String, PathBuf>, ExternalContractsError> {
+    let mut entries = BTreeMap::new();
+    collect_external_fixture_entries_at(directory, directory, &mut entries)?;
+    Ok(entries)
+}
+
+fn collect_external_fixture_entries_at(
+    root: &Path,
+    current: &Path,
+    entries: &mut BTreeMap<String, PathBuf>,
+) -> Result<(), ExternalContractsError> {
+    for entry in fs::read_dir(current).map_err(|source| ExternalContractsError::Io {
+        path: current.to_path_buf(),
+        source,
+    })? {
+        let entry = entry.map_err(|source| ExternalContractsError::Io {
+            path: current.to_path_buf(),
+            source,
+        })?;
+        let path = entry.path();
+        let file_type = entry
+            .file_type()
+            .map_err(|source| ExternalContractsError::Io {
+                path: path.clone(),
+                source,
+            })?;
+        if file_type.is_dir() {
+            collect_external_fixture_entries_at(root, &path, entries)?;
+        } else {
+            let relative = path.strip_prefix(root).map_err(|_| {
+                ExternalContractsError::ExternalFixtureSet {
+                    path: root.to_path_buf(),
+                }
+            })?;
+            let mut parts = Vec::new();
+            for component in relative.components() {
+                let part = component.as_os_str().to_str().ok_or(
+                    ExternalContractsError::ExternalFixtureSet {
+                        path: root.to_path_buf(),
+                    },
+                )?;
+                parts.push(part);
+            }
+            entries.insert(parts.join("/"), path);
+        }
+    }
+    Ok(())
+}
+
+fn verify_external_fixture(
+    directory_path: &Path,
+    fixture: &ExternalFixtureSpec,
+) -> Result<(), ExternalContractsError> {
+    let fixture_path = directory_path.join(fixture.file_name);
+    if !is_regular_file(&fixture_path)? {
+        return Err(ExternalContractsError::ExternalFixtureRegularFile { path: fixture_path });
+    }
+    let sidecar_path = directory_path.join(format!("{}.source.json", fixture.file_name));
+    if !is_regular_file(&sidecar_path)? {
+        return Err(ExternalContractsError::ExternalFixtureSidecar { path: sidecar_path });
+    }
+    let record = read_json(&sidecar_path)?;
+    let object = record
+        .as_object()
+        .ok_or(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.clone(),
+        })?;
+    verify_external_fixture_sidecar(object, fixture, &sidecar_path)?;
+    let recorded_text = object.get("sha256").and_then(Value::as_str).ok_or(
+        ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.clone(),
+        },
+    )?;
+    let recorded = recorded_text.parse::<Sha256Digest>().map_err(|_| {
+        ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.clone(),
+        }
+    })?;
+    let actual = hash_file(&fixture_path).map_err(|source| ExternalContractsError::Io {
+        path: fixture_path.clone(),
+        source,
+    })?;
+    if actual == recorded {
+        Ok(())
+    } else {
+        Err(ExternalContractsError::ExternalFixtureSidecar { path: sidecar_path })
+    }
+}
+
+fn is_regular_file(path: &Path) -> Result<bool, ExternalContractsError> {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(source) if source.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(source) => {
+            return Err(ExternalContractsError::Io {
+                path: path.to_path_buf(),
+                source,
+            });
+        }
+    };
+    Ok(metadata.file_type().is_file())
+}
+
+fn verify_external_fixture_sidecar(
+    object: &serde_json::Map<String, Value>,
+    fixture: &ExternalFixtureSpec,
+    sidecar_path: &Path,
+) -> Result<(), ExternalContractsError> {
+    const ROOT_KEYS: &[&str] = &[
+        "kind",
+        "repository",
+        "commit",
+        "path",
+        "retrievalUrl",
+        "license",
+        "licenseNote",
+        "licenseUrl",
+        "licenseSource",
+        "version",
+        "sha256",
+    ];
+    if object.keys().any(|key| !ROOT_KEYS.contains(&key.as_str())) {
+        return Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        });
+    }
+    for key in [
+        "kind",
+        "repository",
+        "commit",
+        "path",
+        "retrievalUrl",
+        "license",
+        "licenseSource",
+        "version",
+        "sha256",
+    ] {
+        if !object.contains_key(key) {
+            return Err(ExternalContractsError::ExternalFixtureSidecar {
+                path: sidecar_path.to_path_buf(),
+            });
+        }
+    }
+    require_external_sidecar_string(object, "kind", "authoritative", sidecar_path)?;
+    require_external_sidecar_string(object, "repository", fixture.repository, sidecar_path)?;
+    require_external_sidecar_nullable_string(object, "commit", fixture.commit, sidecar_path)?;
+    require_external_sidecar_string(object, "path", fixture.path, sidecar_path)?;
+    let source_path = object.get("path").and_then(Value::as_str).ok_or(
+        ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        },
+    )?;
+    if !is_upstream_relative_path(source_path) {
+        return Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        });
+    }
+    require_external_sidecar_string(object, "retrievalUrl", fixture.retrieval_url, sidecar_path)?;
+    require_external_sidecar_string(object, "license", fixture.license, sidecar_path)?;
+    require_external_sidecar_optional_string(
+        object,
+        "licenseNote",
+        fixture.license_note,
+        sidecar_path,
+    )?;
+    require_external_sidecar_optional_string(
+        object,
+        "licenseUrl",
+        fixture.license_url,
+        sidecar_path,
+    )?;
+    verify_external_fixture_license_source(object, fixture, sidecar_path)?;
+    require_external_sidecar_nullable_string(object, "version", fixture.version, sidecar_path)?;
+    if object
+        .get("sha256")
+        .and_then(Value::as_str)
+        .is_none_or(|value| value.len() != 64)
+    {
+        return Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        });
+    }
+    Ok(())
+}
+
+fn verify_external_fixture_license_source(
+    object: &serde_json::Map<String, Value>,
+    fixture: &ExternalFixtureSpec,
+    sidecar_path: &Path,
+) -> Result<(), ExternalContractsError> {
+    let license_source = object
+        .get("licenseSource")
+        .and_then(Value::as_object)
+        .ok_or(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        })?;
+    if license_source
+        .keys()
+        .any(|key| !["repository", "path", "commit"].contains(&key.as_str()))
+    {
+        return Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        });
+    }
+    require_external_sidecar_optional_string(
+        license_source,
+        "repository",
+        fixture.license_source.repository,
+        sidecar_path,
+    )?;
+    require_external_sidecar_optional_string(
+        license_source,
+        "path",
+        fixture.license_source.path,
+        sidecar_path,
+    )?;
+    require_external_sidecar_optional_string(
+        license_source,
+        "commit",
+        fixture.license_source.commit,
+        sidecar_path,
+    )?;
+    if let Some(path) = license_source.get("path").and_then(Value::as_str)
+        && !is_upstream_relative_path(path)
+    {
+        return Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        });
+    }
+    if fixture.license.starts_with("LicenseRef-")
+        && object
+            .get("licenseNote")
+            .and_then(Value::as_str)
+            .is_none_or(str::is_empty)
+    {
+        return Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        });
+    }
+    if fixture.license == "LicenseRef-page-copyright-notice"
+        && object
+            .get("licenseUrl")
+            .and_then(Value::as_str)
+            .is_none_or(str::is_empty)
+    {
+        return Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        });
+    }
+    if !fixture.license.starts_with("LicenseRef-")
+        && license_source
+            .get("path")
+            .and_then(Value::as_str)
+            .is_none_or(str::is_empty)
+    {
+        return Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        });
+    }
+    Ok(())
+}
+
+fn require_external_sidecar_string(
+    object: &serde_json::Map<String, Value>,
+    key: &str,
+    expected: &str,
+    sidecar_path: &Path,
+) -> Result<(), ExternalContractsError> {
+    if object.get(key).and_then(Value::as_str) == Some(expected) {
+        Ok(())
+    } else {
+        Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        })
+    }
+}
+
+fn require_external_sidecar_nullable_string(
+    object: &serde_json::Map<String, Value>,
+    key: &str,
+    expected: Option<&str>,
+    sidecar_path: &Path,
+) -> Result<(), ExternalContractsError> {
+    let valid = if let Some(expected) = expected {
+        object.get(key).and_then(Value::as_str) == Some(expected)
+    } else {
+        object.get(key).is_some_and(Value::is_null)
+    };
+    if valid {
+        Ok(())
+    } else {
+        Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        })
+    }
+}
+
+fn require_external_sidecar_optional_string(
+    object: &serde_json::Map<String, Value>,
+    key: &str,
+    expected: Option<&str>,
+    sidecar_path: &Path,
+) -> Result<(), ExternalContractsError> {
+    let valid = if let Some(expected) = expected {
+        object.get(key).and_then(Value::as_str) == Some(expected)
+    } else {
+        object.get(key).is_none_or(Value::is_null)
+    };
+    if valid {
+        Ok(())
+    } else {
+        Err(ExternalContractsError::ExternalFixtureSidecar {
+            path: sidecar_path.to_path_buf(),
+        })
+    }
+}
+
+fn is_upstream_relative_path(path: &str) -> bool {
+    if path.is_empty() || path.starts_with('/') || path.starts_with("qualification/") {
+        return false;
+    }
+    let components = path.split('/').collect::<Vec<_>>();
+    for (index, component) in components.iter().enumerate() {
+        let trailing_empty = component.is_empty() && index + 1 == components.len();
+        if component.is_empty() && !trailing_empty {
+            return false;
+        }
+        if *component == "." || *component == ".." || component.contains('\\') {
+            return false;
+        }
+    }
+    true
+}
+
 fn workspace_root() -> Result<PathBuf, ()> {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -724,6 +1105,12 @@ enum ExternalContractsError {
     DerivedSchema(#[source] SchemaError),
     #[error("external-contract fixture is invalid")]
     Fixture { path: PathBuf },
+    #[error("external-contract platform fixture set does not match the pinned preservation set")]
+    ExternalFixtureSet { path: PathBuf },
+    #[error("external-contract platform fixture is not a regular file")]
+    ExternalFixtureRegularFile { path: PathBuf },
+    #[error("external-contract platform fixture sidecar is invalid")]
+    ExternalFixtureSidecar { path: PathBuf },
     #[error("SPDX document does not bind the local JSON-LD context")]
     SpdxContext { path: PathBuf },
     #[error("SPDX document does not satisfy the authoritative local schema")]
@@ -739,6 +1126,30 @@ enum ProposalCode {
     MissingDsseEnvelopeEntry,
     RegistryDigestMismatch,
     ContractIdentityMismatch,
+}
+
+struct ExternalFixtureDirectorySpec {
+    name: &'static str,
+    fixtures: &'static [ExternalFixtureSpec],
+}
+
+struct ExternalFixtureSpec {
+    file_name: &'static str,
+    repository: &'static str,
+    commit: Option<&'static str>,
+    path: &'static str,
+    retrieval_url: &'static str,
+    license: &'static str,
+    license_note: Option<&'static str>,
+    license_url: Option<&'static str>,
+    license_source: ExternalFixtureLicenseSource,
+    version: Option<&'static str>,
+}
+
+struct ExternalFixtureLicenseSource {
+    repository: Option<&'static str>,
+    path: Option<&'static str>,
+    commit: Option<&'static str>,
 }
 
 struct SnapshotSpec {
@@ -793,6 +1204,1022 @@ struct ProposedContract {
     sha256: &'static str,
     verifier: &'static str,
 }
+
+const MACOS_EXTERNAL_FIXTURES: &[ExternalFixtureSpec] = &[
+    ExternalFixtureSpec {
+        file_name: "s01-xcode-26.6-release-notes.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/xcode-release-notes/xcode-26_6-release-notes",
+        retrieval_url: "https://developer.apple.com/documentation/xcode-release-notes/xcode-26_6-release-notes",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s02-xcode-26.6-17f113.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "news/releases/?id=06252026a",
+        retrieval_url: "https://developer.apple.com/news/releases/?id=06252026a",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s03-nsview-display-link.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nsview/displaylink(target:selector:)",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nsview/displaylink(target:selector:)",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s04-nstextinputclient.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nstextinputclient",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nstextinputclient",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s05-nstextinputcontext.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nstextinputcontext",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nstextinputcontext",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s06-nsstring.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/foundation/nsstring",
+        retrieval_url: "https://developer.apple.com/documentation/foundation/nsstring",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s07-nsaccessibilityprotocol.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nsaccessibilityprotocol",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nsaccessibilityprotocol",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s08-accessibility-for-appkit.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/accessibility-for-appkit",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/accessibility-for-appkit",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s09-mtldrawable-add-presented-handler.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/metal/mtldrawable/addpresentedhandler(_:)",
+        retrieval_url: "https://developer.apple.com/documentation/metal/mtldrawable/addpresentedhandler(_:)",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s10-mtldrawable-presented-time.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/metal/mtldrawable/presentedtime",
+        retrieval_url: "https://developer.apple.com/documentation/metal/mtldrawable/presentedtime",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s11-nswindow-did-change-screen.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nswindow/didchangescreennotification",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nswindow/didchangescreennotification",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s12-nsapplication-did-become-active.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nsapplication/didbecomeactivenotification",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nsapplication/didbecomeactivenotification",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s13-nswindow-will-start-live-resize.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nswindow/willstartliveresizenotification",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nswindow/willstartliveresizenotification",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s14-mtlcommandbuffer-error.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/metal/mtlcommandbuffer/error",
+        retrieval_url: "https://developer.apple.com/documentation/metal/mtlcommandbuffer/error",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s15-mtlcommandbuffer-status.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/metal/mtlcommandbuffer/status",
+        retrieval_url: "https://developer.apple.com/documentation/metal/mtlcommandbuffer/status",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s16-mtlcommandbuffer-add-completed-handler.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/metal/mtlcommandbuffer/addcompletedhandler(_:)",
+        retrieval_url: "https://developer.apple.com/documentation/metal/mtlcommandbuffer/addcompletedhandler(_:)",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s17-cvdisplaylink.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/corevideo/cvdisplaylink",
+        retrieval_url: "https://developer.apple.com/documentation/corevideo/cvdisplaylink",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s18-mtldevicenotificationname-was-removed.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/metal/mtldevicenotificationname/wasremoved",
+        retrieval_url: "https://developer.apple.com/documentation/metal/mtldevicenotificationname/wasremoved",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s19-nstextinputtraits.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nstextinputtraits",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nstextinputtraits",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s20-nsworkspace-did-wake.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nsworkspace/didwakenotification",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nsworkspace/didwakenotification",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s21-cametallayer-next-drawable.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/quartzcore/cametallayer/nextdrawable()",
+        retrieval_url: "https://developer.apple.com/documentation/quartzcore/cametallayer/nextdrawable()",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s23-nstextinputcontext-keyboard-input-sources.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nstextinputcontext/keyboardinputsources",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nstextinputcontext/keyboardinputsources",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s26-nswindow-did-end-live-resize.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nswindow/didendliveresizenotification",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nswindow/didendliveresizenotification",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s27-nsaccessibility-notification.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nsaccessibility-swift.struct/notification",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nsaccessibility-swift.struct/notification",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s28-nsaccessibility-role.html",
+        repository: "https://developer.apple.com",
+        commit: None,
+        path: "documentation/appkit/nsaccessibility-swift.struct/role",
+        retrieval_url: "https://developer.apple.com/documentation/appkit/nsaccessibility-swift.struct/role",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s29-ui-automation-control-types-overview.html",
+        repository: "https://learn.microsoft.com",
+        commit: None,
+        path: "en-us/windows/win32/winauto/uiauto-controltypesoverview",
+        retrieval_url: "https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-controltypesoverview",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures a Microsoft Learn webpage as evidence, and the Microsoft Learn terms of use don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://learn.microsoft.com/en-us/legal/termsofuse"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://learn.microsoft.com"),
+            path: Some("en-us/legal/termsofuse"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s30-org-a11y-atspi-accessible.html",
+        repository: "https://gnome.pages.gitlab.gnome.org",
+        commit: None,
+        path: "at-spi2-core/devel-docs/doc-org.a11y.atspi.Accessible.html",
+        retrieval_url: "https://gnome.pages.gitlab.gnome.org/at-spi2-core/devel-docs/doc-org.a11y.atspi.Accessible.html",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an AT-SPI documentation webpage as evidence; the page contains a copyright notice but does not provide an SPDX license for that webpage.",
+        ),
+        license_url: Some(
+            "https://gnome.pages.gitlab.gnome.org/at-spi2-core/devel-docs/doc-org.a11y.atspi.Accessible.html",
+        ),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://gnome.pages.gitlab.gnome.org"),
+            path: Some("at-spi2-core/devel-docs/doc-org.a11y.atspi.Accessible.html"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s31-git-archive.html",
+        repository: "https://git-scm.com",
+        commit: None,
+        path: "docs/git-archive",
+        retrieval_url: "https://git-scm.com/docs/git-archive",
+        license: "GPL-2.0-only",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://github.com/git/git"),
+            path: Some("COPYING"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s32-git-archive.html",
+        repository: "https://git-scm.com",
+        commit: None,
+        path: "docs/git-archive",
+        retrieval_url: "https://git-scm.com/docs/git-archive",
+        license: "GPL-2.0-only",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://github.com/git/git"),
+            path: Some("COPYING"),
+            commit: None,
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s33-apple-website-terms-of-use.html",
+        repository: "https://www.apple.com",
+        commit: None,
+        path: "legal/internet-services/terms/site.html",
+        retrieval_url: "https://www.apple.com/legal/internet-services/terms/site.html",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+        ),
+        license_url: Some("https://www.apple.com/legal/internet-services/terms/site.html"),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://www.apple.com"),
+            path: Some("legal/internet-services/terms/site.html"),
+            commit: None,
+        },
+        version: None,
+    },
+];
+
+const WAYLAND_EXTERNAL_FIXTURES: &[ExternalFixtureSpec] = &[
+    ExternalFixtureSpec {
+        file_name: "s01-ubuntu-libgtk-4-1.html",
+        repository: "https://packages.ubuntu.com",
+        commit: None,
+        path: "resolute/libgtk-4-1",
+        retrieval_url: "https://packages.ubuntu.com/resolute/libgtk-4-1",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+        ),
+        license_url: Some(
+            "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+        ),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://ubuntu.com"),
+            path: Some("legal/terms-and-policies/intellectual-property-policy"),
+            commit: None,
+        },
+        version: Some("4.22.2+ds-1ubuntu1"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s02-wayland-core.xml",
+        repository: "https://gitlab.freedesktop.org/wayland/wayland",
+        commit: Some("1ab6b693b16e1d9734496fe60c8a6ed277e4dec3"),
+        path: "protocol/wayland.xml",
+        retrieval_url: "https://gitlab.freedesktop.org/wayland/wayland/-/raw/1ab6b693b16e1d9734496fe60c8a6ed277e4dec3/protocol/wayland.xml",
+        license: "MIT",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://gitlab.freedesktop.org/wayland/wayland"),
+            path: Some("COPYING"),
+            commit: Some("1ab6b693b16e1d9734496fe60c8a6ed277e4dec3"),
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s03-xdg-shell.xml",
+        repository: "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+        commit: Some("d5aed4e4903a77aefaef03359d1ffdc0d5093456"),
+        path: "stable/xdg-shell/xdg-shell.xml",
+        retrieval_url: "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/d5aed4e4903a77aefaef03359d1ffdc0d5093456/stable/xdg-shell/xdg-shell.xml",
+        license: "MIT",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://gitlab.freedesktop.org/wayland/wayland-protocols"),
+            path: Some("COPYING"),
+            commit: Some("d5aed4e4903a77aefaef03359d1ffdc0d5093456"),
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s04-viewporter.xml",
+        repository: "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+        commit: Some("d5aed4e4903a77aefaef03359d1ffdc0d5093456"),
+        path: "stable/viewporter/viewporter.xml",
+        retrieval_url: "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/d5aed4e4903a77aefaef03359d1ffdc0d5093456/stable/viewporter/viewporter.xml",
+        license: "MIT",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://gitlab.freedesktop.org/wayland/wayland-protocols"),
+            path: Some("COPYING"),
+            commit: Some("d5aed4e4903a77aefaef03359d1ffdc0d5093456"),
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s05-fractional-scale-v1.xml",
+        repository: "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+        commit: Some("d5aed4e4903a77aefaef03359d1ffdc0d5093456"),
+        path: "staging/fractional-scale/fractional-scale-v1.xml",
+        retrieval_url: "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/d5aed4e4903a77aefaef03359d1ffdc0d5093456/staging/fractional-scale/fractional-scale-v1.xml",
+        license: "MIT",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://gitlab.freedesktop.org/wayland/wayland-protocols"),
+            path: Some("COPYING"),
+            commit: Some("d5aed4e4903a77aefaef03359d1ffdc0d5093456"),
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s06-text-input-unstable-v3.xml",
+        repository: "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+        commit: Some("d5aed4e4903a77aefaef03359d1ffdc0d5093456"),
+        path: "unstable/text-input/text-input-unstable-v3.xml",
+        retrieval_url: "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/d5aed4e4903a77aefaef03359d1ffdc0d5093456/unstable/text-input/text-input-unstable-v3.xml",
+        license: "MIT",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://gitlab.freedesktop.org/wayland/wayland-protocols"),
+            path: Some("COPYING"),
+            commit: Some("d5aed4e4903a77aefaef03359d1ffdc0d5093456"),
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s07-presentation-time-v1.xml",
+        repository: "https://gitlab.freedesktop.org/wayland/wayland-protocols",
+        commit: Some("37a1560cf6981a11d44dd200d9409d09b4f0074e"),
+        path: "stable/presentation-time/presentation-time.xml",
+        retrieval_url: "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/37a1560cf6981a11d44dd200d9409d09b4f0074e/stable/presentation-time/presentation-time.xml",
+        license: "MIT",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://gitlab.freedesktop.org/wayland/wayland-protocols"),
+            path: Some("COPYING"),
+            commit: Some("37a1560cf6981a11d44dd200d9409d09b4f0074e"),
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s08-atspi-2.60.6-text.xml",
+        repository: "https://gitlab.gnome.org/GNOME/at-spi2-core",
+        commit: Some("fff349553d16f99de3258bdeed7b8a663469b84b"),
+        path: "xml/Text.xml",
+        retrieval_url: "https://gitlab.gnome.org/GNOME/at-spi2-core/-/raw/fff349553d16f99de3258bdeed7b8a663469b84b/xml/Text.xml",
+        license: "LGPL-2.1-or-later",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: None,
+            path: Some("COPYING"),
+            commit: Some("fff349553d16f99de3258bdeed7b8a663469b84b"),
+        },
+        version: Some("2.60.6"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s09-atspi-2.60.6-editable-text.xml",
+        repository: "https://gitlab.gnome.org/GNOME/at-spi2-core",
+        commit: Some("fff349553d16f99de3258bdeed7b8a663469b84b"),
+        path: "xml/EditableText.xml",
+        retrieval_url: "https://gitlab.gnome.org/GNOME/at-spi2-core/-/raw/fff349553d16f99de3258bdeed7b8a663469b84b/xml/EditableText.xml",
+        license: "LGPL-2.1-or-later",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: None,
+            path: Some("COPYING"),
+            commit: Some("fff349553d16f99de3258bdeed7b8a663469b84b"),
+        },
+        version: Some("2.60.6"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s10-ubuntu-at-spi2-core.html",
+        repository: "https://packages.ubuntu.com",
+        commit: None,
+        path: "resolute/at-spi2-core",
+        retrieval_url: "https://packages.ubuntu.com/resolute/at-spi2-core",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+        ),
+        license_url: Some(
+            "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+        ),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://ubuntu.com"),
+            path: Some("legal/terms-and-policies/intellectual-property-policy"),
+            commit: None,
+        },
+        version: Some("2.60.0-1"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s11-gtk-4.20.4.sha256sum",
+        repository: "https://download.gnome.org",
+        commit: None,
+        path: "sources/gtk/4.20/gtk-4.20.4.sha256sum",
+        retrieval_url: "https://download.gnome.org/sources/gtk/4.20/gtk-4.20.4.sha256sum",
+        license: "LicenseRef-release-checksum-license-not-stated",
+        license_note: Some(
+            "The fetched GNOME release-checksum metadata contains no license notice. Preserve it only as release-identity evidence and retain this LicenseRef rather than infer GTK source-code terms.",
+        ),
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: None,
+            path: None,
+            commit: None,
+        },
+        version: Some("4.20.4"),
+    },
+];
+
+const X11_EXTERNAL_FIXTURES: &[ExternalFixtureSpec] = &[
+    ExternalFixtureSpec {
+        file_name: "s01-ubuntu-libgtk-4-1.html",
+        repository: "https://packages.ubuntu.com",
+        commit: None,
+        path: "resolute/libgtk-4-1",
+        retrieval_url: "https://packages.ubuntu.com/resolute/libgtk-4-1",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+        ),
+        license_url: Some(
+            "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+        ),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://ubuntu.com"),
+            path: Some("legal/terms-and-policies/intellectual-property-policy"),
+            commit: None,
+        },
+        version: Some("4.22.2+ds-1ubuntu1"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s02-ubuntu-gtk4-source-package.html",
+        repository: "https://launchpad.net",
+        commit: None,
+        path: "ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1",
+        retrieval_url: "https://launchpad.net/ubuntu/+source/gtk4/4.22.2+ds-1ubuntu1",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+        ),
+        license_url: Some(
+            "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+        ),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://ubuntu.com"),
+            path: Some("legal/terms-and-policies/intellectual-property-policy"),
+            commit: None,
+        },
+        version: Some("4.22.2+ds-1ubuntu1"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s03-gtk-4.22.2-gtkatspitext.c",
+        repository: "https://gitlab.gnome.org/GNOME/gtk",
+        commit: Some("5957885ec3c8c089965fc73ed2b882e605a1817e"),
+        path: "gtk/a11y/gtkatspitext.c",
+        retrieval_url: "https://gitlab.gnome.org/GNOME/gtk/-/raw/5957885ec3c8c089965fc73ed2b882e605a1817e/gtk/a11y/gtkatspitext.c",
+        license: "LGPL-2.1-or-later",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: None,
+            path: Some("COPYING"),
+            commit: Some("5957885ec3c8c089965fc73ed2b882e605a1817e"),
+        },
+        version: Some("4.22.2"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s04-gtk-4.22.2-gtkaccessibletext.c",
+        repository: "https://gitlab.gnome.org/GNOME/gtk",
+        commit: Some("5957885ec3c8c089965fc73ed2b882e605a1817e"),
+        path: "gtk/gtkaccessibletext.c",
+        retrieval_url: "https://gitlab.gnome.org/GNOME/gtk/-/raw/5957885ec3c8c089965fc73ed2b882e605a1817e/gtk/gtkaccessibletext.c",
+        license: "LGPL-2.1-or-later",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: None,
+            path: Some("COPYING"),
+            commit: Some("5957885ec3c8c089965fc73ed2b882e605a1817e"),
+        },
+        version: Some("4.22.2"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s05-gtk-4.22.2-gtkaccessibletext.h",
+        repository: "https://gitlab.gnome.org/GNOME/gtk",
+        commit: Some("5957885ec3c8c089965fc73ed2b882e605a1817e"),
+        path: "gtk/gtkaccessibletext.h",
+        retrieval_url: "https://gitlab.gnome.org/GNOME/gtk/-/raw/5957885ec3c8c089965fc73ed2b882e605a1817e/gtk/gtkaccessibletext.h",
+        license: "LGPL-2.1-or-later",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: None,
+            path: Some("COPYING"),
+            commit: Some("5957885ec3c8c089965fc73ed2b882e605a1817e"),
+        },
+        version: Some("4.22.2"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s06-gtk4-imcontext.html",
+        repository: "https://docs.gtk.org",
+        commit: None,
+        path: "gtk4/class.IMContext.html",
+        retrieval_url: "https://docs.gtk.org/gtk4/class.IMContext.html",
+        license: "LGPL-2.1-or-later",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://gitlab.gnome.org/GNOME/gtk"),
+            path: Some("COPYING"),
+            commit: Some("5957885ec3c8c089965fc73ed2b882e605a1817e"),
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s07-presentproto.txt",
+        repository: "https://gitlab.freedesktop.org/xorg/proto/presentproto",
+        commit: Some("bfdc7e052302c79c5803ad95a73c9b63b350c40c"),
+        path: "presentproto.txt",
+        retrieval_url: "https://gitlab.freedesktop.org/xorg/proto/presentproto/-/raw/bfdc7e052302c79c5803ad95a73c9b63b350c40c/presentproto.txt",
+        license: "X11",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: None,
+            path: Some("COPYING"),
+            commit: Some("bfdc7e052302c79c5803ad95a73c9b63b350c40c"),
+        },
+        version: Some("1.1"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s08-ubuntu-at-spi2-core.html",
+        repository: "https://packages.ubuntu.com",
+        commit: None,
+        path: "resolute/at-spi2-core",
+        retrieval_url: "https://packages.ubuntu.com/resolute/at-spi2-core",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+        ),
+        license_url: Some(
+            "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+        ),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://ubuntu.com"),
+            path: Some("legal/terms-and-policies/intellectual-property-policy"),
+            commit: None,
+        },
+        version: Some("2.60.0-1"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s09-atspi-text-interface.html",
+        repository: "https://gitlab.gnome.org/GNOME/at-spi2-core",
+        commit: Some("d8ab833f0230fccc009c271d9f23f53df2a32c88"),
+        path: "atspi/atspi-text.c",
+        retrieval_url: "https://gitlab.gnome.org/GNOME/at-spi2-core/-/raw/d8ab833f0230fccc009c271d9f23f53df2a32c88/atspi/atspi-text.c",
+        license: "LGPL-2.1-or-later",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: None,
+            path: Some("COPYING"),
+            commit: Some("d8ab833f0230fccc009c271d9f23f53df2a32c88"),
+        },
+        version: Some("2.60.0"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s10-atspi-2.60.0-text.xml",
+        repository: "https://gitlab.gnome.org/GNOME/at-spi2-core",
+        commit: Some("d8ab833f0230fccc009c271d9f23f53df2a32c88"),
+        path: "xml/Text.xml",
+        retrieval_url: "https://gitlab.gnome.org/GNOME/at-spi2-core/-/raw/d8ab833f0230fccc009c271d9f23f53df2a32c88/xml/Text.xml",
+        license: "LGPL-2.1-or-later",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: None,
+            path: Some("COPYING"),
+            commit: Some("d8ab833f0230fccc009c271d9f23f53df2a32c88"),
+        },
+        version: Some("2.60.0"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s11-gtk4-immulticontext.html",
+        repository: "https://docs.gtk.org",
+        commit: None,
+        path: "gtk4/class.IMMulticontext.html",
+        retrieval_url: "https://docs.gtk.org/gtk4/class.IMMulticontext.html",
+        license: "LGPL-2.1-or-later",
+        license_note: None,
+        license_url: None,
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://gitlab.gnome.org/GNOME/gtk"),
+            path: Some("COPYING"),
+            commit: Some("5957885ec3c8c089965fc73ed2b882e605a1817e"),
+        },
+        version: None,
+    },
+    ExternalFixtureSpec {
+        file_name: "s12-ubuntu-ibus-gtk4.html",
+        repository: "https://packages.ubuntu.com",
+        commit: None,
+        path: "resolute/ibus-gtk4",
+        retrieval_url: "https://packages.ubuntu.com/resolute/ibus-gtk4",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+        ),
+        license_url: Some(
+            "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+        ),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://ubuntu.com"),
+            path: Some("legal/terms-and-policies/intellectual-property-policy"),
+            commit: None,
+        },
+        version: Some("1.5.34~rc2-1"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s13-ubuntu-xserver-xorg-core.html",
+        repository: "https://packages.ubuntu.com",
+        commit: None,
+        path: "resolute/xserver-xorg-core",
+        retrieval_url: "https://packages.ubuntu.com/resolute/xserver-xorg-core",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+        ),
+        license_url: Some(
+            "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+        ),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://ubuntu.com"),
+            path: Some("legal/terms-and-policies/intellectual-property-policy"),
+            commit: None,
+        },
+        version: Some("2:21.1.22-1ubuntu1"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s14-ubuntu-orca.html",
+        repository: "https://packages.ubuntu.com",
+        commit: None,
+        path: "resolute/orca",
+        retrieval_url: "https://packages.ubuntu.com/resolute/orca",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "Ubuntu package page captured as version-identity evidence only; content is Canonical Ltd. copyright under the Ubuntu intellectual property policy and is not redistributed as a software artifact.",
+        ),
+        license_url: Some(
+            "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+        ),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://ubuntu.com"),
+            path: Some("legal/terms-and-policies/intellectual-property-policy"),
+            commit: None,
+        },
+        version: Some("50.1.2-1ubuntu1"),
+    },
+    ExternalFixtureSpec {
+        file_name: "s15-ubuntu-26.04-release-notes.html",
+        repository: "https://documentation.ubuntu.com",
+        commit: None,
+        path: "release-notes/26.04/",
+        retrieval_url: "https://documentation.ubuntu.com/release-notes/26.04/",
+        license: "LicenseRef-page-copyright-notice",
+        license_note: Some(
+            "The captured publisher page contains a copyright notice and does not state a page-content license.",
+        ),
+        license_url: Some(
+            "https://ubuntu.com/legal/terms-and-policies/intellectual-property-policy",
+        ),
+        license_source: ExternalFixtureLicenseSource {
+            repository: Some("https://ubuntu.com"),
+            path: Some("legal/terms-and-policies/intellectual-property-policy"),
+            commit: None,
+        },
+        version: Some("26.04 LTS (Resolute Raccoon)"),
+    },
+];
+
+const EXTERNAL_FIXTURE_DIRECTORIES: &[ExternalFixtureDirectorySpec] = &[
+    ExternalFixtureDirectorySpec {
+        name: "macos",
+        fixtures: MACOS_EXTERNAL_FIXTURES,
+    },
+    ExternalFixtureDirectorySpec {
+        name: "wayland",
+        fixtures: WAYLAND_EXTERNAL_FIXTURES,
+    },
+    ExternalFixtureDirectorySpec {
+        name: "x11",
+        fixtures: X11_EXTERNAL_FIXTURES,
+    },
+];
 
 const SNAPSHOTS: &[SnapshotSpec] = &[
     SnapshotSpec {

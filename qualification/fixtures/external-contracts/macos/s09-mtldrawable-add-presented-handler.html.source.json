@@ -1,0 +1,16 @@
+{
+  "kind": "authoritative",
+  "repository": "https://developer.apple.com",
+  "commit": null,
+  "path": "documentation/metal/mtldrawable/addpresentedhandler(_:)",
+  "retrievalUrl": "https://developer.apple.com/documentation/metal/mtldrawable/addpresentedhandler(_:)",
+  "license": "LicenseRef-page-copyright-notice",
+  "licenseNote": "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+  "licenseUrl": "https://www.apple.com/legal/internet-services/terms/site.html",
+  "licenseSource": {
+    "repository": "https://www.apple.com",
+    "path": "legal/internet-services/terms/site.html"
+  },
+  "version": null,
+  "sha256": "7b3b7666e683ddeecf1767edd33c92714f4424484f9e330a1f2a746d81887298"
+}

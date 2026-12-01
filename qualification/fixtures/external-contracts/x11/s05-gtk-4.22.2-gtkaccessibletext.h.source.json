@@ -1,0 +1,14 @@
+{
+  "kind": "authoritative",
+  "repository": "https://gitlab.gnome.org/GNOME/gtk",
+  "commit": "5957885ec3c8c089965fc73ed2b882e605a1817e",
+  "path": "gtk/gtkaccessibletext.h",
+  "retrievalUrl": "https://gitlab.gnome.org/GNOME/gtk/-/raw/5957885ec3c8c089965fc73ed2b882e605a1817e/gtk/gtkaccessibletext.h",
+  "license": "LGPL-2.1-or-later",
+  "licenseSource": {
+    "path": "COPYING",
+    "commit": "5957885ec3c8c089965fc73ed2b882e605a1817e"
+  },
+  "version": "4.22.2",
+  "sha256": "a9dbead627c1b5abffed3aaaa2a6b2e49c7350c100e8349dffddc46ece79faab"
+}

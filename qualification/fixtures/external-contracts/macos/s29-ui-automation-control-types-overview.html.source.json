@@ -1,0 +1,16 @@
+{
+  "kind": "authoritative",
+  "repository": "https://learn.microsoft.com",
+  "commit": null,
+  "path": "en-us/windows/win32/winauto/uiauto-controltypesoverview",
+  "retrievalUrl": "https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-controltypesoverview",
+  "license": "LicenseRef-page-copyright-notice",
+  "licenseNote": "The fixture captures a Microsoft Learn webpage as evidence, and the Microsoft Learn terms of use don't provide an SPDX license for that webpage.",
+  "licenseUrl": "https://learn.microsoft.com/en-us/legal/termsofuse",
+  "licenseSource": {
+    "repository": "https://learn.microsoft.com",
+    "path": "en-us/legal/termsofuse"
+  },
+  "version": null,
+  "sha256": "eca3b17f08fea0979f159c364151671192cca3a87892a79d7ca979345eb45999"
+}

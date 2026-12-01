@@ -211,6 +211,136 @@ fn proposal_negative_fixtures_have_one_semantic_mutation() -> Result<(), Box<dyn
 }
 
 #[test]
+fn missing_platform_fixture_sidecar_is_rejected() -> Result<(), Box<dyn Error>> {
+    let temporary = staged_root()?;
+    fs::remove_file(temporary.path().join(
+        "qualification/fixtures/external-contracts/macos/s03-nsview-display-link.html.source.json",
+    ))?;
+
+    let error = verify_at(temporary.path())
+        .err()
+        .ok_or("a missing platform sidecar must fail")?;
+    assert!(matches!(
+        error,
+        ExternalContractsError::ExternalFixtureSidecar { .. }
+    ));
+    Ok(())
+}
+
+#[test]
+fn mismatched_platform_fixture_sibling_digest_is_rejected() -> Result<(), Box<dyn Error>> {
+    let temporary = staged_root()?;
+    mutate_sidecar(
+        temporary.path(),
+        "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml.source.json",
+        |object| {
+            object.insert(
+                "sha256".to_owned(),
+                serde_json::Value::String(
+                    "0000000000000000000000000000000000000000000000000000000000000000".to_owned(),
+                ),
+            );
+        },
+    )?;
+
+    let error = verify_at(temporary.path())
+        .err()
+        .ok_or("a mismatched platform sidecar digest must fail")?;
+    assert!(matches!(
+        error,
+        ExternalContractsError::ExternalFixtureSidecar { .. }
+    ));
+    Ok(())
+}
+
+#[test]
+fn extra_platform_fixture_is_rejected() -> Result<(), Box<dyn Error>> {
+    let temporary = staged_root()?;
+    fs::write(
+        temporary
+            .path()
+            .join("qualification/fixtures/external-contracts/wayland/extra-fixture.xml"),
+        "<extra/>\n",
+    )?;
+
+    let error = verify_at(temporary.path())
+        .err()
+        .ok_or("an extra platform fixture must fail")?;
+    assert!(matches!(
+        error,
+        ExternalContractsError::ExternalFixtureSet { .. }
+    ));
+    Ok(())
+}
+
+#[test]
+fn missing_platform_fixture_is_rejected() -> Result<(), Box<dyn Error>> {
+    let temporary = staged_root()?;
+    fs::remove_file(
+        temporary
+            .path()
+            .join("qualification/fixtures/external-contracts/x11/s07-presentproto.txt"),
+    )?;
+
+    let error = verify_at(temporary.path())
+        .err()
+        .ok_or("a missing platform fixture must fail")?;
+    assert!(matches!(
+        error,
+        ExternalContractsError::ExternalFixtureSet { .. }
+    ));
+    Ok(())
+}
+
+#[test]
+fn noncanonical_platform_fixture_retrieval_url_is_rejected() -> Result<(), Box<dyn Error>> {
+    let temporary = staged_root()?;
+    mutate_sidecar(
+        temporary.path(),
+        "qualification/fixtures/external-contracts/macos/s20-nsworkspace-did-wake.html.source.json",
+        |object| {
+            object.insert(
+                "retrievalUrl".to_owned(),
+                serde_json::Value::String(
+                    "https://r.jina.ai/https://developer.apple.com/documentation/appkit/nsworkspace/didwakenotification"
+                        .to_owned(),
+                ),
+            );
+        },
+    )?;
+
+    let error = verify_at(temporary.path())
+        .err()
+        .ok_or("a noncanonical platform retrieval URL must fail")?;
+    assert!(matches!(
+        error,
+        ExternalContractsError::ExternalFixtureSidecar { .. }
+    ));
+    Ok(())
+}
+
+#[test]
+fn incomplete_platform_fixture_license_data_is_rejected() -> Result<(), Box<dyn Error>> {
+    let temporary = staged_root()?;
+    mutate_sidecar(
+        temporary.path(),
+        "qualification/fixtures/external-contracts/x11/s01-ubuntu-libgtk-4-1.html.source.json",
+        |object| {
+            object.remove("licenseNote");
+        },
+    )?;
+
+    let error = verify_at(temporary.path())
+        .err()
+        .ok_or("incomplete platform license data must fail")?;
+    assert!(matches!(
+        error,
+        ExternalContractsError::ExternalFixtureSidecar { .. }
+    ));
+    Ok(())
+}
+
+#[test]
 fn dsse_pae_matches_the_pinned_protocol_example() -> Result<(), Box<dyn Error>> {
     let pae = dsse_pae(b"http://example.com/HelloWorld", b"hello world")?;
     assert_eq!(
@@ -289,6 +419,21 @@ fn published_spdx_schema_rejects_a_fabricated_commit_pin() -> Result<(), Box<dyn
         error,
         ExternalContractsError::SourceIdentity { .. }
     ));
+    Ok(())
+}
+
+fn mutate_sidecar(
+    root: &Path,
+    relative_path: &str,
+    mutate: impl FnOnce(&mut serde_json::Map<String, serde_json::Value>),
+) -> Result<(), Box<dyn Error>> {
+    let path = root.join(relative_path);
+    let mut value = read_json(&path)?;
+    let object = value
+        .as_object_mut()
+        .ok_or("platform fixture sidecar must be an object")?;
+    mutate(object);
+    fs::write(path, format!("{}\n", serde_json::to_string_pretty(&value)?))?;
     Ok(())
 }
 

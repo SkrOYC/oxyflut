@@ -1,0 +1,15 @@
+{
+  "kind": "authoritative",
+  "repository": "https://gitlab.freedesktop.org/wayland/wayland",
+  "commit": "1ab6b693b16e1d9734496fe60c8a6ed277e4dec3",
+  "path": "protocol/wayland.xml",
+  "retrievalUrl": "https://gitlab.freedesktop.org/wayland/wayland/-/raw/1ab6b693b16e1d9734496fe60c8a6ed277e4dec3/protocol/wayland.xml",
+  "license": "MIT",
+  "licenseSource": {
+    "repository": "https://gitlab.freedesktop.org/wayland/wayland",
+    "path": "COPYING",
+    "commit": "1ab6b693b16e1d9734496fe60c8a6ed277e4dec3"
+  },
+  "version": null,
+  "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+}

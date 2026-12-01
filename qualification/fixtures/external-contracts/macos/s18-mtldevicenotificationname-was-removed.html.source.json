@@ -1,0 +1,16 @@
+{
+  "kind": "authoritative",
+  "repository": "https://developer.apple.com",
+  "commit": null,
+  "path": "documentation/metal/mtldevicenotificationname/wasremoved",
+  "retrievalUrl": "https://developer.apple.com/documentation/metal/mtldevicenotificationname/wasremoved",
+  "license": "LicenseRef-page-copyright-notice",
+  "licenseNote": "The fixture captures an Apple webpage as evidence, and the Apple page-content terms don't provide an SPDX license for that webpage.",
+  "licenseUrl": "https://www.apple.com/legal/internet-services/terms/site.html",
+  "licenseSource": {
+    "repository": "https://www.apple.com",
+    "path": "legal/internet-services/terms/site.html"
+  },
+  "version": null,
+  "sha256": "9ba99fb49feb2e1b8b3bf03cc0bfc8232462cd4b466478a51a50262bf12b57c3"
+}
