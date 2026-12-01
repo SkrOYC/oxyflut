@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use crate::normalize::normalize_family;
 use crate::{
     InputEvent, NormalizedCallback, NormalizedEvent, OwnerGeneration, OwnerIdentity, OxyError,
-    RawCallback, RuntimeId, ViewId,
+    PresentationFeedback, RawCallback, RuntimeId, ViewId,
 };
 
 /// Receives raw host or candidate callbacks without exposing owner policy.
@@ -28,7 +28,8 @@ use crate::{
 ///   teardown with [`OxyError::StaleOwner`];
 /// - nonfinite coordinates, scroll deltas, sizes, or device-pixel ratios;
 /// - negative sizes and non-positive device-pixel ratios;
-/// - decreasing host monotonic timestamps within one owner generation;
+/// - decreasing host monotonic timestamps within the same clock series of one
+///   owner generation;
 /// - non-increasing input-method generations within the transaction or query
 ///   stream of one owner generation;
 /// - text ranges whose endpoints use different units or whose end precedes
@@ -38,9 +39,20 @@ use crate::{
 /// - nonfinite rectangle origins, negative rectangle extents, or nonfinite
 ///   rectangle extents.
 ///
-/// Equal host timestamps are valid nondecreasing input. Transaction and query
-/// generations must strictly increase. All validation failures are
-/// [`OxyError::InvalidInput`] except owner failure and queue saturation.
+/// The independent clock-series watermarks are window, display, input,
+/// lifecycle, presentation opportunity, and presentation state. Pointer,
+/// keyboard, scroll, focus, and input-method callbacks share the input series.
+/// Opportunities form the presentation-opportunity series. Submission-state,
+/// presented, and resource-invalidation feedback form the presentation-state
+/// series: the first two can carry retrospective scanout times, and resource
+/// invalidation belongs to the same pipeline-state domain. Those presentation
+/// series are independent because pipelined compositors legitimately
+/// interleave a later opportunity target with an earlier scanout. Equal host
+/// timestamps are valid nondecreasing input. Only an accepted callback
+/// advances a watermark; rejection leaves every watermark unchanged.
+/// Transaction and query generations must strictly increase. All validation
+/// failures are [`OxyError::InvalidInput`] except owner failure and queue
+/// saturation.
 /// Saturation returns [`OxyError::ResourceLimit`] and never grows the queue or
 /// runs work inline.
 pub trait CandidateCallbackIntake: Send + Sync {
@@ -365,7 +377,7 @@ impl From<OwnerIdentity> for OwnerKey {
 struct OwnerRecord {
     generation: OwnerGeneration,
     closing: bool,
-    last_monotonic_ns: Option<u64>,
+    monotonic_watermarks: MonotonicWatermarks,
     last_ime_transaction_generation: Option<u64>,
     last_ime_query_generation: Option<u64>,
 }
@@ -375,9 +387,72 @@ impl OwnerRecord {
         Self {
             generation,
             closing: false,
-            last_monotonic_ns: None,
+            monotonic_watermarks: MonotonicWatermarks::default(),
             last_ime_transaction_generation: None,
             last_ime_query_generation: None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ClockSeries {
+    Window,
+    Display,
+    Input,
+    Lifecycle,
+    PresentationOpportunity,
+    PresentationState,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct MonotonicWatermarks {
+    window: Option<u64>,
+    display: Option<u64>,
+    input: Option<u64>,
+    lifecycle: Option<u64>,
+    presentation_opportunity: Option<u64>,
+    presentation_state: Option<u64>,
+}
+
+impl MonotonicWatermarks {
+    fn get(&self, series: ClockSeries) -> Option<u64> {
+        match series {
+            ClockSeries::Window => self.window,
+            ClockSeries::Display => self.display,
+            ClockSeries::Input => self.input,
+            ClockSeries::Lifecycle => self.lifecycle,
+            ClockSeries::PresentationOpportunity => self.presentation_opportunity,
+            ClockSeries::PresentationState => self.presentation_state,
+        }
+    }
+
+    fn advance(&mut self, series: ClockSeries, monotonic_ns: u64) {
+        match series {
+            ClockSeries::Window => self.window = Some(monotonic_ns),
+            ClockSeries::Display => self.display = Some(monotonic_ns),
+            ClockSeries::Input => self.input = Some(monotonic_ns),
+            ClockSeries::Lifecycle => self.lifecycle = Some(monotonic_ns),
+            ClockSeries::PresentationOpportunity => {
+                self.presentation_opportunity = Some(monotonic_ns);
+            }
+            ClockSeries::PresentationState => self.presentation_state = Some(monotonic_ns),
+        }
+    }
+}
+
+fn clock_series(event: &NormalizedEvent) -> ClockSeries {
+    match event {
+        NormalizedEvent::Window(_) => ClockSeries::Window,
+        NormalizedEvent::Display(_) => ClockSeries::Display,
+        NormalizedEvent::Input(_) => ClockSeries::Input,
+        NormalizedEvent::Lifecycle(_) => ClockSeries::Lifecycle,
+        NormalizedEvent::PresentationFeedback(PresentationFeedback::Opportunity(_)) => {
+            ClockSeries::PresentationOpportunity
+        }
+        NormalizedEvent::PresentationFeedback(PresentationFeedback::SubmissionState { .. })
+        | NormalizedEvent::PresentationFeedback(PresentationFeedback::Presented { .. })
+        | NormalizedEvent::PresentationFeedback(PresentationFeedback::ResourcesInvalidated) => {
+            ClockSeries::PresentationState
         }
     }
 }
@@ -387,7 +462,8 @@ fn validate_ordering(
     monotonic_ns: u64,
     event: &NormalizedEvent,
 ) -> Result<(), OxyError> {
-    if let Some(last_monotonic_ns) = record.last_monotonic_ns
+    let series = clock_series(event);
+    if let Some(last_monotonic_ns) = record.monotonic_watermarks.get(series)
         && monotonic_ns < last_monotonic_ns
     {
         return Err(OxyError::InvalidInput);
@@ -411,7 +487,9 @@ fn validate_ordering(
 }
 
 fn accept_ordering(record: &mut OwnerRecord, monotonic_ns: u64, event: &NormalizedEvent) {
-    record.last_monotonic_ns = Some(monotonic_ns);
+    record
+        .monotonic_watermarks
+        .advance(clock_series(event), monotonic_ns);
     if let Some(generation) = ime_transaction_generation(event) {
         record.last_ime_transaction_generation = Some(generation);
     }

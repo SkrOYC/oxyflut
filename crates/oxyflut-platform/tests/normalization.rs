@@ -35,6 +35,37 @@ fn raw(monotonic_ns: u64, family: RawCallbackFamily) -> RawCallback {
     }
 }
 
+fn key_callback(monotonic_ns: u64, physical_key: u32) -> RawCallback {
+    raw(
+        monotonic_ns,
+        RawCallbackFamily::Input(RawInputCallback::Key(RawKeyEvent {
+            physical_key,
+            logical_key: physical_key + 1,
+            action: KeyAction::Down,
+            modifiers: 0,
+        })),
+    )
+}
+
+fn opportunity_callback(monotonic_ns: u64) -> RawCallback {
+    raw(
+        monotonic_ns,
+        RawCallbackFamily::PresentationFeedback(RawPresentationFeedback::Opportunity {
+            interval: Duration::from_nanos(8_333_333),
+        }),
+    )
+}
+
+fn presented_callback(monotonic_ns: u64, request: u64) -> RawCallback {
+    raw(
+        monotonic_ns,
+        RawCallbackFamily::PresentationFeedback(RawPresentationFeedback::Presented {
+            request,
+            interval: Duration::from_nanos(8_333_333),
+        }),
+    )
+}
+
 fn logical_range(start: u32, end: u32) -> TextRange {
     TextRange {
         start: TextIndex::Logical(start),
@@ -407,6 +438,104 @@ fn remaining_variants_normalize_deterministically() -> Result<(), OxyError> {
             NormalizedEvent::PresentationFeedback(PresentationFeedback::ResourcesInvalidated),
         ]
     );
+    Ok(())
+}
+
+#[test]
+fn retrospective_presented_scanout_before_input_timestamp_is_accepted() -> Result<(), OxyError> {
+    let (mut drain, intake) = intake_for(8, 6)?;
+
+    intake.submit(key_callback(100, 1))?;
+    intake.submit(presented_callback(95, 41))?;
+
+    let mut callbacks = Vec::new();
+    let report = drain.drain(|callback| callbacks.push(callback));
+    assert_eq!(report.delivered, 2);
+    assert_eq!(report.rejected, 0);
+    assert_eq!(callbacks.len(), 2);
+    assert_eq!(callbacks[0].monotonic_ns, 100);
+    assert_eq!(callbacks[1].monotonic_ns, 95);
+    assert_eq!(
+        callbacks[0].event,
+        NormalizedEvent::Input(InputEvent::Key(KeyEvent {
+            physical_key: 1,
+            logical_key: 2,
+            action: KeyAction::Down,
+            modifiers: 0,
+        }))
+    );
+    assert_eq!(
+        callbacks[1].event,
+        NormalizedEvent::PresentationFeedback(PresentationFeedback::Presented {
+            request: PlatformRequestId::new(41),
+            instant: FrameInstant {
+                monotonic_ns: 95,
+                interval: Duration::from_nanos(8_333_333),
+            },
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn pipelined_opportunity_before_earlier_presented_scanout_is_accepted() -> Result<(), OxyError> {
+    let (mut drain, intake) = intake_for(8, 7)?;
+
+    intake.submit(opportunity_callback(110))?;
+    intake.submit(presented_callback(100, 42))?;
+
+    let mut callbacks = Vec::new();
+    let report = drain.drain(|callback| callbacks.push(callback));
+    assert_eq!(report.delivered, 2);
+    assert_eq!(report.rejected, 0);
+    assert_eq!(callbacks.len(), 2);
+    assert_eq!(
+        callbacks[0].event,
+        NormalizedEvent::PresentationFeedback(PresentationFeedback::Opportunity(FrameInstant {
+            monotonic_ns: 110,
+            interval: Duration::from_nanos(8_333_333),
+        }))
+    );
+    assert_eq!(
+        callbacks[1].event,
+        NormalizedEvent::PresentationFeedback(PresentationFeedback::Presented {
+            request: PlatformRequestId::new(42),
+            instant: FrameInstant {
+                monotonic_ns: 100,
+                interval: Duration::from_nanos(8_333_333),
+            },
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn backwards_presentation_state_timestamps_are_rejected_without_advancing_watermark()
+-> Result<(), OxyError> {
+    let (mut drain, intake) = intake_for(8, 8)?;
+
+    intake.submit(presented_callback(100, 50))?;
+    assert_eq!(
+        intake.submit(presented_callback(90, 51)),
+        Err(OxyError::InvalidInput)
+    );
+    assert_eq!(
+        intake.submit(raw(
+            95,
+            RawCallbackFamily::PresentationFeedback(RawPresentationFeedback::SubmissionState {
+                request: 52,
+                state: PollState::Ready,
+                interval: Duration::from_nanos(8_333_333),
+            }),
+        )),
+        Err(OxyError::InvalidInput)
+    );
+    intake.submit(presented_callback(100, 53))?;
+
+    assert_eq!(drain.queued_len(), 2);
+    let report = drain.drain(|_callback| {});
+    assert_eq!(report.delivered, 2);
+    assert_eq!(report.rejected, 0);
     Ok(())
 }
 

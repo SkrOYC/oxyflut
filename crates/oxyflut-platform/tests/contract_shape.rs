@@ -28,6 +28,7 @@ fn assert_copy_eq_debug<T: Copy + Eq + Debug>() {}
 fn assert_copy_debug_partial_eq<T: Copy + Debug + PartialEq>() {}
 fn assert_clone_debug_partial_eq<T: Clone + Debug + PartialEq>() {}
 fn assert_clone_debug_eq<T: Clone + Debug + Eq>() {}
+fn assert_std_error<T: std::error::Error>() {}
 
 fn pin_point(value: platform::Point) -> contract::Point {
     contract::Point {
@@ -379,6 +380,10 @@ fn contract_ids_error_and_derivations_are_pinned() {
         std::mem::size_of::<u64>()
     );
     assert_eq!(
+        std::mem::align_of::<platform::ViewId>(),
+        std::mem::align_of::<contract::ViewId>()
+    );
+    assert_eq!(
         std::mem::size_of::<platform::PlatformRequestId>(),
         std::mem::size_of::<contract::PlatformRequestId>()
     );
@@ -386,9 +391,14 @@ fn contract_ids_error_and_derivations_are_pinned() {
         std::mem::size_of::<contract::PlatformRequestId>(),
         std::mem::size_of::<u64>()
     );
+    assert_eq!(
+        std::mem::align_of::<platform::PlatformRequestId>(),
+        std::mem::align_of::<contract::PlatformRequestId>()
+    );
 
     assert_clone_debug_eq::<platform::OxyError>();
     assert_clone_debug_eq::<contract::OxyError>();
+    assert_std_error::<platform::OxyError>();
     let contract_errors = [
         contract::OxyError::StaleOwner,
         contract::OxyError::InvalidInput,
@@ -427,8 +437,8 @@ fn contract_ids_error_and_derivations_are_pinned() {
     assert_copy_debug_partial_eq::<contract::ViewMetrics>();
     assert_copy_eq_debug::<platform::FrameInstant>();
     assert_copy_eq_debug::<contract::FrameInstant>();
-    assert_clone_debug_partial_eq::<platform::ImeQuery>();
-    assert_clone_debug_partial_eq::<contract::ImeQuery>();
+    assert_copy_debug_partial_eq::<platform::ImeQuery>();
+    assert_copy_debug_partial_eq::<contract::ImeQuery>();
     assert_clone_debug_partial_eq::<platform::ImeQueryResult>();
     assert_clone_debug_partial_eq::<contract::ImeQueryResult>();
     assert_clone_debug_partial_eq::<platform::ImeTransaction>();

@@ -7,9 +7,9 @@ use crate::{
 ///
 /// `sequence` is assigned by the bounded queue and is unique within one
 /// [`crate::CallbackDrain`] instance. `monotonic_ns` is the host timestamp
-/// validated against the owner stream before intake. Timestamp-bearing nested
-/// values, such as [`PointerEvent`] and [`FrameInstant`], carry the same
-/// timestamp.
+/// validated against the owner generation's matching clock series before
+/// intake. Timestamp-bearing nested values, such as [`PointerEvent`] and
+/// [`FrameInstant`], carry the same timestamp.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NormalizedCallback {
     /// Exact owner generation that submitted the callback.
