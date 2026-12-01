@@ -125,7 +125,7 @@ final_gate_results:
     output_excerpt: "Finished dev profile; no warnings"
   - command: test-all
     exit_status: 0
-    output_excerpt: "32 test-result groups ok, including 178 xtask unit tests passed and 0 failed"
+    output_excerpt: "32 test-result groups ok, including 179 xtask unit tests passed and 0 failed"
   - command: docs-check
     exit_status: 0
     output_excerpt: "All matched files use Prettier code style!"
