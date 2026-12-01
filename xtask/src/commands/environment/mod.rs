@@ -273,6 +273,7 @@ fn validate_linux_reference_identity(
     if host_identity != Some(expected_host)
         || inventory.fields().gpu_id.observed_value() != Some(expected_gpu)
         || inventory.fields().compositor.observed_value() != Some(expected_compositor)
+        || inventory.fields().session.observed_value() != Some("wayland")
     {
         return Err(EnvironmentCommandError::EnvironmentMismatch);
     }
@@ -672,12 +673,7 @@ mod tests {
         let output = "qualification/evidence/xwayland.json".parse::<RepositoryPath>()?;
         let source = FixturePlatformSource::with_fixture(root, EnvironmentId::X11, "wayland-nixos");
 
-        inspect_with_source(root, &source, &output)?;
-        assert!(root.join(output.as_str()).is_file());
-        assert!(
-            root.join(companion_inventory_path(&output)?.as_str())
-                .is_file()
-        );
+        assert_x11_wayland_evidence(root, &source, &output)?;
         Ok(())
     }
 
@@ -689,12 +685,53 @@ mod tests {
         let source =
             FixturePlatformSource::with_fixture(root, EnvironmentId::X11, "x11-nixos-xvfb");
 
-        inspect_with_source(root, &source, &output)?;
-        assert!(root.join(output.as_str()).is_file());
-        assert!(
-            root.join(companion_inventory_path(&output)?.as_str())
-                .is_file()
+        assert_x11_wayland_evidence(root, &source, &output)?;
+        Ok(())
+    }
+
+    fn assert_x11_wayland_evidence(
+        root: &Path,
+        source: &FixturePlatformSource,
+        output: &RepositoryPath,
+    ) -> Result<(), Box<dyn Error>> {
+        let references = inspect_with_source(root, source, output)?;
+        let projection = verify_file(root, output, &MediaType::application_json())?;
+        let companion_path = companion_inventory_path(output)?;
+        let companion = verify_file(root, &companion_path, &MediaType::application_json())?;
+        let inventory: serde_json::Value =
+            serde_json::from_slice(&fs::read(root.join(companion_path.as_str()))?)?;
+        assert_eq!(references.projection.sha256, projection.sha256());
+        assert_eq!(references.inventory.sha256, companion.sha256());
+        assert_eq!(
+            inventory
+                .pointer("/session/value")
+                .and_then(serde_json::Value::as_str),
+            Some("wayland")
         );
+        Ok(())
+    }
+
+    #[test]
+    fn native_x11_on_reference_host_is_collected_but_cannot_write_evidence()
+    -> Result<(), Box<dyn Error>> {
+        let workspace = temporary_directory("native-x11-reference")?;
+        let root = workspace.path();
+        let output = "qualification/evidence/native-x11.json".parse::<RepositoryPath>()?;
+        let source =
+            FixturePlatformSource::with_fixture(root, EnvironmentId::X11, "x11-nixos-native");
+
+        let inventory = source.collect()?;
+        assert_eq!(inventory.fields().session.observed_value(), Some("x11"));
+        assert_eq!(
+            inventory.fields().protocol_version.observed_value(),
+            Some("x11-11.0")
+        );
+        assert_no_evidence(root, &output)?;
+        assert!(matches!(
+            inspect_with_source(root, &source, &output),
+            Err(EnvironmentCommandError::EnvironmentMismatch)
+        ));
+        assert_no_evidence(root, &output)?;
         Ok(())
     }
 
