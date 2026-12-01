@@ -1,4 +1,4 @@
-use crate::correlation::{CorrelationEngine, DiagnosticContext};
+use crate::correlation::{CorrelationEngine, CorrelationStamp, DiagnosticContext};
 use crate::counters::{AtomicDiagnosticDropCounts, DiagnosticDropCounts};
 use crate::error::{DiagnosticEmitError, OxyError};
 use crate::record::DiagnosticRecordBuilder;
@@ -68,6 +68,9 @@ impl<S: LocalDiagnosticSink> DiagnosticRecorder<S> {
     /// Stamps, validates, correlates, samples, encodes, and attempts to emit one event using the
     /// recorder's monotonic clock.
     ///
+    /// The engine-stamped timestamp is generated and reserved atomically inside the correlation-state
+    /// lock, so concurrent producers can never reject one another as nonmonotonic.
+    ///
     /// # Errors
     ///
     /// Returns the same validation failures as [`Self::emit`].
@@ -77,7 +80,15 @@ impl<S: LocalDiagnosticSink> DiagnosticRecorder<S> {
         context: DiagnosticContext,
         fields: &[(&str, DiagnosticValue)],
     ) -> Result<DiagnosticEmission, DiagnosticEmitError> {
-        self.emit(event, context, self.correlation.monotonic_ns_now(), fields)
+        let builder = self.validated_builder(event, fields)?;
+        let stamp = match self
+            .correlation
+            .validate_context_now(context, event.declaration().scope())
+        {
+            Ok(stamp) => stamp,
+            Err(rejection) => return Err(self.correlation_error(rejection)),
+        };
+        self.emit_validated(event, builder, stamp)
     }
 
     /// Validates, correlates, samples, encodes, and attempts to emit one event without blocking.
@@ -95,6 +106,23 @@ impl<S: LocalDiagnosticSink> DiagnosticRecorder<S> {
         monotonic_ns: u64,
         fields: &[(&str, DiagnosticValue)],
     ) -> Result<DiagnosticEmission, DiagnosticEmitError> {
+        let builder = self.validated_builder(event, fields)?;
+        let stamp = match self.correlation.validate_context(
+            context,
+            event.declaration().scope(),
+            monotonic_ns,
+        ) {
+            Ok(stamp) => stamp,
+            Err(rejection) => return Err(self.correlation_error(rejection)),
+        };
+        self.emit_validated(event, builder, stamp)
+    }
+
+    fn validated_builder(
+        &self,
+        event: DiagnosticEvent,
+        fields: &[(&str, DiagnosticValue)],
+    ) -> Result<DiagnosticRecordBuilder, DiagnosticEmitError> {
         let mut builder = DiagnosticRecordBuilder::new(event);
         if fields.len() > MAX_DIAGNOSTIC_FIELDS {
             return Err(self.contract_error(crate::error::ContractViolation::TooManyFields));
@@ -104,17 +132,15 @@ impl<S: LocalDiagnosticSink> DiagnosticRecorder<S> {
                 return Err(self.contract_error(violation));
             }
         }
-        let stamp = match self.correlation.validate_context(
-            context,
-            event.declaration().scope(),
-            monotonic_ns,
-        ) {
-            Ok(stamp) => stamp,
-            Err(rejection) => {
-                self.drop_counts.increment_correlation_errors();
-                return Err(DiagnosticEmitError::Correlation(rejection));
-            }
-        };
+        Ok(builder)
+    }
+
+    fn emit_validated(
+        &self,
+        event: DiagnosticEvent,
+        builder: DiagnosticRecordBuilder,
+        stamp: CorrelationStamp,
+    ) -> Result<DiagnosticEmission, DiagnosticEmitError> {
         if !self.admits_for_sampling(event) {
             self.drop_counts.increment_sampled_out();
             return Ok(DiagnosticEmission::SampledOut);
@@ -135,6 +161,14 @@ impl<S: LocalDiagnosticSink> DiagnosticRecorder<S> {
                 }
             }
         }
+    }
+
+    fn correlation_error(
+        &self,
+        rejection: crate::error::CorrelationRejection,
+    ) -> DiagnosticEmitError {
+        self.drop_counts.increment_correlation_errors();
+        DiagnosticEmitError::Correlation(rejection)
     }
 
     fn contract_error(&self, violation: crate::error::ContractViolation) -> DiagnosticEmitError {
