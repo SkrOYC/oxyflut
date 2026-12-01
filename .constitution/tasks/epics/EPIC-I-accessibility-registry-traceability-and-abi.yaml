@@ -1,0 +1,219 @@
+id: I
+name: "Accessibility registry, traceability, and ABI"
+kind: foundation
+priority: 4
+capabilities: [CAP-034, CAP-035, CAP-049]
+depends_on: [E, H, J]
+scope:
+  paths:
+    - qualification/contracts/capability-traceability.json
+    - qualification/contracts/oxyflut-public.rs
+    - qualification/contracts/oxyflut-substrate.h
+    - qualification/contracts/oxyflut-substrate.rs
+    - qualification/contracts/semantic-role-registry.json
+    - qualification/data-models/accessibility-map.schema.json
+    - qualification/fixtures/contracts/accessibility-map
+    - qualification/fixtures/contracts/migration
+    - qualification/fixtures/external-contracts/accessibility/candidate-neutral-role-registry.json
+    - qualification/fixtures/external-contracts/accessibility/candidate-neutral-role-registry.json.sha256
+    - qualification/fixtures/generated-bindings/oxyflut-substrate.rs
+    - qualification/fixtures/generated-bindings/oxyflut-substrate.rs.sha256
+    - qualification/fixtures/native/interface.json
+    - qualification/fixtures/native/layout-probe.c.in
+    - qualification/fixtures/native/layout.x86_64-unknown-linux-gnu.json
+    - xtask/src/contracts/native_tests.rs
+    - xtask/src/contracts/schema.rs
+    - xtask/src/contracts/traceability/edges.rs
+    - xtask/src/contracts/traceability/fixtures.rs
+    - xtask/src/contracts/traceability/mod.rs
+    - xtask/src/contracts/traceability/tests.rs
+    - xtask/src/contracts/traceability/validation.rs
+  tech_spec_patchable: []
+estimated_diff_lines: 2300
+estimate_source: planned
+tickets:
+  - id: OXY-I009
+    title: Land the accessibility-map schema and corpus migration
+    type: Feature
+    effort: 3
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in:
+        - qualification/data-models/accessibility-map.schema.json
+        - qualification/fixtures/contracts/accessibility-map
+        - qualification/fixtures/contracts/migration/accessibility-map-v5-to-v6.expected.json
+        - qualification/fixtures/contracts/migration/accessibility-map-v5-to-v6.input.json
+        - xtask/src/contracts/schema.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if keyed-role provenance or text-layout generation needs a term or contract absent from Stage 3; route the gap to Stage 3."
+    description: "Apply T1.3 and T2.2 as one schema and corpus migration. Add keyed forward roles, registry provenance, text-layout generation, supersession coverage, and the required migration pair."
+    acceptance:
+      mode: contract_test
+      evidence: "ACCESSIBILITY_MAP_SCHEMA, run_fixture_corpus, discover_contract_instances, and validate_migration_fixture accept the v6 corpus and reject invalid keyed-role, provenance, and migration inputs."
+    flows: [deliver-accessible-text-editing, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-I012
+    title: Land semantic-role contracts and the registry artifact
+    type: Feature
+    effort: 3
+    depends_on: [OXY-I009]
+    category: Feature-Evolution
+    scope:
+      in:
+        - qualification/contracts/capability-traceability.json
+        - qualification/contracts/oxyflut-public.rs
+        - qualification/contracts/oxyflut-substrate.h
+        - qualification/contracts/oxyflut-substrate.rs
+        - qualification/contracts/semantic-role-registry.json
+        - qualification/fixtures/external-contracts/accessibility/candidate-neutral-role-registry.json
+        - qualification/fixtures/external-contracts/accessibility/candidate-neutral-role-registry.json.sha256
+        - xtask/src/contracts/schema.rs
+        - xtask/src/contracts/traceability/edges.rs
+        - xtask/src/contracts/traceability/validation.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a generated symbol, registry value, or physical test location differs across the approved contracts; route the gap to Stage 3."
+    description: "Apply T3.1, T3.1a, and T7.1. Bind CAP-SEM to the registry, generate matching role definitions in every approved contract, and preserve the candidate-neutral registry artifact and digest outside the upstream-fixture convention. Advance the committed-instance count from six to seven with the registry instance."
+    acceptance:
+      mode: contract_test
+      evidence: "discover_contract_instances, validate_required_symbol_edges, and the generated-role contract test require every registry name and code in each approved contract and the candidate-neutral registry artifact."
+    flows:
+      - deliver-accessible-text-editing
+      - create-custom-controls
+      - qualify-rendering-substrate
+    certainty: assumed
+    status: planned
+  - id: OXY-I018
+    title: Reconcile traceability edges and migration assertions
+    type: Chore
+    effort: 3
+    depends_on: [OXY-I009, OXY-I012]
+    category: Correctness
+    scope:
+      in:
+        - qualification/fixtures/contracts/migration
+        - xtask/src/contracts/traceability/edges.rs
+        - xtask/src/contracts/traceability/fixtures.rs
+        - xtask/src/contracts/traceability/mod.rs
+        - xtask/src/contracts/traceability/tests.rs
+        - xtask/src/contracts/traceability/validation.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if an exact edge or migration pair has no named source landing; return to that ticket."
+    description: Apply T5.5 and T5.6 after their schema and corpus sources settle. Update the accessibility registry edges and named migration-pair validation.
+    acceptance:
+      mode: contract_test
+      evidence: |
+        ACCESSIBILITY_MAP_SCHEMA, REQUIRED_ACCESSIBILITY_CATEGORIES, validate_required_symbol_edges, and validate_migration_fixture reject incorrect edges, source bytes, expected bytes, and v6 migration output.
+        Check both the accessibility-map v5-to-v6 pair and the v6-to-v7 qualification-lock pair. Keep the original inputs for both migrations.
+    flows: [deliver-accessible-text-editing, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-I019
+    title: Regenerate ABI and binding artifacts
+    type: Chore
+    effort: 3
+    depends_on: [OXY-I012]
+    category: Correctness
+    scope:
+      in:
+        - qualification/contracts/oxyflut-substrate.h
+        - qualification/fixtures/generated-bindings/oxyflut-substrate.rs
+        - qualification/fixtures/generated-bindings/oxyflut-substrate.rs.sha256
+        - qualification/fixtures/native/interface.json
+        - qualification/fixtures/native/layout-probe.c.in
+        - qualification/fixtures/native/layout.x86_64-unknown-linux-gnu.json
+        - xtask/src/contracts/native_tests.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a header, layout fixture, or generated binding differs from the approved ABI contract; route the gap to Stage 3."
+    description: "Apply T5.4, T8.1, and T8.2. Advance the C ABI to 11, regenerate the native layout fixture and generated-bindings golden after the semantic-role constants settle, and update the ABI rejection assertion."
+    acceptance:
+      mode: contract_test
+      evidence: "abi_seven_through_ten_fail_before_callbacks_install, validate_interface, layout validation, validate_bindings, and the generated-role contract test accept ABI 11 and reject every earlier ABI before callbacks install."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

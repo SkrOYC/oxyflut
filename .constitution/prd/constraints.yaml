@@ -1,0 +1,299 @@
+constraints:
+  - id: NFC-01
+    legacy_id: CON-PERF-001
+    class: performance
+    statement: Layout and paint submission must fit the frame budget on each reference configuration.
+    scale: Application-owned layout and paint-submission time per measured frame.
+    meter: Maximum of 20 per-launch nearest-rank 99th percentiles after 300 warmup and 500 measured frames per launch.
+    goal: At most 2.0 ms.
+    stretch: "At least 30% headroom."
+    fail: More than 2.0 ms on any reference configuration.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-02
+    legacy_id: CON-PERF-002
+    class: performance
+    statement: Steady-state application-owned paint traversal must finish without a global heap allocation.
+    scale: Global heap allocations during steady-state application-owned paint traversal.
+    meter: "Count allocations across 10,000 measured frames after cache warmup."
+    goal: Zero allocations in every frame.
+    stretch: Not applicable.
+    fail: Any allocation in a measured frame.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-03
+    legacy_id: CON-PERF-003
+    class: performance
+    statement: Cold launches must reach the first complete acknowledged frame within the startup budget.
+    scale: Cold launch to first complete acknowledged frame.
+    meter: Maximum of 60 independent cold launches from process entry to presentation feedback.
+    goal: At most 50 ms.
+    stretch: "At least 30% headroom."
+    fail: More than 50 ms on any reference configuration.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-04
+    legacy_id: CON-MEM-001
+    class: performance
+    statement: The one-view and two-view idle baselines must each meet the memory budget.
+    scale: Idle resident memory for one-view and two-view processes.
+    meter: Maximum of 10 per-launch nearest-rank 95th percentiles from 60 samples taken once per second after a 10-second idle wait.
+    goal: At most 25 MiB for each baseline.
+    stretch: "At least 30% headroom."
+    fail: More than 25 MiB for either baseline on any reference configuration.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-05
+    legacy_id: CON-SIZE-001
+    class: archetype
+    statement: The compressed unsigned runtime must fit the distribution size budget.
+    scale: Compressed canonical unsigned runtime payload.
+    meter: "Direct byte count of the reproducible release archive, excluding application assets and separate debug symbols."
+    goal: At most 75 MiB.
+    stretch: "At least 30% headroom."
+    fail: More than 75 MiB on any Tier 1 environment.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-06
+    legacy_id: CON-SIZE-002
+    class: archetype
+    statement: The installed unsigned runtime must fit the installed size budget.
+    scale: Installed canonical unsigned runtime payload.
+    meter: Sum of regular-file payload bytes from the canonical manifest.
+    goal: At most 300 MiB.
+    stretch: "At least 30% headroom."
+    fail: More than 300 MiB on any Tier 1 environment.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-07
+    legacy_id: CON-FRM-001
+    class: performance
+    statement: Each continuously animated view must track the presentation opportunities of its associated display.
+    scale: Presented frames relative to independently observed presentation opportunities for each continuously animated view.
+    meter: One-to-one causal matching during a frozen 10-second display epoch after settling.
+    goal: "Match 95% to 100% of eligible opportunities with a 95th-percentile interval error no greater than 10%."
+    stretch: "Match 100% with a 95th-percentile interval error no greater than 5%."
+    fail: "Less than 95%, more than 100%, an unmatched presentation, or interval error above 10%."
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-08
+    legacy_id: CON-FRM-002
+    class: performance
+    statement: An idle peer view must stay idle until invalidated.
+    scale: Rendering by an idle peer view.
+    meter: Count frames after settling and before explicit invalidation.
+    goal: Zero frames.
+    stretch: Not applicable.
+    fail: Any rendered frame.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-09
+    legacy_id: CON-REC-001
+    class: reliability
+    statement: A resized view must present correctly sized output within the destination display deadline.
+    scale: Resize recovery.
+    meter: From the later of the final resize event and resource availability to acknowledged correctly sized output.
+    goal: At most two destination-display refresh intervals.
+    stretch: One refresh interval.
+    fail: More than two refresh intervals.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-10
+    legacy_id: CON-REC-002
+    class: reliability
+    statement: A view must restore valid output after surface loss within the recovery deadline.
+    scale: Surface-loss recovery.
+    meter: From an externally observed surface-loss event to acknowledged valid output.
+    goal: At most 250 ms.
+    stretch: At most 125 ms.
+    fail: More than 250 ms.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-11
+    legacy_id: CON-REC-003
+    class: reliability
+    statement: A view must restore valid output after resume or a display-topology change within the recovery deadline.
+    scale: Resume or display-topology recovery.
+    meter: From the operating-system event to acknowledged valid output.
+    goal: At most 500 ms.
+    stretch: At most 250 ms.
+    fail: More than 500 ms.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-12
+    legacy_id: CON-REC-004
+    class: reliability
+    statement: A view must restore valid output after recoverable graphics-device loss within the recovery deadline.
+    scale: Recoverable graphics-device-loss recovery.
+    meter: From the external device-loss event to acknowledged valid output.
+    goal: At most 2 seconds.
+    stretch: At most 1 second.
+    fail: More than 2 seconds.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-13
+    legacy_id: CON-REC-005
+    class: reliability
+    statement: Graphics allocations during recovery must stay within the transient memory budget.
+    scale: Transient recovery memory.
+    meter: Maximum recovery allocation relative to steady-state graphics allocation.
+    goal: At most 2x steady state.
+    stretch: At most 1.5x steady state.
+    fail: More than 2x steady state.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-14
+    legacy_id: CON-REC-006
+    class: reliability
+    statement: Recovery must bound recreation attempts and report terminal failure when attempts run out.
+    scale: Consecutive recreation attempts for any recoverable fault.
+    meter: Count attempts from the first fault event through success or terminal failure.
+    goal: "At most three attempts, followed by a structured terminal error if recovery fails."
+    stretch: Recovery on the first attempt.
+    fail: A fourth attempt or no structured terminal error.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-15
+    legacy_id: CON-REC-007
+    class: reliability
+    statement: Recovery must release superseded resources within the deadline after success or terminal failure.
+    scale: Lifetime of resources superseded during recovery.
+    meter: Measure from acknowledged recovery success or terminal failure until release.
+    goal: At most 500 ms.
+    stretch: At most 250 ms.
+    fail: More than 500 ms.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-16
+    legacy_id: CON-DET-001
+    class: reliability
+    statement: Repeated rendering in the pinned reference environment must reproduce the approved output.
+    scale: Rendering repeatability in a pinned reference environment.
+    meter: Compare encoded raster output from 20 repeated runs. A targeted pixel invariant can replace a whole-view baseline only when preserved evidence shows equal regression sensitivity.
+    goal: Byte-identical output or exact satisfaction of an approved targeted invariant.
+    stretch: Not applicable.
+    fail: Any byte difference outside an approved invariant or any invariant failure.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-17
+    legacy_id: CON-DET-002
+    class: compatibility
+    statement: Rendered output across platforms or rendering families must meet the predeclared comparison threshold.
+    scale: Rendering agreement across platforms or rendering families.
+    meter: Apply a predeclared channel threshold or perceptual metric to platform-specific baselines.
+    goal: Every image stays within the frozen threshold.
+    stretch: "At least 30% threshold headroom."
+    fail: Any image exceeds the threshold.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-18
+    legacy_id: CON-UPG-001
+    class: cost
+    statement: Two consecutive substrate upgrades must fit the budget for engineering time and manually resolved files.
+    scale: Maintenance across two consecutive substrate upgrades.
+    meter: Sum attributable engineering time and manually resolved non-generated files across the same two transitions.
+    goal: At most 10 person-days and 40 files.
+    stretch: At most 2 person-days and 10 files.
+    fail: Either goal is exceeded.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-19
+    legacy_id: CON-COMP-001
+    class: compatibility
+    statement: The production payload and application must run independently of a secondary application runtime.
+    scale: Production application dependence on a secondary application runtime.
+    meter: "Inspect process startup, the complete linked production payload, and executed application code."
+    goal: "The production payload omits the runtime, the runtime doesn't start, and application code doesn't execute through it."
+    stretch: Not applicable.
+    fail: "The payload contains the runtime, the runtime starts, or application code executes through it."
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-20
+    legacy_id: CON-SAFE-001
+    class: security
+    statement: "Each unsafe boundary must meet its memory, thread, and lifecycle safety obligations."
+    scale: Unsafe-boundary memory and thread safety.
+    meter: "Layout conformance, ownership, reentrancy, teardown, sanitizer, and stress evidence for every boundary."
+    goal: "No unresolved panic, exception crossing, sanitizer report, deadlock, use-after-free, or double release."
+    stretch: Independent audit finds no unresolved medium-or-higher issue.
+    fail: Any unresolved boundary failure.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-21
+    legacy_id: CON-SEC-001
+    class: security
+    statement: Each implemented untrusted parser ingress must satisfy the robustness gate.
+    scale: Robustness of each implemented untrusted parser ingress.
+    meter: At least 24 CPU-hours of frozen-corpus fuzzing per ingress with memory and undefined-behavior instrumentation.
+    goal: "No unresolved crash, timeout beyond 5 seconds, resource-cap breach, or instrumentation report."
+    stretch: Repeat the campaign independently.
+    fail: Any unresolved finding.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-22
+    legacy_id: CON-SEC-002
+    class: reliability
+    statement: Concurrent callbacks and teardown must preserve thread safety and lifecycle guarantees.
+    scale: Concurrent callback and teardown robustness.
+    meter: At least 8 CPU-hours of concurrency instrumentation where the environment supports it.
+    goal: "No unresolved race, deadlock, or lifecycle failure."
+    stretch: Repeat the campaign independently.
+    fail: Any unresolved finding.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-23
+    legacy_id: CON-SEC-003
+    class: security
+    statement: Dependency vulnerability triage and disposition must meet the deadlines for each severity.
+    scale: Dependency vulnerability response.
+    meter: Measure time from disclosure or detection to applicability triage and from applicability confirmation to remediation or risk acceptance.
+    goal: "Triage critical issues within 1 business day, high issues within 3 business days, and medium issues within 30 calendar days. Remediate critical issues within 7 calendar days and high issues within 14 calendar days. Remediate or accept medium risk within 90 calendar days."
+    stretch: Remediate critical issues within 3 days and high issues within 7 days.
+    fail: "A critical or high issue misses either deadline, or a medium issue has no disposition within 90 days."
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-24
+    legacy_id: CON-PRV-001
+    class: privacy
+    statement: Production diagnostics must exclude raw private content from fields and collection paths.
+    scale: Raw private content in production diagnostics.
+    meter: "Inspect schemas, build variants, and captured records for clipboard, entered text, composition, and accessibility content."
+    goal: Zero raw private-content fields or collection paths.
+    stretch: Not applicable.
+    fail: Any raw private content is collected.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-25
+    legacy_id: CON-DIA-001
+    class: performance
+    statement: "Local diagnostics must meet the CPU, peak resident memory, and frame-time overhead limits."
+    scale: Privacy-safe local-diagnostics overhead.
+    meter: Maximum of 20 matched-pair differences over a frozen 60-second workload.
+    goal: "Less than 1 percentage point CPU, 1 MiB peak resident memory, and 0.05 ms 99th-percentile frame time."
+    stretch: Half each limit.
+    fail: Any goal is met or exceeded.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-26
+    legacy_id: CON-DST-001
+    class: operability
+    statement: Independent builders must reproduce the unsigned release payload and required metadata.
+    scale: Reproducibility of unsigned release artifacts and metadata.
+    meter: "Compare cryptographic hashes from two independent builders for the canonical payload, software bill of materials, notices, and provenance subject."
+    goal: Exact equality.
+    stretch: An external builder also reproduces every item.
+    fail: Any required item differs or fails validation.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+  - id: NFC-27
+    legacy_id: CON-LIC-001
+    class: operability
+    statement: Every packaged item must have a resolved license obligation and the required notices or offers.
+    scale: Fulfillment of release license obligations.
+    meter: "Trace every packaged source, binary, font, data file, shader, and generated tool to its license and required notices or offers."
+    goal: "100% coverage."
+    stretch: Independent review finds no omission.
+    fail: Any packaged item lacks a resolved obligation.
+    certainty: assumed
+    assumption: Qualification must verify this target with frozen inputs and preserved measurements for each applicable candidate and environment.
+deferred: []

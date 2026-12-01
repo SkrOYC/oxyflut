@@ -1,7 +1,16 @@
-# Text indexing and geometry
+---
+id: ADR-0007
+status: accepted
+date: 2026-08-26
+certainty: settled
+evidence:
+  kind: ruling
+  ref: "4bc8c6f"
+  date: 2026-08-26
+  note: "The owner adopted the explicit text index and layout-generation contract."
+---
 
-- **Status:** accepted for Phase 3A
-- **Date:** 2026-08-26
+# Text indexing and geometry
 
 ## Context
 

@@ -1,7 +1,16 @@
-# Rust toolchain
+---
+id: ADR-0002
+status: accepted
+date: 2026-08-26
+certainty: settled
+evidence:
+  kind: ruling
+  ref: "4bc8c6f"
+  date: 2026-08-26
+  note: "The owner adopted Rust 1.98.0, edition 2024, resolver version 3, and exact Phase 3A dependency pins. Cargo.toml and rust-toolchain.toml implement the toolchain decision."
+---
 
-- **Status:** accepted for Phase 3A
-- **Date:** 2026-08-26
+# Rust toolchain
 
 ## Context
 

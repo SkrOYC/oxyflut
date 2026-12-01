@@ -1,6 +1,9 @@
+---
+decision: rejected
+date: 2026-08-26
+ruling: ".constitution/reports/2026-08-09-interview-prd.md#r-15-out-of-scope-boundaries (R-15)"
+---
+
 # Secondary application runtime
 
-- **Context:** A rendering foundation can include a separate application runtime and package ecosystem.
-- **Decision:** rejected.
-- **Reason:** Production Oxyflut applications require one application model and must not start or execute application code through a secondary application runtime.
-- **Consequences:** Downstream stages must not add secondary-runtime application or package execution without a product-requirements Evolution pass.
+Production applications run under one application model. A rendering foundation can include sources and build definitions for another language. The production payload must omit the secondary runtime and must never start it or execute application or package code through it. Changing the runtime boundary requires a product revision. [Product ruling](../../reports/2026-08-09-interview-prd.md#r-15-out-of-scope-boundaries)

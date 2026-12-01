@@ -1,0 +1,128 @@
+id: J
+name: Layout prequalification contracts and validator
+kind: foundation
+priority: 5
+capabilities: [CAP-008, CAP-009, CAP-049]
+depends_on: [E]
+scope:
+  paths:
+    - ".constitution/tech-spec/adrs/ADR-0005-platform-hosts.md"
+    - qualification/contracts/oxyflut-public.rs
+    - qualification/contracts/oxyflut-qualification.rs
+    - qualification/data-models/README.md
+    - qualification/data-models/layout-prequalification-run.schema.json
+    - qualification/data-models/layout-prequalification-suite.schema.json
+    - qualification/data-models/layout-qualification-record.schema.json
+    - qualification/fixtures/contracts/layout-prequalification-run
+    - qualification/fixtures/contracts/layout-prequalification-suite
+    - qualification/fixtures/contracts/layout-qualification-record
+    - qualification/fixtures/layout-prequalification
+    - xtask/src/commands/contracts.rs
+    - xtask/src/commands/layout_prequalification.rs
+    - xtask/src/commands/mod.rs
+    - xtask/src/contracts/schema.rs
+    - xtask/src/main.rs
+    - xtask/tests/cli_output.rs
+  tech_spec_patchable:
+    - ".constitution/tech-spec/adrs/ADR-0005-platform-hosts.md"
+estimated_diff_lines: 2400
+estimate_source: planned
+tickets:
+  - id: OXY-J010
+    title: "Land the layout prequalification schemas, corpus, and validator"
+    type: Feature
+    effort: 5
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in:
+        - qualification/data-models/layout-prequalification-run.schema.json
+        - qualification/data-models/layout-prequalification-suite.schema.json
+        - qualification/data-models/layout-qualification-record.schema.json
+        - qualification/fixtures/contracts/layout-prequalification-run
+        - qualification/fixtures/contracts/layout-prequalification-suite
+        - qualification/fixtures/contracts/layout-qualification-record
+        - qualification/fixtures/layout-prequalification
+        - xtask/src/commands/layout_prequalification.rs
+        - xtask/src/commands/mod.rs
+        - xtask/src/contracts/schema.rs
+        - xtask/src/main.rs
+        - xtask/tests/cli_output.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock LOCK_PATH --corpus CORPUS_PATH --suite-schema SUITE_SCHEMA_PATH --suite SUITE_PATH --output RESULT_PATH
+      expected: "`exit 0` and one schema-valid suite result at `RESULT_PATH` for the valid fixture. Each invalid fixture exits `1`. The supplied lock stays unchanged."
+    stop_conditions:
+      - "STOP if the null-substrate candidate shape or nullable paint-submission field lacks an approved Stage 3 schema definition; route the gap to Stage 3."
+    description: "Apply T1.5, T2.3, T2.5, and T3.4b after OXY-E011 lands the authoritative v7 lock schema. Register `layout-prequalification validate` in `CommandRoute`, `dispatch`, and `execute`, and cover the route in the dispatcher tests. Add the three schemas and their corpora, and advance the schema count from 20 to 23. Classify the custom fixture directory separately from schema corpora. Implement the six-tuple Wayland matrix and the null paint arithmetic in ADR-0011. Exercise the public command with a synthetic snapshot validated against the committed v7 lock schema. Bind the fixture corpus and revised schema bytes in that snapshot so validation can run before OXY-K022 verifies the staged artifacts and schema digests and OXY-N015 binds them in the active lock."
+    acceptance:
+      mode: contract_test
+      evidence: |
+        The schema corpus passes with schema_count=23. The dispatcher preserves the command's arguments. The public layout-prequalification validate command accepts the complete six-tuple synthetic suite with a snapshot that passes the committed v7 lock schema. It exits 1 for a snapshot that violates the v7 schema even when the suite binds the matching snapshot digest.
+        The custom validator rejects a missing, duplicate, extra, failed, or mismatched tuple. It rejects unbound snapshot, source, host, flags, or schema bytes, missing frames or transactions, non-null paint, and altered aggregates or percentiles.
+    flows: [verify-interface-headlessly, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-J014
+    title: Land layout public-contract and inventory changes
+    type: Feature
+    effort: 3
+    depends_on: [OXY-J010]
+    category: Correctness
+    scope:
+      in:
+        - ".constitution/tech-spec/adrs/ADR-0005-platform-hosts.md"
+        - qualification/contracts/oxyflut-public.rs
+        - qualification/contracts/oxyflut-qualification.rs
+        - qualification/data-models/README.md
+        - xtask/src/commands/contracts.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a public field, harness operation, or inventory compatibility rule lacks an approved Stage 3 contract; route the gap to Stage 3."
+    description: "Apply T3.4, T3.4a, and T3.4d. Add `attempted_ordinary_visits`, `LayoutTransactionCounters`, and `CandidateProbe::run_layout_fixture`; add the external-client Rust-contract assertion; update the platform-host ADR text; and update the durable-data inventory."
+    acceptance:
+      mode: contract_test
+      evidence: "The rust-contract family constructs LayoutResult with attempted_ordinary_visits and type-checks CandidateProbe::run_layout_fixture. The schema inventory lists the layout and semantic-role records with their approved compatibility rules."
+    flows:
+      - create-custom-controls
+      - verify-interface-headlessly
+      - qualify-rendering-substrate
+    certainty: assumed
+    status: planned

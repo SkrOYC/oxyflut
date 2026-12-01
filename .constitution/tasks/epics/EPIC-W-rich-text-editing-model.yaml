@@ -1,0 +1,58 @@
+id: W
+name: Rich-text editing model
+kind: product
+priority: 20
+capabilities: [CAP-029, CAP-030]
+depends_on: [AD]
+scope:
+  paths: [crates/oxyflut-text]
+  tech_spec_patchable: []
+estimated_diff_lines: 1500
+estimate_source: planned
+tickets:
+  - id: OXY-W006
+    title: Implement the rich-text editing model
+    type: Feature
+    effort: 5
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in: [crates/oxyflut-text]
+      out:
+        - Cargo.lock
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 test -p CRATE --all-features
+      expected: "`exit 0` after replacing `CRATE` with `oxyflut-text`."
+    stop_conditions:
+      - "STOP if an editing operation needs a public type or function absent from `qualification/contracts/oxyflut-public.rs`; route the gap to Stage 3."
+      - "STOP if geometry realization requires a rendering substrate candidate; retain it for substrate-qualified work."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Implement the CAP-TXT-002 and CAP-TXT-003 model layer: checked indices, grapheme and word boundaries, selection geometry contract ownership, insertion, deletion, undo, redo, and selection state. Keep geometry realization substrate-qualified. Implement and verify the interface in its owning crate. OXY-AC001 publishes the reviewed public reexports. Use the Unicode Segmentation dependency from OXY-AD001 for grapheme and word boundaries."
+    acceptance:
+      mode: contract_test
+      evidence: |
+        EditableText contract tests accept checked insertion, replacement, selection, grapheme deletion, word deletion, undo, and redo.
+        Boundary tests reject indices that split an invalid text unit and preserve the prior text and selection.
+        The model exposes the approved geometry contract without realizing geometry through a rendering substrate candidate.
+        The separate `cargo +1.98.0 clippy --workspace --all-targets --all-features -- -D warnings` check succeeds.
+    flows: [deliver-accessible-text-editing]
+    certainty: assumed
+    status: planned

@@ -40,9 +40,9 @@ Accessibility, international text, multi-window behavior, recovery, and determin
 The project documentation traces product requirements into architecture, technical contracts, and implementation tasks:
 
 - [Product vision](.constitution/prd/vision.md)
-- [Product capabilities](.constitution/prd/capabilities.md)
+- [Product capabilities](.constitution/prd/capabilities.yaml)
 - [Architecture strategy](.constitution/architecture/strategy.md)
-- [Logical boundaries](.constitution/architecture/containers.md)
-- [Technical stack](.constitution/tech-spec/stack.md)
+- [Logical boundaries](.constitution/architecture/boundaries.yaml)
+- [Technical stack](.constitution/tech-spec/stack.yaml)
 - [Contracts and data models](.constitution/tech-spec/data-models/README.md)
 - [Implementation plan](.constitution/tasks/critical-path.md)

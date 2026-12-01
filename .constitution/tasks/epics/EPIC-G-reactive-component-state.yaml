@@ -1,0 +1,57 @@
+id: G
+name: Reactive component state
+kind: product
+priority: 15
+capabilities: [CAP-001, CAP-002, CAP-003, CAP-004, CAP-005, CAP-006]
+depends_on: [AD]
+scope:
+  paths: [crates/oxyflut-runtime]
+  tech_spec_patchable: []
+estimated_diff_lines: 1600
+estimate_source: planned
+tickets:
+  - id: OXY-G001
+    title: Implement reactive component state
+    type: Feature
+    effort: 5
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in: [crates/oxyflut-runtime]
+      out:
+        - Cargo.lock
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 test -p CRATE --all-features
+      expected: "`exit 0` after replacing `CRATE` with `oxyflut-runtime`."
+    stop_conditions:
+      - "STOP if a public type or function would be needed that `qualification/contracts/oxyflut-public.rs` does not define; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Implement CAP-CMP-001 through CAP-CMP-006: mutable reactive state, cached derived values, lifecycle-bound effects, nested batching, dependency-scoped updates, and idempotent teardown. Implement and verify the interface in its owning crate. OXY-AC001 publishes the reviewed public reexports. Use the approved SlotMap and Proptest dependencies from OXY-AD001."
+    acceptance:
+      mode: contract_test
+      evidence: |
+        Contract tests exercise Signal, Memo, EffectHandle, ApplicationRuntime.batch, owner-scoped dependency updates, and teardown against qualification/contracts/oxyflut-public.rs.
+        Proptest invariants preserve prior committed state after a failed batch, publish no intermediate state, and reject stale owner work.
+        The separate `cargo +1.98.0 clippy --workspace --all-targets --all-features -- -D warnings` check succeeds.
+      supplementary: [invariant]
+    flows: [build-desktop-interface]
+    certainty: assumed
+    status: planned

@@ -1,0 +1,50 @@
+id: AD
+name: Shared runtime dependency foundation
+kind: tooling
+priority: 26
+capabilities: []
+depends_on: []
+scope:
+  paths:
+    - Cargo.lock
+    - Cargo.toml
+    - crates/oxyflut-layout/Cargo.toml
+    - crates/oxyflut-runtime/Cargo.toml
+    - crates/oxyflut-text/Cargo.toml
+  tech_spec_patchable: []
+estimated_diff_lines: 40
+estimate_source: planned
+tickets:
+  - id: OXY-AD001
+    title: "Resolve the pinned runtime, layout, and editing dependencies"
+    type: Chore
+    effort: 1
+    depends_on: []
+    scope:
+      in:
+        - Cargo.lock
+        - Cargo.toml
+        - crates/oxyflut-layout/Cargo.toml
+        - crates/oxyflut-runtime/Cargo.toml
+        - crates/oxyflut-text/Cargo.toml
+      out:
+        - crates/oxyflut/Cargo.toml
+        - crates/oxyflut-layout/src
+        - crates/oxyflut-runtime/src
+        - crates/oxyflut-text/src
+        - qualification
+    verification:
+      command: cargo +1.98.0 deny check licenses bans sources
+      expected: Exit 0 with the resolved workspace dependency graph accepted.
+    stop_conditions:
+      - "If the exact approved requirements or minimal features cannot resolve under the workspace dependency policy, route the resolution gap to Stage 3 before changing a pin or policy."
+    description: "Prepare the approved shared-runtime dependencies before OXY-G001, OXY-S003, and OXY-W006. Use exact workspace requirements for `proptest =1.11.0`, `slotmap =1.1.1`, and `unicode-segmentation =1.13.3` from the Stage 3 stack. Add Proptest with the `std` feature as a development dependency of the runtime and layout crates. Add SlotMap to the runtime crate for owner generations and Unicode Segmentation to the text crate for grapheme and word boundaries. Keep default features disabled and resolve the three packages in one Cargo.lock update."
+    acceptance:
+      mode: runbook_probe
+      evidence: "The manifests distinguish Proptest development dependencies from the runtime SlotMap and text Unicode Segmentation dependencies. Cargo.lock resolves the three exact specified versions without substituting transitive versions for the direct requirements. Cargo Deny accepts the graph. Run `cargo +1.98.0 test -p CRATE --all-features` with `oxyflut-runtime`, `oxyflut-layout`, and `oxyflut-text` as CRATE. Each resolves and passes without another lockfile edit."
+    flows:
+      - build-desktop-interface
+      - create-custom-controls
+      - deliver-accessible-text-editing
+    certainty: assumed
+    status: planned

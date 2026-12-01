@@ -1,0 +1,55 @@
+id: X
+name: Platform callback normalization
+kind: product
+priority: 21
+capabilities: [CAP-036]
+depends_on: []
+scope:
+  paths: [crates/oxyflut-platform]
+  tech_spec_patchable: []
+estimated_diff_lines: 950
+estimate_source: planned
+tickets:
+  - id: OXY-X007
+    title: Implement Platform integration normalization and serialization skeleton
+    type: Feature
+    effort: 3
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in: [crates/oxyflut-platform]
+      out:
+        - Cargo.lock
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 test -p CRATE --all-features
+      expected: "`exit 0` after replacing `CRATE` with `oxyflut-platform`."
+    stop_conditions:
+      - "STOP if callback serialization, normalization, timestamp, or ownership behavior needs a public contract absent from `qualification/contracts/oxyflut-public.rs`; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Implement the substrate-neutral Platform integration skeleton. Serialize callback intake and normalize window, display, input, lifecycle, and presentation feedback before application state changes. Expose a normalized test interface for candidate adapters without giving the adapter policy ownership. Implement and verify the interface in its owning crate. OXY-AC001 publishes the reviewed public reexports."
+    acceptance:
+      mode: contract_test
+      evidence: |
+        Contract tests serialize reentrant callback intake, normalize each declared event to the approved interface, and reject callback data after its owner begins teardown. Candidate-facing tests consume the normalized interface without mutating application state through callback intake.
+        The separate `cargo +1.98.0 clippy --workspace --all-targets --all-features -- -D warnings` check succeeds.
+    flows: [run-independent-windows]
+    certainty: assumed
+    status: planned

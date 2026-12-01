@@ -1,6 +1,10 @@
+---
+decision: deferred
+date: 2026-08-29
+ruling: "PR #5, PRD qualification sequence (3b7c9c0, clarified in fcd38ad)"
+revisit_when: A product revision changes the sequential fallback policy.
+---
+
 # Parallel candidate qualification
 
-- **Context:** Both substrate candidates could enter the frozen suite at the same time.
-- **Decision:** deferred.
-- **Reason:** The declared qualification sequence evaluates the integrated candidate first; its hard-gate eligibility failure in the first Tier 1 environment triggers sequential focused-candidate qualification under that sequence, not parallel qualification.
-- **Consequences:** Downstream stages must not require parallel candidate qualification. Reintroducing it requires a Stage 1 Evolution pass.
+The integrated candidate enters the frozen suite first. Its failure of hard-gate eligibility in Wayland triggers sequential qualification of the focused candidate. Evaluating both candidates concurrently requires a product revision. [Product qualification policy](../qualification-policy.md)

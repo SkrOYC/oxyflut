@@ -2,56 +2,28 @@
 
 ## Application developer
 
-The application developer is the primary actor. They integrate Oxyflut into a desktop application and work through its safe public surface.
-
-- **Goals:** Build responsive interfaces, create custom controls and layouts, manage application state, test behavior deterministically, and ship signed desktop artifacts.
-- **Context:** The developer can target several desktop environments and expects one coherent application model across them.
-- **Frictions:** Platform behavior differs, unsafe rendering boundaries are difficult to audit, and incomplete text or accessibility behavior appears late in delivery.
+The primary actor integrates Oxyflut into a desktop application. They need one safe public surface for application state, platform services, rendering, and interaction across desktop environments. They build responsive interfaces and custom controls, verify their behavior headlessly, diagnose failures locally, and ship signed artifacts. Differences in platform behavior can surface late in text editing, accessibility, and graphics recovery. [Jobs](jobs.yaml)
 
 ## Framework extension author
 
-The framework extension author builds reusable components, layout policies, input recognizers, and drawing abstractions for application developers.
-
-- **Goals:** Express advanced behavior without raw substrate handles, retain deterministic ownership, and preserve compatibility across substrate upgrades.
-- **Context:** Extensions can participate in performance-sensitive layout, painting, semantics, and interaction paths.
-- **Frictions:** Hidden allocations, ambiguous lifecycle ownership, and platform-specific behavior can make an extension unsafe or unpredictable.
+An extension author delivers reusable components, layout policies, input recognizers, or drawing abstractions through the safe public surface. Layout, painting, semantics, and input handling all run on performance-sensitive paths. Authors need predictable resource ownership and compatibility across substrate upgrades to deliver extensions that application developers can use safely.
 
 ## Application user
 
-The application user interacts with an Oxyflut application through pointer, keyboard, touch, text input, and display output.
-
-- **Goals:** Complete tasks with responsive input, correct text, predictable window behavior, and preserved state during display changes.
-- **Context:** Users can move views between displays, change refresh rates, use several input devices, and work in several languages.
-- **Frictions:** Missed frames, broken composition, lost selection, focus errors, and failed recovery interrupt their work.
+An application user works with pointer, keyboard, touch, and text input, sometimes in several languages or across displays with different refresh rates. Their work depends on responsive input, correct text, stable selection and focus, and preserved state when a window changes displays or its output recovers.
 
 ## Assistive-technology user
 
-The assistive-technology user operates the application through a screen reader, keyboard traversal, or another operating-system accessibility service.
-
-- **Goals:** Discover content, understand names and states, navigate in a meaningful order, edit text, and invoke actions independently.
-- **Context:** Accessibility focus and input focus can differ. Text indices, relationships, and actions cross system boundaries.
-- **Frictions:** Missing properties, stale nodes, incorrect action routing, and inaccessible custom controls block task completion.
+An assistive-technology user discovers content, navigates, edits text, and invokes actions through a keyboard, screen reader, or another accessibility service. Accessibility focus can differ from input focus. Stale nodes, missing role properties, and actions routed to the wrong view can prevent a user from completing a task.
 
 ## Release maintainer
 
-The release maintainer builds, verifies, signs, packages, and updates Oxyflut artifacts and their rendering substrate.
-
-- **Goals:** Reproduce unsigned payloads, fulfill license obligations, apply security fixes promptly, and keep upgrades within the maintenance budget.
-- **Context:** Every Tier 1 environment has different packaging and signing requirements.
-- **Frictions:** Large dependency graphs, private boundaries, generated artifacts, and platform-specific failures increase upgrade risk.
+A release maintainer verifies, signs, packages, and updates Oxyflut and its rendering substrate for each Tier 1 environment. They need reproducible unsigned payloads, complete license obligations, timely security fixes, and measured upgrade costs. They collect qualification evidence to determine when a candidate can advance or a release can ship. [Qualification policy](qualification-policy.md)
 
 ## Operating environment
 
-The operating environment is a non-human actor that supplies windows, displays, input, accessibility services, memory pressure, and lifecycle events.
-
-- **Goals:** Enforce platform contracts and resource ownership while accepting valid application requests.
-- **Context:** Events can be asynchronous, reordered across subsystems, unavailable on some environments, or accompanied by surface and device invalidation.
-- **Frictions:** Candidate implementations can assume capabilities that the environment doesn't expose or can lose state during asynchronous transitions.
+The operating environment supplies windows, displays, input, accessibility services, memory-pressure notifications, and lifecycle events. It enforces platform contracts and resource ownership. Events can arrive asynchronously or in a different order across services. A loss of display or graphics resources can invalidate presentation while application state remains valid.
 
 ## Test and verification harness
 
-The test and verification harness is a non-human actor that provides deterministic input, independent timing observations, fault injection, artifact verification, and preserved evidence.
-
-- **Goals:** Distinguish product behavior from candidate callbacks, reproduce measurements, and reject incomplete evidence.
-- **Context:** The harness runs interactive and surfaceless scenarios across every Tier 1 environment.
-- **Frictions:** Unfrozen tools, candidate-dependent clocks, missing raw data, and incomparable platform metrics invalidate conclusions.
+The harness supplies deterministic input, independently observes timing, injects faults, and verifies artifacts. It preserves evidence from interactive and surfaceless runs on each Tier 1 environment. Reproducible decisions depend on frozen tools, independent observations, complete raw samples, and comparable platform metrics.

@@ -1,0 +1,61 @@
+id: S
+name: Bounded constraint layout
+kind: product
+priority: 16
+capabilities: [CAP-008, CAP-009]
+depends_on: [G, J]
+scope:
+  paths: [crates/oxyflut-layout]
+  tech_spec_patchable: []
+estimated_diff_lines: 1500
+estimate_source: planned
+tickets:
+  - id: OXY-S003
+    title: Implement bounded constraint layout
+    type: Feature
+    effort: 5
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in: [crates/oxyflut-layout]
+      out:
+        - Cargo.lock
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 test -p CRATE --all-features
+      expected: "`exit 0` after replacing `CRATE` with `oxyflut-layout`."
+    stop_conditions:
+      - "STOP if a layout counter, policy rule, public type, or function is absent from `qualification/contracts/oxyflut-public.rs`; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Implement CAP-LAY-001 and CAP-LAY-002 with finite per-policy visit caps. Use the SPK-OXY-B005 counting rules as harness counters: record attempts before the cap check, record completed ordinary visits only after invocation, and keep intrinsic and text operations separate. Implement and verify the interface in its owning crate. OXY-AC001 publishes the reviewed public reexports."
+    acceptance:
+      mode: invariant
+      evidence: |
+        Every ordinary request targets a realized direct child and increments attempted visits before its applicable cap check.
+        Every cap rejection preserves the attempted count, rejects before invocation, and leaves completed ordinary visits unchanged.
+        Intrinsic queries and text operations use separate counters, and custom policies cannot expose rendering-substrate state.
+        Proptest from OXY-AD001 generates valid and invalid finite policy sequences and asserts the stated counter invariants.
+        The separate `cargo +1.98.0 clippy --workspace --all-targets --all-features -- -D warnings` check succeeds.
+    flows:
+      - build-desktop-interface
+      - create-custom-controls
+      - verify-interface-headlessly
+    certainty: assumed
+    status: planned

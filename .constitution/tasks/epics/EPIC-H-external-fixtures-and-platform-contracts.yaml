@@ -1,0 +1,114 @@
+id: H
+name: External fixtures and platform contracts
+kind: foundation
+priority: 3
+capabilities: [CAP-036, CAP-037, CAP-038, CAP-049]
+depends_on: []
+scope:
+  paths:
+    - ".constitution/tech-spec/stack.yaml"
+    - qualification/contracts/platform-contracts.json
+    - qualification/fixtures/external-contracts/macos
+    - qualification/fixtures/external-contracts/wayland
+    - qualification/fixtures/external-contracts/x11
+    - xtask/src/commands/external_contracts.rs
+    - xtask/src/commands/external_contracts_tests.rs
+    - xtask/src/contracts/traceability/tests.rs
+    - xtask/src/contracts/traceability/validation.rs
+  tech_spec_patchable: [".constitution/tech-spec/stack.yaml"]
+estimated_diff_lines: 1250
+estimate_source: planned
+tickets:
+  - id: OXY-H005
+    title: "Preserve macOS, Wayland, and X11 external fixtures"
+    type: Chore
+    effort: 5
+    depends_on: []
+    category: Dependency-Upgrade
+    scope:
+      in:
+        - qualification/fixtures/external-contracts/macos
+        - qualification/fixtures/external-contracts/wayland
+        - qualification/fixtures/external-contracts/x11
+        - xtask/src/commands/external_contracts.rs
+        - xtask/src/commands/external_contracts_tests.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/fixtures/external-contracts/windows
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- external-contracts verify
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a canonical upstream byte source is unavailable or its license data is incomplete; preserve no proxy body and record the blocked source."
+      - "STOP if a sidecar or its sibling digest differs from canonical source bytes; reject the fixture."
+    description: "Apply T2.6.1-T2.6.2. Use the permitted network fetch to preserve the macOS canonical-URL-list fixtures, 11 Wayland fixtures, and 15 X11 fixtures as regular files with `<FIXTURE>.source.json` sidecars. Keep the Windows excerpt set outside this ticket."
+    acceptance:
+      mode: contract_test
+      evidence: "external-contracts verify accepts each expected macOS, Wayland, and X11 fixture set only when every regular fixture has a valid sidecar. The validator rejects a missing sidecar, a mismatched sibling digest, an extra fixture, a missing fixture, a noncanonical retrieval URL, or incomplete license data."
+    flows:
+      - qualify-rendering-substrate
+      - run-independent-windows
+      - deliver-accessible-text-editing
+    certainty: assumed
+    status: planned
+  - id: OXY-H013
+    title: Land the platform-contract baseline
+    type: Feature
+    effort: 3
+    depends_on: [OXY-H005]
+    category: Correctness
+    scope:
+      in:
+        - ".constitution/tech-spec/stack.yaml"
+        - qualification/contracts/platform-contracts.json
+        - xtask/src/contracts/traceability/tests.rs
+        - xtask/src/contracts/traceability/validation.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a platform row references a fixture that T2.6.1-T2.6.2 did not preserve; return to OXY-H005."
+    description: "Apply T3.2 after external-fixture preservation. Land the macOS retentions, Windows edits, Wayland replacement, X11 edits, aligned GTK and AT-SPI rows, and retained Orca gate without claiming unavailable Windows canonical capture."
+    acceptance:
+      mode: contract_test
+      evidence: "validate_platform_baseline accepts only platform-contract references backed by the preserved macOS, Wayland, and X11 fixture sets and rejects a missing or mismatched reference."
+    flows:
+      - qualify-rendering-substrate
+      - run-independent-windows
+      - deliver-accessible-text-editing
+    certainty: assumed
+    status: planned

@@ -1,0 +1,13 @@
+artifact_path: qualification/data-models/layout-prequalification-run.schema.json
+surface: data-model
+flows:
+  - create-custom-controls
+  - verify-interface-headlessly
+  - qualify-rendering-substrate
+boundaries: [BND-03, BND-13, BND-14]
+pinned: true
+owner: OXY-J010
+validate_with: cargo +1.98.0 run -p xtask -- contracts validate
+certainty: assumed
+assumption: The approved shape remains planned until its schema and representative fixture corpus land together.
+settles_when: Contract validation accepts the supported fixtures and rejects incompatible or unbound records.

@@ -1,0 +1,10 @@
+artifact_path: qualification/contracts/semantic-role-registry.json
+surface: json
+flows: [deliver-accessible-text-editing, qualify-rendering-substrate]
+boundaries: [BND-06, BND-14]
+pinned: true
+owner: OXY-I012
+validate_with: cargo +1.98.0 run -p xtask -- contracts validate
+certainty: assumed
+assumption: The candidate-neutral registry instance remains planned pending its source and generated symbols.
+settles_when: The registry instance and public role identifiers agree and pass external-client and schema checks.

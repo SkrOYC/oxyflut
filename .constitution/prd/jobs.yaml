@@ -1,0 +1,71 @@
+jobs:
+  - id: JOB-01
+    legacy_id: JTBD 1
+    actor: Application developer
+    statement: "Build an interactive desktop interface with one application model for state, input, rendering, and operating-system services."
+    priority: P0
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-01-primary-actor-and-encapsulation-boundary"
+      date: 2026-08-25
+  - id: JOB-02
+    legacy_id: JTBD 2
+    actor: Framework extension author
+    statement: "Deliver a reusable custom control, drawing, or virtualized layout through the safe public surface."
+    priority: P0
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-06-layout-and-custom-layout-protocol"
+      date: 2026-08-25
+  - id: JOB-03
+    legacy_id: JTBD 3
+    actor: Application developer
+    statement: "Deliver text editing that people can use in their language with the keyboard, an input method editor, or assistive technology."
+    priority: P0
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-07-text-and-editing"
+      date: 2026-08-25
+  - id: JOB-04
+    legacy_id: JTBD 4
+    actor: Application developer
+    statement: Run multiple windows across displays so each responds to its own input and timing and an idle window stays idle.
+    priority: P0
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-03-windowing-and-application-lifecycle"
+      date: 2026-08-25
+  - id: JOB-05
+    legacy_id: JTBD 5
+    actor: Application developer
+    statement: Identify the affected view and cause of a rendering or lifecycle failure using local diagnostics that protect private content.
+    priority: P0
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#diagnostics-and-telemetry-requirements"
+      date: 2026-08-25
+  - id: JOB-06
+    legacy_id: JTBD 6
+    actor: Application developer
+    statement: "Verify layout, interaction, semantics, and rendered output in a repeatable test without an interactive desktop session."
+    priority: P0
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-20-test-harness-and-golden-images"
+      date: 2026-08-25
+  - id: JOB-07
+    legacy_id: JTBD 7
+    actor: Release maintainer
+    statement: Qualify a rendering substrate upgrade against desktop release requirements and the maintenance budget before shipping it.
+    priority: P0
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#substrate-decision-gates"
+      date: 2026-08-25

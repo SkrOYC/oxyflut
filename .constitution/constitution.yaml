@@ -1,0 +1,22 @@
+schema_version: 1
+acronym: OXY
+archetype:
+  primary: Library/SDK
+  secondary: [System/Native]
+  confidence: high
+  rationale: "Application developers integrate Oxyflut as a user-interface SDK. The native application participates directly in window, input, accessibility, display, and graphics lifecycles."
+surfaces:
+  - "qualification/contracts/**"
+  - "qualification/data-models/**"
+  - "qualification/schemas/*.schema.json"
+  - "crates/oxyflut/src/**"
+  - xtask/src/main.rs
+diff_exclusions:
+  - "**/Cargo.lock"
+  - "**/*.snap"
+  - "qualification/fixtures/generated-bindings/**"
+default_branch: master
+concurrency:
+  worktree: "../oxyflut-<epic>"
+  branch: type/description
+  merge: rebase

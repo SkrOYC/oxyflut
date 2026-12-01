@@ -1,0 +1,105 @@
+id: AA
+name: Integrated Wayland and surfaceless rendering
+kind: product
+priority: 24
+capabilities: [CAP-019, CAP-023, CAP-036]
+depends_on: [X, Z]
+scope:
+  paths:
+    - crates/oxyflut-substrate-engine
+    - qualification/probes
+    - xtask/src/commands/probe.rs
+  tech_spec_patchable: []
+estimated_diff_lines: 2300
+estimate_source: planned
+tickets:
+  - id: OXY-AA004
+    title: Present one Wayland frame through the integrated adapter
+    type: Feature
+    effort: 5
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in:
+        - crates/oxyflut-substrate-engine
+        - qualification/probes
+        - xtask/src/commands/probe.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/fixtures
+        - xtask/src/commands/candidate.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- probe --candidate integrated --environment wayland --smoke present-frame
+      expected: "`exit 0` after exactly one normalized presentation acknowledgment."
+    stop_conditions:
+      - "STOP if a public type or function would be needed that `qualification/contracts/oxyflut-public.rs` does not define; route the gap to Stage 3."
+      - "STOP if the normalized Platform integration interface needs an undeclared callback, timestamp, or ownership rule; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Implement the Stage 3 `present-frame` smoke mode in `probe.rs`. Verify the Wayland candidate-implementation gate and execute the owned smoke harness. Use the bridge to create a runtime, view, and presentation mechanism. Submit one scene and consume the normalized Platform integration interface from OXY-X007. Record timing only as diagnostics. Leave the frozen full-matrix probe pending qualification harness implementation."
+    acceptance:
+      mode: gherkin
+      evidence: |
+        Given a ready Wayland integrated artifact and a normalized callback receiver
+        When the present-frame smoke command creates a runtime and view and submits one scene
+        Then the adapter receives one normalized presentation acknowledgement for that frame
+        And the probe retains any timing observation as diagnostics without a meter, benchmark, eligibility, score, or lock binding
+        And an unavailable Wayland gate, unsupported smoke target, or missing acknowledgement fails the command
+    flows: [run-independent-windows, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-AA005
+    title: Render surfaceless pixels through the integrated adapter
+    type: Feature
+    effort: 3
+    depends_on: [OXY-AA004]
+    category: Feature-Evolution
+    scope:
+      in:
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-engine/tests/surfaceless.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/fixtures
+        - xtask/src/commands/candidate.rs
+    verification:
+      command: cargo +1.98.0 test -p oxyflut-substrate-engine --all-features --test surfaceless -- --exact renders_without_display_services
+      expected: "`exit 0` and one passing `renders_without_display_services` test."
+    stop_conditions:
+      - "STOP if surfaceless output creates a window, contacts an interactive display service, or needs a public type absent from `qualification/contracts/oxyflut-public.rs`; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Implement CAP-VIEW-005 through the integrated adapter by recording and rendering one scene to owned pixels without a top-level window or interactive-display connection. Add the `surfaceless` integration test target to exercise the adapter with a bridge that detects display-service calls."
+    acceptance:
+      mode: gherkin
+      evidence: |
+        Given a surfaceless scene and valid headless metrics
+        When the adapter renders the scene
+        Then the adapter returns tightly packed RGBA8888 premultiplied sRGB pixels
+        And the probe detects no window, compositor, interactive display service, drawable, swapchain, or presentation call
+        The exact integration test runs through the adapter with a bridge that fails if it detects a display-service call.
+    flows: [verify-interface-headlessly, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

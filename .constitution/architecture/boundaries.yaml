@@ -1,0 +1,517 @@
+boundaries:
+  - id: BND-01
+    name: Application surface
+    kind: module
+    type: Library surface
+    responsibility: "Expose safe composition, drawing, text, view, and service operations to the application developer."
+    inputs: [Application declarations, Owner-scoped commands]
+    outputs: [Owned handles, Operation results, Structured errors]
+    depends_on: [BND-02, BND-03, BND-05, BND-07, BND-08, BND-09, BND-10]
+    trust_boundary: true
+    certainty: assumed
+    assumption: The safe surface can represent each owner and report invalid operations before publishing state.
+  - id: BND-02
+    name: Component runtime
+    kind: module
+    type: State and lifecycle domain
+    responsibility: "Own reactive state, derived values, effects, batching, component identity, reconciliation, and teardown."
+    inputs: [State changes, Component declarations]
+    outputs:
+      - Dirty layout work
+      - Paint invalidations
+      - Semantics changes
+      - Owned teardown requests
+    depends_on: [BND-03, BND-06, BND-07, BND-09, BND-08]
+    trust_boundary: false
+    certainty: assumed
+    assumption: A runtime can commit a batch once and retire component generations after their pending work drains.
+  - id: BND-03
+    name: Layout and viewport
+    kind: module
+    type: Spatial-computation domain
+    responsibility: "Resolve constraints, custom layout, virtualized visibility, scrolling state, and text-dependent geometry requests."
+    inputs: [Parent constraints, Component geometry, Scroll input]
+    outputs: [Placed geometry, Visible ranges, Layout visit counts]
+    depends_on: [BND-05, BND-07, BND-02, BND-09]
+    trust_boundary: true
+    certainty: assumed
+    assumption: Layout policies can operate within measured visit limits while accessing only participating children.
+  - id: BND-04
+    name: Interaction and focus
+    kind: module
+    type: Input domain
+    responsibility: "Normalize hit-test candidates, resolve gestures, route keyboard input, and own focus scopes and traversal."
+    inputs: [Normalized input, View-scoped geometry]
+    outputs: [Routed component events, Focus changes, Scroll intent]
+    depends_on: [BND-10, BND-03, BND-02]
+    trust_boundary: false
+    certainty: assumed
+    assumption: Hit testing and gesture arbitration can resolve one view-scoped target from normalized input.
+  - id: BND-05
+    name: Text and editing
+    kind: module
+    type: Text domain
+    responsibility: "Own styled text, runtime font registration, editing state, selection geometry, composition, clipboard behavior, locale, and direction."
+    inputs:
+      - Styled spans and registered fonts
+      - Editing commands
+      - Platform text events
+    outputs:
+      - Shaped runs and text geometry
+      - Editing transactions
+      - Private service requests
+    depends_on: [BND-08, BND-10, BND-07, BND-09]
+    trust_boundary: true
+    certainty: assumed
+    assumption: "Editing, geometry, and platform index conversion can share the same shaped text generation."
+  - id: BND-06
+    name: Semantics
+    kind: module
+    type: Accessibility domain
+    responsibility: "Build each view's incremental semantics tree and route actions to live nodes."
+    inputs:
+      - Component semantics
+      - View geometry
+      - Normalized accessibility actions
+    outputs:
+      - Role-specific property and relation updates
+      - Action acknowledgements
+    depends_on: [BND-02, BND-03, BND-05, BND-10]
+    trust_boundary: true
+    certainty: assumed
+    assumption: Incremental updates can preserve node identity and role-specific mappings across the supported accessibility services.
+  - id: BND-07
+    name: Scene composition
+    kind: module
+    type: Rendering domain
+    responsibility: Record safe drawing commands and retained compositing state without exposing substrate handles.
+    inputs:
+      - Placed components
+      - Shaped text and retained pictures
+      - Owned textures
+      - Damage
+    outputs: [Immutable scene, Submitted resource-use completion]
+    depends_on: [BND-03, BND-05, BND-08, BND-11, BND-09]
+    trust_boundary: false
+    certainty: assumed
+    assumption: Immutable pictures and generation-scoped textures can carry all required composition effects.
+  - id: BND-08
+    name: Asset and resource manager
+    kind: module
+    type: Resource domain
+    responsibility: "Load assets asynchronously, decode images, cache reusable resources, realize textures, and enforce lifetime and memory limits."
+    inputs: [Asset and font requests, Source bytes, Cancellation or release]
+    outputs:
+      - Owned decoded data
+      - Generation-scoped textures
+      - Completion or cancellation
+      - Structured resource errors
+    depends_on: [Asset source, BND-11, BND-07, BND-12]
+    trust_boundary: true
+    certainty: assumed
+    assumption: The resource owner can cap untrusted input and cancel or discard worker results through graphics release.
+  - id: BND-09
+    name: View coordinator
+    kind: module
+    type: Scheduler and lifecycle domain
+    responsibility: "Own canonical per-view metrics, display epochs, presentation policy, invalidation, frame state, recovery policy, and interpretation of feedback."
+    inputs:
+      - Normalized view events
+      - Display timing and feedback
+      - Runtime invalidations
+    outputs:
+      - Frame instants
+      - Submission commands
+      - Recovery and teardown commands
+    depends_on: [BND-10, BND-02, BND-07, BND-11]
+    trust_boundary: false
+    certainty: assumed
+    assumption: "Per-view state and display epochs can isolate timing, retries, and recovery across views."
+  - id: BND-10
+    name: Platform integration
+    kind: module
+    type: Operating-environment boundary
+    responsibility: "Serialize and normalize windows, displays, input, text, clipboard, accessibility, dialogs, lifecycle, and presentation callbacks from either allocation."
+    inputs: [Host or candidate-transported events, Application service requests]
+    outputs: [Canonical scoped events, Owned service results]
+    depends_on:
+      - Operating environment
+      - Selected rendering substrate
+      - BND-11
+      - BND-09
+      - BND-04
+      - BND-05
+      - BND-06
+    trust_boundary: true
+    certainty: assumed
+    assumption: The host event loop can serialize callbacks from either transport before dispatching canonical events.
+  - id: BND-11
+    name: Rendering-substrate boundary
+    kind: module
+    type: Rendering and presentation port
+    responsibility: "Execute candidate-specific drawing, text-resource, surface, submission, presentation, recovery, and teardown mechanisms without owning canonical product policy."
+    inputs:
+      - Scenes and resources
+      - Target surface and timing
+      - Recovery and release commands
+    outputs:
+      - Mechanism completions
+      - Callbacks for host normalization
+      - Owned headless pixels
+      - Structured errors
+    depends_on: [Selected rendering substrate]
+    trust_boundary: true
+    certainty: assumed
+    assumption: "The port can isolate graphics-affine handles, callback quiescence, and compatibility negotiation across the candidate allocations."
+  - id: BND-12
+    name: Local diagnostics
+    kind: module
+    type: Observability domain
+    responsibility: "Emit versioned, bounded, privacy-classified records to user-controlled machine-local sinks."
+    inputs:
+      - Versioned event fields
+      - Scoped identifiers and timing
+      - Local sink acknowledgement
+    outputs: [Machine-local records, Sampling and loss counters]
+    depends_on: [User-controlled local sink]
+    trust_boundary: true
+    certainty: assumed
+    assumption: Bounded local delivery can preserve privacy and loss accounting without blocking the producer.
+  - id: BND-13
+    name: Test and verification harness
+    kind: process
+    type: Qualification driver
+    responsibility: "Drive deterministic time and input, observe independent timing, inject faults, compare output, and preserve raw evidence."
+    inputs:
+      - Frozen scenarios and reference baselines
+      - Candidate artifacts
+      - Independent observations
+    outputs:
+      - Raw measurements
+      - Structural and rendering comparisons
+      - Fault and failure evidence
+    depends_on:
+      - BND-01
+      - BND-02
+      - BND-03
+      - BND-06
+      - BND-10
+      - BND-09
+      - BND-07
+      - BND-11
+      - Operating environment
+    trust_boundary: true
+    certainty: assumed
+    assumption: "Controlled clocks, scripted input, independent observations, and fault injection can exercise public behavior on each reference environment."
+  - id: BND-14
+    name: Release qualification
+    kind: pipeline-stage
+    type: Governance plane
+    responsibility: "Build, inspect, verify, score, and admit substrate candidates and Tier 1 release artifacts."
+    inputs:
+      - Frozen source and artifact identities
+      - Measurements and environment evidence
+      - "Security, provenance, and license evidence"
+      - Independent verification results
+    outputs:
+      - Artifact admission or rejection
+      - Candidate eligibility records
+      - Provisional or final selection records
+    depends_on: [BND-13, Artifact producer, Independent verifier]
+    trust_boundary: true
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: xtask/src/commands/measurement.rs
+      version: 4fb06d3
+      date: 2026-12-01
+      note: "The qualification command validates evidence integrity, schema, lock binding, and meter authority. This establishes the release-evidence admission boundary. Candidate scoring, selection, and artifact promotion still require execution."
+edges:
+  - from: Application or extension
+    to: BND-01
+    protocol: in-process
+    note: Owned declarations and commands
+  - from: BND-01
+    to: BND-02
+    protocol: in-process
+    note: "State, component, and lifecycle operations"
+  - from: BND-01
+    to: BND-09
+    protocol: in-process
+    note: View operations
+  - from: BND-01
+    to: BND-03
+    protocol: in-process
+    note: Register a safe layout policy
+  - from: BND-01
+    to: BND-07
+    protocol: in-process
+    note: Safe drawing commands
+  - from: BND-01
+    to: BND-05
+    protocol: in-process
+    note: Styled text and editing operations
+  - from: BND-01
+    to: BND-08
+    protocol: in-process
+    note: Cancelable asset or decode request
+  - from: BND-02
+    to: BND-03
+    protocol: in-process
+    note: Dirty layout and viewport work
+  - from: BND-02
+    to: BND-06
+    protocol: in-process
+    note: Semantics updates
+  - from: BND-02
+    to: BND-05
+    protocol: in-process
+    note: Locale and text direction
+  - from: BND-02
+    to: BND-07
+    protocol: in-process
+    note: Paint changes
+  - from: BND-02
+    to: BND-08
+    protocol: event
+    note: Cancel work for a retiring owner
+  - from: BND-02
+    to: BND-09
+    protocol: event
+    note: Per-view invalidation
+  - from: BND-03
+    to: BND-02
+    protocol: in-process
+    note: Materialize the bounded visible range
+  - from: BND-03
+    to: BND-05
+    protocol: in-process
+    note: Request shaped text geometry
+  - from: BND-03
+    to: BND-07
+    protocol: in-process
+    note: Placed geometry
+  - from: BND-03
+    to: BND-06
+    protocol: in-process
+    note: View geometry and transforms
+  - from: BND-03
+    to: BND-09
+    protocol: event
+    note: Scroll invalidation
+  - from: BND-05
+    to: BND-07
+    protocol: in-process
+    note: Shaped lines and runs
+  - from: BND-05
+    to: BND-06
+    protocol: in-process
+    note: Shared text geometry
+  - from: BND-05
+    to: BND-08
+    protocol: in-process
+    note: Retain or release a registered font
+  - from: BND-05
+    to: BND-09
+    protocol: event
+    note: Editing invalidation
+  - from: BND-08
+    to: Asset source
+    protocol: request-response
+    note: Bounded input bytes for a live request
+  - from: BND-08
+    to: BND-07
+    protocol: in-process
+    note: Owned reusable resource
+  - from: BND-08
+    to: BND-11
+    protocol: in-process
+    note: Realize and release graphics resources
+  - from: BND-11
+    to: BND-08
+    protocol: event
+    note: "Realization, use, or release acknowledgement"
+  - from: BND-07
+    to: BND-08
+    protocol: event
+    note: End of submitted resource use
+  - from: BND-07
+    to: BND-09
+    protocol: in-process
+    note: Immutable scene for the target view
+  - from: BND-09
+    to: BND-02
+    protocol: in-process
+    note: Request one frame at the eligible instant
+  - from: BND-09
+    to: BND-11
+    protocol: in-process
+    note: "Submit, recover, or release on the graphics domain"
+  - from: BND-11
+    to: BND-09
+    protocol: event
+    note: Validated mechanism completion
+  - from: BND-01
+    to: BND-10
+    protocol: in-process
+    note: Owned environment service request
+  - from: Operating environment
+    to: BND-10
+    protocol: event
+    note: "Direct host input, lifecycle, and display events"
+  - from: BND-10
+    to: Operating environment
+    protocol: request-response
+    note: System services and acknowledgements
+  - from: Operating environment
+    to: Selected rendering substrate
+    protocol: event
+    note: Host events on the integrated transport
+  - from: BND-11
+    to: Selected rendering substrate
+    protocol: in-process
+    note: "Candidate-specific drawing, resources, and presentation"
+  - from: Selected rendering substrate
+    to: BND-11
+    protocol: event
+    note: Candidate callback or mechanism completion
+  - from: BND-11
+    to: BND-10
+    protocol: event
+    note: Handoff of a candidate-transported callback
+  - from: BND-10
+    to: BND-11
+    protocol: in-process
+    note: Service request using candidate transport
+  - from: BND-10
+    to: BND-09
+    protocol: event
+    note: "Serialized lifecycle, timing, and presentation feedback"
+  - from: BND-10
+    to: BND-04
+    protocol: event
+    note: "Normalized input, cursor, and focus events"
+  - from: BND-04
+    to: BND-03
+    protocol: in-process
+    note: Hit-test geometry and scroll intent
+  - from: BND-04
+    to: BND-02
+    protocol: event
+    note: "Routed key, pointer, or gesture"
+  - from: BND-10
+    to: BND-05
+    protocol: event
+    note: Focused input method and clipboard results
+  - from: BND-05
+    to: BND-10
+    protocol: request-response
+    note: Clipboard and input method exchanges
+  - from: BND-10
+    to: BND-06
+    protocol: event
+    note: Normalized action for a live node
+  - from: BND-06
+    to: BND-10
+    protocol: request-response
+    note: Property updates and action acknowledgements
+  - from: BND-06
+    to: BND-02
+    protocol: in-process
+    note: Invoke a live component action
+  - from: BND-01
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-02
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-03
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-04
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-05
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-06
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-07
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-08
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-09
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-10
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-11
+    to: BND-12
+    protocol: event
+    note: "Bounded, privacy-classified diagnostic emission"
+  - from: BND-12
+    to: User-controlled local sink
+    protocol: request-response
+    note: Local delivery with bounded acknowledgement
+  - from: BND-13
+    to: BND-01
+    protocol: in-process
+    note: Controlled application inputs and observable results
+  - from: BND-13
+    to: BND-09
+    protocol: in-process
+    note: Controlled headless frame instants and owned pixels
+  - from: BND-13
+    to: BND-10
+    protocol: event
+    note: Deterministic input injection
+  - from: BND-13
+    to: BND-03
+    protocol: in-process
+    note: Structural layout snapshot
+  - from: BND-13
+    to: BND-06
+    protocol: in-process
+    note: Structural semantics snapshot
+  - from: BND-13
+    to: Operating environment
+    protocol: request-response
+    note: Independent observation and supported fault injection
+  - from: BND-13
+    to: BND-11
+    protocol: in-process
+    note: Inject supported graphics faults
+  - from: BND-13
+    to: BND-14
+    protocol: file-handoff
+    note: "Frozen scenarios, measurements, and fault evidence"
+  - from: BND-14
+    to: Artifact producer
+    protocol: request-response
+    note: Request an artifact from frozen inputs
+  - from: Artifact producer
+    to: BND-14
+    protocol: file-handoff
+    note: "Unsigned content, metadata, and installable artifacts"
+  - from: BND-14
+    to: Independent verifier
+    protocol: request-response
+    note: Independent reproduction or verification request
+  - from: Independent verifier
+    to: BND-14
+    protocol: file-handoff
+    note: Artifact-bound verification evidence

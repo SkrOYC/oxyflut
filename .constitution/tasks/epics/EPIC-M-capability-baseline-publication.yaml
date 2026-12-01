@@ -1,0 +1,59 @@
+id: M
+name: Capability baseline publication
+kind: foundation
+priority: 8
+capabilities: [CAP-049]
+depends_on: [E]
+scope:
+  paths:
+    - qualification/evidence/baselines
+    - qualification/fixtures/baselines/approved-capability-baseline.json
+    - qualification/fixtures/contracts/capability-baseline
+    - xtask/src/commands/baseline.rs
+  tech_spec_patchable: []
+estimated_diff_lines: 450
+estimate_source: planned
+tickets:
+  - id: OXY-M007
+    title: Define and publish the approved capability baseline
+    type: Feature
+    effort: 3
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in:
+        - qualification/evidence/baselines
+        - qualification/fixtures/baselines/approved-capability-baseline.json
+        - qualification/fixtures/contracts/capability-baseline
+        - xtask/src/commands/baseline.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- baseline validate --input INPUT_PATH --output OUTPUT_PATH
+      expected: "`exit 0` and a canonical baseline artifact with its provenance sidecar."
+    stop_conditions:
+      - Stop if the baseline lacks project-owner approval in its provenance or the referenced evidence does not approve the published baseline. Hold publication and lock admission.
+      - "STOP if the baseline does not contain exactly the approved 52-capability candidate-neutral set; reject publication."
+    description: "Create the approved 52-capability candidate-neutral baseline. Validate its input with `cargo +1.98.0 run -p xtask -- baseline validate --input INPUT_PATH` and publish the canonical artifact with `cargo +1.98.0 run -p xtask -- baseline validate --input INPUT_PATH --output OUTPUT_PATH`. Preserve the separate project-owner approval artifact under `qualification/evidence/baselines/`. Record `approved` in the baseline's `provenance.kind` and the approval artifact's repository path and SHA-256 in `provenance.approvalEvidence`. Confirm that the approval covers the capability set and flow links being published. Publish the canonical baseline and its source and published digest sidecar for OXY-N015 to bind as `measurementPolicy.capabilityBaseline`. Use the active capability-baseline schema v5 and keep the original qualification identifiers when they are needed for the locked baseline."
+    acceptance:
+      mode: contract_test
+      evidence: "The baseline command validates and publishes the approved 52-capability baseline. The canonical baseline retains the `approved` provenance and resolves the approval artifact by path and SHA-256. The owner approval covers the published capability set and flow links. Verification rejects missing or mismatched approval evidence. The separate publication sidecar links the input source and canonical output by path and digest. Provide the approved baseline, approval artifact, and sidecar to OXY-N015."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

@@ -1,0 +1,52 @@
+id: "Y"
+name: Candidate-neutral substrate contract
+kind: foundation
+priority: 22
+capabilities: [CAP-023, CAP-036]
+depends_on: []
+scope:
+  paths: [crates/oxyflut-substrate]
+  tech_spec_patchable: []
+estimated_diff_lines: 950
+estimate_source: planned
+tickets:
+  - id: OXY-Y002
+    title: Implement the candidate-neutral substrate contract crate
+    type: Feature
+    effort: 3
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in: [crates/oxyflut-substrate]
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/contracts/oxyflut-substrate.h
+        - qualification/fixtures
+        - qualification/fixtures/generated-bindings/oxyflut-substrate.rs
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+    verification:
+      command: cargo +1.98.0 test -p CRATE --all-features
+      expected: "`exit 0` after replacing `CRATE` with `oxyflut-substrate`."
+    stop_conditions:
+      - "STOP if a public type or function would be needed that `qualification/contracts/oxyflut-public.rs` or `qualification/contracts/oxyflut-substrate.rs` does not define; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Implement the common Rust contract from `qualification/contracts/oxyflut-public.rs` and `qualification/contracts/oxyflut-substrate.rs` with a null or test implementation. This candidate-neutral crate has no rendering-substrate dependency and does not depend on candidateImplementationReady."
+    acceptance:
+      mode: contract_test
+      evidence: "Contract tests compile the safe surface against qualification/contracts/oxyflut-substrate.rs. A null or test substrate exercises ownership, callback intake, headless output, and teardown without a substrate candidate."
+    flows: [verify-interface-headlessly, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

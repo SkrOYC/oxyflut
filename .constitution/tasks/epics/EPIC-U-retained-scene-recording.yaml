@@ -1,0 +1,59 @@
+id: U
+name: Retained scene recording
+kind: product
+priority: 18
+capabilities: [CAP-012, CAP-013, CAP-014]
+depends_on: [S]
+scope:
+  paths: [crates/oxyflut-scene]
+  tech_spec_patchable: []
+estimated_diff_lines: 1850
+estimate_source: planned
+tickets:
+  - id: OXY-U004
+    title: Record retained scenes against a null substrate
+    type: Feature
+    effort: 5
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in: [crates/oxyflut-scene]
+      out:
+        - Cargo.lock
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 test -p CRATE --all-features
+      expected: "`exit 0` after replacing `CRATE` with `oxyflut-scene`."
+    stop_conditions:
+      - "STOP if scene recording needs a public type or function absent from `qualification/contracts/oxyflut-public.rs`; route the gap to Stage 3."
+      - "If an approved dependency change requires a workspace lockfile edit, coordinate exact Cargo.lock ownership and merge order through Stage 3 before changing it."
+    description: "Implement CAP-REN-001 through CAP-REN-003 against a null substrate. Record paths, shapes, gradients, transforms, clips, filters, images, pictures, textures, and retained compositing state as immutable scene values without exposing substrate handles. Keep the measured steady-state paint traversal free from global heap allocation. Implement and verify the interface in its owning crate. OXY-AC001 publishes the reviewed public reexports."
+    acceptance:
+      mode: contract_test
+      evidence: |
+        Canvas contract tests record each approved drawing operation and finish an immutable picture against a null substrate.
+        Invalid geometry, ownership, clip, filter, transform, or texture input returns an error without emitting a partial picture.
+        Retained-layer tests preserve opaque composition state and rebuild only an invalid or changed subtree.
+        A test allocator records zero global allocations during the measured steady-state paint traversal.
+        The separate `cargo +1.98.0 clippy --workspace --all-targets --all-features -- -D warnings` check succeeds.
+      supplementary: [invariant]
+    flows: [create-custom-controls, verify-interface-headlessly]
+    certainty: assumed
+    status: planned

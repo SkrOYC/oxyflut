@@ -20,12 +20,13 @@ The View coordinator coalesces invalidations until the next eligible presentatio
 
 ## Trust boundaries and ingress
 
-The application process trusts only validated, owned data. Platform integration, the Rendering-substrate boundary, Asset and resource manager inputs, and Local diagnostics sink acknowledgements cross its edge. The qualification plane is separate from candidate artifacts, artifact producers, and independent-verifier inputs.
+The application process accepts validated, owned data. The public surface checks owner identity and handle generations. A custom layout policy receives bounded child operations and must return within its visit cap. Platform integration, substrate callbacks, asset inputs, and local sink acknowledgements each require validation by their receiving owner. The qualification plane is separate from candidate artifacts, artifact producers, and independent-verifier inputs.
 
 The following logical register defines invariant ingress ownership. Candidate qualification expands each row into the final implemented-ingress inventory and records candidate-specific additions or cited absences.
 
 | Source | Owning boundary | Validation and cap responsibility | Privacy class | Failure containment |
 | :-- | :-- | :-- | :-- | :-- |
+| Application declarations and extension layout callbacks | Application surface and Layout and viewport | Validate runtime and child ownership, constraints, reentrancy, and visit limits. | Application state and geometry. | Reject the operation or stop the policy before publishing partial geometry. |
 | Application assets, fonts, and images | Asset and resource manager | Format validation, byte and decoded-size caps, cancellation, and allocation limits. | Application content. | Reject the resource and release partial stages. |
 | Pointer, touch, keyboard, window, display, and lifecycle events | Platform integration | Event shape, view identity, ordering, and rate bounds. | Interaction metadata. | Reject or coalesce the event for its target view. |
 | Input method editor, clipboard, and platform-message content | Platform integration and Text and editing | Transaction, focus, index, size, sensitive-field, and ownership validation. | Raw private content. | Preserve the last valid editing state and emit content-free diagnostics. |

@@ -1,0 +1,158 @@
+id: P
+name: Workload and specification version bindings
+kind: foundation
+priority: 11
+capabilities: [CAP-049]
+depends_on: [AB, E, H, I, J, L, M, "N", O]
+scope:
+  paths:
+    - ".constitution/tech-spec/guidelines.md"
+    - ".constitution/tech-spec/stack.yaml"
+    - crates/oxyflut-qualification/src/readiness.rs
+    - qualification/contracts/capability-traceability.json
+    - qualification/contracts/platform-contracts.json
+    - qualification/contracts/qualification-lock.json
+    - qualification/contracts/specification-phase.json
+    - qualification/evidence/baselines
+    - qualification/fixtures/baselines
+    - qualification/fixtures/contracts
+    - qualification/fixtures/evidence
+    - qualification/fixtures/measurements
+    - qualification/fixtures/readiness
+    - qualification/fixtures/sample-validity
+    - qualification/staged
+    - xtask/src/commands/contracts.rs
+    - xtask/src/commands/environment/mod.rs
+    - xtask/src/commands/external_contracts.rs
+    - xtask/src/commands/lock.rs
+    - xtask/src/commands/lock_tests.rs
+    - xtask/src/contracts/digests.rs
+    - xtask/src/contracts/readiness.rs
+    - xtask/src/contracts/readiness_tests.rs
+    - xtask/src/contracts/schema.rs
+    - xtask/src/contracts/traceability/fixtures.rs
+    - xtask/src/contracts/traceability/tests.rs
+  tech_spec_patchable:
+    - ".constitution/tech-spec/guidelines.md"
+    - ".constitution/tech-spec/stack.yaml"
+estimated_diff_lines: 1600
+estimate_source: planned
+tickets:
+  - id: OXY-P024
+    title: Define candidate-readiness workload inputs
+    type: Feature
+    effort: 3
+    depends_on: []
+    category: Feature-Evolution
+    scope:
+      in:
+        - crates/oxyflut-qualification/src/readiness.rs
+        - qualification/contracts/qualification-lock.json
+        - qualification/fixtures/measurements
+        - qualification/fixtures/sample-validity
+        - qualification/staged/workload/assets.json
+        - qualification/staged/workload/cacheStates.json
+        - qualification/staged/workload/fonts.json
+        - qualification/staged/workload/inputs
+        - qualification/staged/workload/interactionScripts.json
+        - qualification/staged/workload/referenceApplication.json
+        - qualification/staged/workload/releaseFlags.json
+        - qualification/staged/workload/scenes.json
+        - qualification/staged/workload/windowMatrix.json
+        - xtask/src/commands/lock_tests.rs
+        - xtask/src/contracts/digests.rs
+        - xtask/src/contracts/readiness.rs
+        - xtask/src/contracts/readiness_tests.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if a workload document violates its `workload-input` schema or its lock digest differs; reject the document."
+    description: "Produce and validate the eight candidate-readiness workload documents. Bind the SHA-256 of each document in the lock. Extend lock validation to verify the expected field, schema, identity, and referenced input bytes and byte count for each document. Produce the release flags before OXY-Q001 freezes the layout snapshot. Update the affected current synthetic references and digest sidecars under `qualification/fixtures/` in the same change. Preserve immutable snapshots and historical evidence. Run `contracts validate` and the affected fixture tests after the lock write."
+    acceptance:
+      mode: contract_test
+      evidence: "Lock validation accepts the complete, typed, digest-bound workload. Missing inputs keep the unclaimed gate open. A mismatched digest, wrong field, malformed schema, or altered referenced byte stream rejects the asserted binding or claimed readiness."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-P020
+    title: Migrate active specification versions
+    type: Chore
+    effort: 3
+    depends_on: [OXY-P024]
+    category: Correctness
+    scope:
+      in:
+        - ".constitution/tech-spec/guidelines.md"
+        - ".constitution/tech-spec/stack.yaml"
+        - qualification/contracts/capability-traceability.json
+        - qualification/contracts/platform-contracts.json
+        - qualification/contracts/qualification-lock.json
+        - qualification/contracts/specification-phase.json
+        - qualification/evidence/baselines
+        - qualification/fixtures/baselines
+        - qualification/fixtures/contracts
+        - qualification/fixtures/evidence
+        - qualification/fixtures/measurements
+        - qualification/fixtures/readiness
+        - qualification/fixtures/sample-validity
+        - qualification/staged
+        - xtask/src/commands/contracts.rs
+        - xtask/src/commands/environment/mod.rs
+        - xtask/src/commands/external_contracts.rs
+        - xtask/src/commands/lock.rs
+        - xtask/src/commands/lock_tests.rs
+        - xtask/src/contracts/digests.rs
+        - xtask/src/contracts/readiness.rs
+        - xtask/src/contracts/readiness_tests.rs
+        - xtask/src/contracts/schema.rs
+        - xtask/src/contracts/traceability/fixtures.rs
+        - xtask/src/contracts/traceability/tests.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if the active-version inventory contains an unreviewed occurrence after the migration; reconcile it before regenerating parent digests."
+    description: "Apply T6.1-T6.3 after the active schema, policy, workload, and fixture landings settle. Recount the active `0.15.0` inventory. Migrate the active instances, staged inputs, fixtures, and assertions to `0.16.0`. Preserve immutable historical source bytes, including migration inputs. Regenerate altered leaf bytes first, then their sidecars, referencing parents, and lock bindings in dependency order. Update the command and stack version references and record the completed migration in the technical-spec changelog. Route the technical-spec changelog entry through Stage 3. The structured technical-spec release version is separate from the machine-readable specification version. Update the affected current synthetic references and digest sidecars under `qualification/fixtures/` in the same change. Preserve immutable snapshots and historical evidence. Run `contracts validate` and the affected fixture tests after the lock write."
+    acceptance:
+      mode: contract_test
+      evidence: "The active-version inventory records 0.16.0. Historical migration inputs retain their reviewed versions and original digests. contracts validate and workspace tests accept the regenerated parents, sidecars, and fixtures."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

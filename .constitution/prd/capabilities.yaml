@@ -1,0 +1,661 @@
+capabilities:
+  - id: CAP-001
+    legacy_id: CAP-CMP-001
+    group: Composition and layout
+    priority: P0
+    statement: The system must let application developers define mutable reactive state.
+    rationale: State changes drive user-interface updates.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-05-reactive-state-and-lifecycle"
+      date: 2026-08-25
+  - id: CAP-002
+    legacy_id: CAP-CMP-002
+    group: Composition and layout
+    priority: P0
+    statement: The system must derive cached values from reactive dependencies.
+    rationale: Derived state must remain consistent without manual invalidation.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-05-reactive-state-and-lifecycle"
+      date: 2026-08-25
+  - id: CAP-003
+    legacy_id: CAP-CMP-003
+    group: Composition and layout
+    priority: P0
+    statement: The system must run lifecycle-bound side effects when their reactive dependencies change.
+    rationale: Applications need controlled integration with external effects.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-05-reactive-state-and-lifecycle"
+      date: 2026-08-25
+  - id: CAP-004
+    legacy_id: CAP-CMP-004
+    group: Composition and layout
+    priority: P0
+    statement: "When an application batches state changes, the system must publish their effects atomically and coalesce dependent work."
+    rationale: Intermediate states must not trigger redundant or inconsistent updates.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-05-reactive-state-and-lifecycle"
+      date: 2026-08-25
+  - id: CAP-005
+    legacy_id: CAP-CMP-005
+    group: Composition and layout
+    priority: P0
+    statement: "When application state changes, the system must update only dependent parts of the component tree."
+    rationale: Fine-grained updates keep interactive work bounded.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-05-reactive-state-and-lifecycle"
+      date: 2026-08-25
+  - id: CAP-006
+    legacy_id: CAP-CMP-006
+    group: Composition and layout
+    priority: P0
+    statement: "When a component leaves the tree, the system must release its subscriptions and owned lifecycle resources."
+    rationale: Automatic cleanup prevents dangling work and manual teardown errors.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-05-reactive-state-and-lifecycle"
+      date: 2026-08-25
+  - id: CAP-007
+    legacy_id: CAP-CMP-007
+    group: Composition and layout
+    priority: P0
+    statement: "When keyed components move within a dynamic collection, the system must preserve their state, focus, scroll position, and reusable render state."
+    rationale: Reordering must not appear as deletion and recreation.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-16-component-identity"
+      date: 2026-08-25
+  - id: CAP-008
+    legacy_id: CAP-LAY-001
+    group: Composition and layout
+    priority: P0
+    statement: The system must lay out components through bounded constraint propagation.
+    rationale: Predictable layout work protects the frame budget.
+    jobs: [JOB-02]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-06-layout-and-custom-layout-protocol"
+      date: 2026-08-25
+  - id: CAP-009
+    legacy_id: CAP-LAY-002
+    group: Composition and layout
+    priority: P0
+    statement: The system must let extension authors define safe custom layout policies.
+    rationale: Applications need advanced controls without unsafe substrate access.
+    jobs: [JOB-02]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-06-layout-and-custom-layout-protocol"
+      date: 2026-08-25
+  - id: CAP-010
+    legacy_id: CAP-SCR-001
+    group: Composition and layout
+    priority: P0
+    statement: The system must create virtualized viewports whose work depends on visible content rather than total collection size.
+    rationale: Large data views require bounded work.
+    jobs: [JOB-02]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-17-scrolling-and-viewports"
+      date: 2026-08-25
+  - id: CAP-011
+    legacy_id: CAP-SCR-002
+    group: Composition and layout
+    priority: P0
+    statement: "The system must provide platform-appropriate wheel, precision-pointer, touch, momentum, and boundary scrolling behavior."
+    rationale: Scrolling must match user expectations on each environment.
+    jobs: [JOB-02]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-17-scrolling-and-viewports"
+      date: 2026-08-25
+  - id: CAP-012
+    legacy_id: CAP-REN-001
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: "The system must let extension authors record vector paths, shapes, gradients, transforms, clips, filters, images, and reusable pictures through the safe public surface."
+    rationale: Applications need custom drawing without substrate access.
+    jobs: [JOB-02]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-08-canvas-and-vector-drawing"
+      date: 2026-08-25
+  - id: CAP-013
+    legacy_id: CAP-REN-002
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: The system must let extension authors draw realized textures through the safe public surface.
+    rationale: Dynamic and decoded pixel content requires explicit texture drawing.
+    jobs: [JOB-02]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-08-canvas-and-vector-drawing"
+      date: 2026-08-25
+  - id: CAP-014
+    legacy_id: CAP-REN-003
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: "The system must retain compositing state for opacity, clipping, transforms, reusable subtrees, and effects that read existing scene content."
+    rationale: Complex scenes must not require full CPU rerasterization.
+    jobs: [JOB-02]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-18-compositing-and-post-processing"
+      date: 2026-08-25
+  - id: CAP-015
+    legacy_id: CAP-AST-001
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: "When an application requests an asset, the system must load it asynchronously without blocking interactive processing."
+    rationale: Asset input must not stall a frame.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-12-assets-and-textures"
+      date: 2026-08-25
+  - id: CAP-016
+    legacy_id: CAP-AST-002
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: "When an application requests image decoding, the system must perform the work asynchronously and permit cancellation."
+    rationale: Decode work can be expensive or become obsolete.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-12-assets-and-textures"
+      date: 2026-08-25
+  - id: CAP-017
+    legacy_id: CAP-AST-003
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: The system must cache reusable decoded resources within declared memory limits.
+    rationale: Repeated use must not repeat avoidable work.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-12-assets-and-textures"
+      date: 2026-08-25
+  - id: CAP-018
+    legacy_id: CAP-AST-004
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: "The system must realize decoded pixels as graphics resources and preserve ownership through upload, use, and teardown."
+    rationale: CPU and graphics lifetimes must remain deterministic.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-12-assets-and-textures"
+      date: 2026-08-25
+  - id: CAP-019
+    legacy_id: CAP-VIEW-001
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: "The system must operate multiple views with independent metrics, focus, input, semantics, invalidation, lifecycle, and teardown."
+    rationale: Desktop applications require isolated windows.
+    jobs: [JOB-04]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-03-windowing-and-application-lifecycle"
+      date: 2026-08-25
+  - id: CAP-020
+    legacy_id: CAP-VIEW-002
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: The system must schedule frames from display-synchronized presentation opportunities and expose the corresponding frame timestamps.
+    rationale: Animation correctness depends on an explicit timing source.
+    jobs: [JOB-04]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-19-frame-scheduling"
+      date: 2026-08-25
+  - id: CAP-021
+    legacy_id: CAP-VIEW-003
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: "When a view receives several invalidations before its next eligible frame, the system must coalesce them into one scheduled update."
+    rationale: Duplicate scheduling wastes work.
+    jobs: [JOB-04]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-19-frame-scheduling"
+      date: 2026-08-25
+  - id: CAP-022
+    legacy_id: CAP-VIEW-004
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: "When views occupy displays with different timing, the system must pace each active view from its associated display without rendering an idle peer."
+    rationale: Shared pacing wastes work and produces incorrect animation.
+    jobs: [JOB-04]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-19-frame-scheduling"
+      date: 2026-08-25
+  - id: CAP-023
+    legacy_id: CAP-VIEW-005
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: The system must render and return pixels without creating a visible or hidden top-level window or connecting to an interactive display service.
+    rationale: Automated tests require truly surfaceless rendering.
+    jobs: [JOB-06]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-03-windowing-and-application-lifecycle"
+      date: 2026-08-25
+  - id: CAP-024
+    legacy_id: CAP-REC-001
+    group: "Rendering, assets, and views"
+    priority: P0
+    statement: "When a recoverable presentation or graphics fault occurs, the system must restore valid output within the applicable recovery deadline and preserve framework state."
+    rationale: Normal desktop lifecycle events must not terminate or reset the application.
+    jobs: [JOB-04]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-14-surface-and-device-recovery"
+      date: 2026-08-25
+  - id: CAP-025
+    legacy_id: CAP-INP-001
+    group: Interaction and text
+    priority: P0
+    statement: The system must route pointer and touch input through bounds-pruned hit testing.
+    rationale: Input work must avoid unrelated subtrees.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-09-input-routing-and-gesture-disambiguation"
+      date: 2026-08-25
+  - id: CAP-026
+    legacy_id: CAP-INP-002
+    group: Interaction and text
+    priority: P0
+    statement: The system must resolve competing gestures through one deterministic disambiguation model.
+    rationale: "Nested pan, zoom, tap, and drag interactions need consistent ownership."
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-09-input-routing-and-gesture-disambiguation"
+      date: 2026-08-25
+  - id: CAP-027
+    legacy_id: CAP-FOC-001
+    group: Interaction and text
+    priority: P0
+    statement: "The system must provide focus scopes, keyboard routing and traversal, directional navigation, and visible focus indicators."
+    rationale: Keyboard and accessibility operation require explicit focus behavior.
+    jobs: [JOB-03]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-10-focus-hierarchy-and-keyboard-traversal"
+      date: 2026-08-25
+  - id: CAP-028
+    legacy_id: CAP-TXT-001
+    group: Interaction and text
+    priority: P0
+    statement: The system must render styled bidirectional text from fonts registered at runtime.
+    rationale: Applications need international typography and runtime fonts.
+    jobs: [JOB-03]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-07-text-and-editing"
+      date: 2026-08-25
+  - id: CAP-029
+    legacy_id: CAP-TXT-002
+    group: Interaction and text
+    priority: P0
+    statement: "The system must expose complete caret, boundary, range, affinity, and selection geometry for styled bidirectional text."
+    rationale: Rich editing depends on consistent geometry.
+    jobs: [JOB-03]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-07-text-and-editing"
+      date: 2026-08-25
+  - id: CAP-030
+    legacy_id: CAP-TXT-003
+    group: Interaction and text
+    priority: P0
+    statement: "The system must provide insertion, replacement, grapheme and word deletion, undo, redo, and keyboard and pointer selection for rich text."
+    rationale: Desktop editing requires more than text display.
+    jobs: [JOB-03]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-07-text-and-editing"
+      date: 2026-08-25
+  - id: CAP-031
+    legacy_id: CAP-IME-001
+    group: Interaction and text
+    priority: P0
+    statement: "When the operating environment starts text composition, the system must preserve composition, candidate geometry, surrounding text, replacement, commit, cancellation, actions, metadata, index conversion, focus transfer, and sensitive-field behavior."
+    rationale: International input requires complete round-trip integration.
+    jobs: [JOB-03]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-07-text-and-editing"
+      date: 2026-08-25
+  - id: CAP-032
+    legacy_id: CAP-CLP-001
+    group: Interaction and text
+    priority: P0
+    statement: "The system must provide copy, cut, and paste while preserving rich-text selection behavior and private-content boundaries."
+    rationale: Clipboard operations are part of the editing contract.
+    jobs: [JOB-03]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-07-text-and-editing"
+      date: 2026-08-25
+  - id: CAP-033
+    legacy_id: CAP-I18N-001
+    group: Interaction and text
+    priority: P0
+    statement: "When locale or text direction changes, the system must propagate locale, render bidirectional text, and mirror directional layout where required."
+    rationale: International applications need coherent text and layout direction.
+    jobs: [JOB-03]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-21-internationalization-and-bidirectional-layout"
+      date: 2026-08-25
+  - id: CAP-034
+    legacy_id: CAP-SEM-001
+    group: Accessibility
+    priority: P0
+    statement: "The system must maintain an incremental semantics tree that preserves every applicable role-specific property, relation, state, value, geometry, text range, traversal rule, and view identity."
+    rationale: Assistive technologies require a complete and stable representation.
+    jobs: [JOB-03]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-11-semantics-and-accessibility"
+      date: 2026-08-25
+  - id: CAP-035
+    legacy_id: CAP-SEM-002
+    group: Accessibility
+    priority: P0
+    statement: "When an accessibility service invokes an action, the system must route its payload to the correct live view and semantics node and return a defined acknowledgement or stale-target error."
+    rationale: "Accessible content isn't operable without reliable reverse actions."
+    jobs: [JOB-03]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-11-semantics-and-accessibility"
+      date: 2026-08-25
+  - id: CAP-036
+    legacy_id: CAP-PLT-001
+    group: Platform delivery and verification
+    priority: P0
+    statement: "The system must satisfy every P0 capability on macOS, Windows, Wayland, and X11 before the first production release."
+    rationale: "Partial desktop coverage doesn't meet the product promise."
+    jobs: [JOB-07]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-02-target-platforms-and-priorities"
+      date: 2026-08-25
+  - id: CAP-037
+    legacy_id: CAP-OS-001
+    group: Platform delivery and verification
+    priority: P0
+    statement: The system must integrate required operating-system cursors and application lifecycle behavior without exposing unsafe substrate handles.
+    rationale: Desktop applications depend on behavior beyond rendering.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-13-operating-system-capabilities"
+      date: 2026-08-25
+  - id: CAP-038
+    legacy_id: CAP-OS-002
+    group: Platform delivery and verification
+    priority: P0
+    statement: "The system must let applications invoke required operating-system services, including dialogs and platform messages, without exposing unsafe substrate handles."
+    rationale: Applications need system services through one safe surface.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-13-operating-system-capabilities"
+      date: 2026-08-25
+  - id: CAP-039
+    legacy_id: CAP-TST-001
+    group: Platform delivery and verification
+    priority: P0
+    statement: "The test harness must pump frames and simulate pointer, touch, keyboard, and gesture input deterministically."
+    rationale: Interaction tests require controlled time and input.
+    jobs: [JOB-06]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-20-test-harness-and-golden-images"
+      date: 2026-08-25
+  - id: CAP-040
+    legacy_id: CAP-TST-002
+    group: Platform delivery and verification
+    priority: P0
+    statement: The test harness must assert layout and semantics deterministically.
+    rationale: Structural regressions need direct evidence.
+    jobs: [JOB-06]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-20-test-harness-and-golden-images"
+      date: 2026-08-25
+  - id: CAP-041
+    legacy_id: CAP-TST-003
+    group: Platform delivery and verification
+    priority: P0
+    statement: The test harness must inject every supported recoverable lifecycle and graphics fault.
+    rationale: Recovery claims require reproducible failures.
+    jobs: [JOB-06]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-20-test-harness-and-golden-images"
+      date: 2026-08-25
+  - id: CAP-042
+    legacy_id: CAP-TST-004
+    group: Platform delivery and verification
+    priority: P0
+    statement: The test harness must compare rendered output under pinned environments and declared cross-environment metrics.
+    rationale: Rendering regressions need stable evidence.
+    jobs: [JOB-06]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-20-test-harness-and-golden-images"
+      date: 2026-08-25
+  - id: CAP-043
+    legacy_id: CAP-DST-001
+    group: Platform delivery and verification
+    priority: P0
+    statement: "The project must produce installable, signed, attributable, license-complete, and independently verifiable artifacts for every Tier 1 environment."
+    rationale: Users and maintainers need trustworthy release artifacts.
+    jobs: [JOB-07]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#distribution-and-provenance-requirements"
+      date: 2026-08-25
+  - id: CAP-044
+    legacy_id: CAP-SEC-001
+    group: Platform delivery and verification
+    priority: P0
+    statement: "Before qualification, the project must inventory each implemented external ingress and trust boundary and must define threats, payload limits, and mitigations for each one."
+    rationale: "Security evidence must match the candidate's actual attack surface."
+    jobs: [JOB-07]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#security-and-privacy-requirements"
+      date: 2026-08-25
+  - id: CAP-045
+    legacy_id: CAP-DIA-001
+    group: Local diagnostics
+    priority: P0
+    statement: The system must emit versioned local-diagnostic records with stable event names and field-level privacy classifications.
+    rationale: "Tools and maintainers need a durable, reviewable contract."
+    jobs: [JOB-05]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#diagnostics-and-telemetry-requirements"
+      date: 2026-08-25
+  - id: CAP-046
+    legacy_id: CAP-DIA-002
+    group: Local diagnostics
+    priority: P0
+    statement: The system must bound diagnostic buffers and sampling and must report dropped records.
+    rationale: Diagnostics must not create unbounded resource use or hide data loss.
+    jobs: [JOB-05]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#diagnostics-and-telemetry-requirements"
+      date: 2026-08-25
+  - id: CAP-047
+    legacy_id: CAP-DIA-003
+    group: Local diagnostics
+    priority: P0
+    statement: "The system must correlate diagnostic records on a monotonic clock with bounded-lifetime identifiers for each runtime, view, and frame."
+    rationale: Failures must be attributable without stable user identifiers.
+    jobs: [JOB-05]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#diagnostics-and-telemetry-requirements"
+      date: 2026-08-25
+  - id: CAP-048
+    legacy_id: CAP-DIA-004
+    group: Local diagnostics
+    priority: P0
+    statement: "The system must expose diagnostic records only to machine-local, user-controlled sinks inside the application trust boundary."
+    rationale: P0 troubleshooting must not require exported telemetry.
+    jobs: [JOB-05]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#diagnostics-and-telemetry-requirements"
+      date: 2026-08-25
+  - id: CAP-049
+    legacy_id: CAP-SUB-001
+    group: Substrate qualification
+    priority: P0
+    statement: "Before selection, every substrate candidate must pass the same complete P0 capability set and every applicable safety, security, privacy, performance, recovery, diagnostics, distribution, licensing, provenance, and upgrade constraint under one frozen evidence suite."
+    rationale: Candidate symmetry prevents a preferred design from receiving weaker gates.
+    jobs: [JOB-07]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#substrate-decision-gates"
+      date: 2026-08-25
+  - id: CAP-050
+    legacy_id: CAP-SUB-002
+    group: Substrate qualification
+    priority: P0
+    statement: The project must reject a substrate candidate that fails or retains an unresolved gating P0 item.
+    rationale: "A plan or architectural argument isn't release evidence."
+    jobs: [JOB-07]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#hard-rejection-gates"
+      date: 2026-08-25
+  - id: CAP-051
+    legacy_id: CAP-SUB-003
+    group: Substrate qualification
+    priority: P0
+    statement: "If zero candidates are eligible, the project must reopen substrate research; if one is eligible, it must select that candidate; if two are eligible, it must apply the frozen weighted comparison."
+    rationale: Every eligibility outcome needs a deterministic decision.
+    jobs: [JOB-07]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#scored-selection"
+      date: 2026-08-25
+  - id: CAP-052
+    legacy_id: CAP-SUB-004
+    group: Substrate qualification
+    priority: P0
+    statement: "If two eligible candidates differ by fewer than 5 weighted points, the project must select the candidate with lower measured upgrade-maintenance cost; equal or inconclusive evidence keeps the decision open."
+    rationale: Maintenance cost is the explicit final tie-break.
+    jobs: [JOB-07]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#scored-selection"
+      date: 2026-08-25
+  - id: CAP-053
+    legacy_id: CAP-PLT-002
+    group: Later platform delivery
+    priority: P1
+    statement: The system can extend the complete application model to iOS and Android after desktop release.
+    rationale: "Mobile-device delivery is valuable but doesn't reduce desktop P0."
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-02-target-platforms-and-priorities"
+      date: 2026-08-25
+  - id: CAP-054
+    legacy_id: CAP-PLT-003
+    group: Later platform delivery
+    priority: P2
+    statement: The system can extend the application model to WebAssembly delivery after a separate product and architecture revision.
+    rationale: Browser delivery has different rendering and platform contracts.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-02-target-platforms-and-priorities"
+      date: 2026-08-25
+  - id: CAP-055
+    legacy_id: CAP-PLT-004
+    group: Later platform delivery
+    priority: P2
+    statement: The system can extend the application model to embedded Linux without a desktop compositor after a separate product and architecture revision.
+    rationale: Embedded delivery has different lifecycle and resource constraints.
+    jobs: [JOB-01]
+    certainty: settled
+    evidence:
+      kind: ruling
+      ref: ".constitution/reports/2026-08-09-interview-prd.md#r-02-target-platforms-and-priorities"
+      date: 2026-08-25

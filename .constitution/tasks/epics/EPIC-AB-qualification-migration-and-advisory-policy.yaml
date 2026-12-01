@@ -1,0 +1,54 @@
+id: AB
+name: Qualification migration and advisory policy
+kind: tooling
+priority: 2
+capabilities: []
+depends_on: [E, J]
+scope:
+  paths:
+    - ".constitution/tech-spec/guidelines.md"
+    - qualification/data-models/README.md
+  tech_spec_patchable: [".constitution/tech-spec/guidelines.md"]
+estimated_diff_lines: 450
+estimate_source: planned
+tickets:
+  - id: OXY-AB016
+    title: "Land migration notes, advisory policy, and baseline ownership"
+    type: Chore
+    effort: 3
+    depends_on: []
+    category: Dependency-Upgrade
+    scope:
+      in:
+        - ".constitution/tech-spec/guidelines.md"
+        - qualification/data-models/README.md
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "Keep advisory verification blocked while OD-02 lacks approval of the source, pinned digest, refresh authority, or cadence. Complete the migration notes and ownership handoff without that activation."
+    description: "Apply the migration notes and ownership portions of T3.5, including the approved accessibility-map and qualification-lock migration notes, the offline advisory handoff, and the division between Stage 3 schema and typing and Stage 4 workload and scoring-anchor ownership. Finish the documentation and ownership handoff while the offline advisory gate is closed. Stage 3 will route activation after the project owner rules on OD-02. Record the qualification-lock v6-to-v7 migration. Route the technical-spec changelog entry through Stage 3."
+    acceptance:
+      mode: contract_test
+      evidence: "Run `baseline validate`, `measurement validate`, `generate_templates`, and `digests::validate_workspace` against the recorded migrations and ownership. The offline advisory command remains blocked until its pinned database and refresh policy have completed a separate approval and validation. Record OD-02 as the route for that unresolved activation."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

@@ -1,0 +1,199 @@
+id: R
+name: X11 readiness and evidence lineage
+kind: product
+priority: 13
+capabilities: [CAP-037, CAP-049, CAP-050, CAP-051]
+depends_on: ["N", P, Q]
+scope:
+  paths:
+    - ".constitution/tech-spec/adrs/ADR-0010-production-substrate.md"
+    - crates/oxyflut-qualification/src/environment.rs
+    - crates/oxyflut-qualification/src/readiness.rs
+    - qualification/contracts/qualification-lock.json
+    - qualification/data-models/qualification-evidence.schema.json
+    - qualification/data-models/qualification-lock.schema.json
+    - qualification/data-models/selection-decision.schema.json
+    - qualification/evidence/environments/x11
+    - qualification/fixtures/contracts/qualification-evidence
+    - qualification/fixtures/contracts/qualification-lock
+    - qualification/fixtures/contracts/readiness/production-3b
+    - qualification/fixtures/contracts/selection-decision
+    - qualification/fixtures/environments/x11
+    - qualification/fixtures/environments/x11-nixos-native
+    - qualification/fixtures/environments/x11-nixos-without-xwayland
+    - qualification/fixtures/environments/x11-nixos-xvfb
+    - qualification/fixtures/environments/x11-on-wayland
+    - qualification/fixtures/measurements
+    - qualification/fixtures/readiness
+    - qualification/fixtures/sample-validity
+    - qualification/tools/native-contract-toolchain.json
+    - xtask/src/commands/environment/linux.rs
+    - xtask/src/commands/environment/linux_tests.rs
+    - xtask/src/commands/environment/mod.rs
+    - xtask/src/commands/environment/x11.rs
+    - xtask/src/commands/lock_tests.rs
+    - xtask/src/contracts/digests.rs
+    - xtask/src/contracts/readiness.rs
+    - xtask/src/contracts/readiness_promotion.rs
+    - xtask/src/contracts/readiness_tests.rs
+  tech_spec_patchable:
+    - ".constitution/tech-spec/adrs/ADR-0010-production-substrate.md"
+estimated_diff_lines: 1450
+estimate_source: planned
+tickets:
+  - id: OXY-R027
+    title: Capture the X11 reference-environment projection
+    type: Chore
+    effort: 3
+    depends_on: []
+    category: DX
+    scope:
+      in:
+        - crates/oxyflut-qualification/src/environment.rs
+        - crates/oxyflut-qualification/src/readiness.rs
+        - qualification/contracts/qualification-lock.json
+        - qualification/data-models/qualification-lock.schema.json
+        - qualification/evidence/environments/x11
+        - qualification/fixtures/contracts/qualification-lock
+        - qualification/fixtures/environments/x11
+        - qualification/fixtures/environments/x11-nixos-native
+        - qualification/fixtures/environments/x11-nixos-without-xwayland
+        - qualification/fixtures/environments/x11-nixos-xvfb
+        - qualification/fixtures/environments/x11-on-wayland
+        - qualification/fixtures/measurements
+        - qualification/fixtures/sample-validity
+        - qualification/tools/native-contract-toolchain.json
+        - xtask/src/commands/environment/linux.rs
+        - xtask/src/commands/environment/linux_tests.rs
+        - xtask/src/commands/environment/mod.rs
+        - xtask/src/commands/environment/x11.rs
+        - xtask/src/commands/lock_tests.rs
+        - xtask/src/contracts/readiness.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: "nix shell github:NixOS/nixpkgs/56c02bc00adcf003215cc4bd996d6efaf4cff188#xdpyinfo --command cargo +1.98.0 run -p xtask -- environment inspect --environment x11 --output qualification/evidence/environments/x11/projection.json"
+      expected: "`exit 0`, `projection.json` and `projection.inventory.json`, followed by a successful `contracts validate` check of the new v7 lock binding."
+    stop_conditions:
+      - "STOP if either independent X server observation, the X protocol version, the system-closure proof, or the tool classification is missing or mismatched. Keep the X11 floor open."
+      - "STOP if either pinned `xdpyinfo` capture is incomplete or exceeds 256 KiB. Keep the X11 floor open and route an insufficient bound to Stage 3."
+    description: "Apply the X11 parts of T3.3c and T7.2. Capture typed server and protocol versions for interactive Xwayland and headless Xvfb on their respective displays on `thinkpadp14s`. Record the byte count of complete `xdpyinfo` stdout for each display alongside `projection.inventory.json` and verify that each fits within 256 KiB. Bind the exact `xdpyinfo` tool identity and the NixOS `narHash` proof. Freeze the verified X11 floor in the v7 lock and clear only its matching minimum-version requirement. Run the pinned Nix inspection command from the locked devenv shell. Update the affected current synthetic references and digest sidecars under `qualification/fixtures/` in the same change. Preserve immutable snapshots and historical evidence. Run `contracts validate` and the affected fixture tests after the lock write."
+    acceptance:
+      mode: hitl_sil
+      evidence: |
+        validate_lock_environment_projection accepts the X11 projection and companion inventory with both server versions, protocol, system closure, and classified tools. Missing or conflicting observations keep X11 open. Wayland remains ready, and the macOS and Windows minimum-version requirements stay open.
+        The complete pinned xdpyinfo captures for Xwayland and Xvfb on thinkpadp14s each fit within 256 KiB. The oversized_x11_response_reports_inventory_exceeds_bound test confirms that a truncated response with a parseable prefix yields inventory-exceeds-bound and cannot supply the protocol observation required to freeze the floor.
+    flows: [run-independent-windows, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+    replaces: ["EPIC-B#follow-up:2352b5279dbe", "EPIC-C#follow-up:07882e53a356"]
+  - id: OXY-R028
+    title: Set X11 candidate-adapter readiness
+    type: Chore
+    effort: 2
+    depends_on: [OXY-R027]
+    category: Correctness
+    scope:
+      in:
+        - qualification/contracts/qualification-lock.json
+        - qualification/fixtures/measurements
+        - qualification/fixtures/readiness
+        - qualification/fixtures/sample-validity
+        - xtask/src/commands/lock_tests.rs
+        - xtask/src/contracts/readiness_tests.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- lock status --gate candidate-implementation --environment x11
+      expected: "X11 exits `0` after the Wayland gate passes. macOS and Windows exit `2`."
+    stop_conditions:
+      - "STOP if any X11 readiness evidence is missing, does not match the lock, or would require claiming measurement readiness or a selection."
+    description: "Set `candidateImplementationReady` for X11 after the X11 inputs and shared layout-cap evidence validate. Starting X11 adapter work also requires the provisional selection from actual Wayland qualification under ADR-0011. Update the affected current synthetic references and digest sidecars under `qualification/fixtures/` in the same change. Preserve immutable snapshots and historical evidence. Run `contracts validate` and the affected fixture tests after the lock write."
+    acceptance:
+      mode: contract_test
+      evidence: Wayland and X11 candidate-implementation status exit 0. macOS and Windows candidate-implementation status and all measurement statuses exit 2. An incomplete X11 fixture exits 2 for X11 and leaves Wayland ready.
+    flows: [run-independent-windows, qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-R025
+    title: Land the selection-citation and evidence-digest migrations
+    type: Chore
+    effort: 3
+    depends_on: [OXY-R028]
+    category: Correctness
+    scope:
+      in:
+        - ".constitution/tech-spec/adrs/ADR-0010-production-substrate.md"
+        - qualification/contracts/qualification-lock.json
+        - qualification/data-models/qualification-evidence.schema.json
+        - qualification/data-models/selection-decision.schema.json
+        - qualification/fixtures/contracts/qualification-evidence
+        - qualification/fixtures/contracts/readiness/production-3b
+        - qualification/fixtures/contracts/selection-decision
+        - qualification/fixtures/measurements
+        - qualification/fixtures/sample-validity
+        - xtask/src/contracts/digests.rs
+        - xtask/src/contracts/readiness_promotion.rs
+        - xtask/src/contracts/readiness_tests.rs
+      out:
+        - crates/oxyflut
+        - crates/oxyflut-assets
+        - crates/oxyflut-diagnostics
+        - crates/oxyflut-input
+        - crates/oxyflut-layout
+        - crates/oxyflut-platform
+        - crates/oxyflut-runtime
+        - crates/oxyflut-scene
+        - crates/oxyflut-semantics
+        - crates/oxyflut-substrate-engine
+        - crates/oxyflut-substrate-impeller
+        - crates/oxyflut-text
+        - crates/oxyflut-view
+        - native/engine-bridge
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+        - xtask/src/commands/probe.rs
+    verification:
+      command: cargo +1.98.0 run -p xtask -- contracts validate
+      expected: "`exit 0`."
+    stop_conditions:
+      - "STOP if transformed selection evidence, its schema, or its digest has not settled; retain the ADR citation and production-3b fixture cascade."
+    description: "Apply T8.5 and T8.6 after OXY-P024 and OXY-P020 bind the workload and active version, OXY-Q002 binds Wayland readiness, OXY-R027 and OXY-R028 land the X11 lock changes, and OXY-N023 lands the ADR-0011 evidence migration. Reconcile the ADR-0010 citation and production-readiness fixtures using validated transformed evidence. Regenerate changed derived artifacts, sidecars, parents, and active lock references in dependency order. Preserve immutable snapshot bytes and verify the lineage. Keep final selection and Phase 3B promotion pending real qualification evidence. Update the affected current synthetic references and digest sidecars under `qualification/fixtures/` in the same change. Preserve immutable snapshots and historical evidence. Run `contracts validate` and the affected fixture tests after the lock write."
+    acceptance:
+      mode: contract_test
+      evidence: "The validators check the transformed schema, verified lineage, active references, digests, and ADR citation together. They reject provisional selection, incomplete Tier 1 evidence, a changed snapshot, and an unrelated or drifted lock lineage as a Phase 3B basis."
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
