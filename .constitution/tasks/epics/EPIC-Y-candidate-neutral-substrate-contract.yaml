@@ -49,4 +49,35 @@ tickets:
       evidence: "Contract tests compile the safe surface against qualification/contracts/oxyflut-substrate.rs. A null or test substrate exercises ownership, callback intake, headless output, and teardown without a substrate candidate."
     flows: [verify-interface-headlessly, qualify-rendering-substrate]
     certainty: assumed
-    status: planned
+    status: done
+closeout:
+  tickets_completed: [OXY-Y002]
+  tickets_deferred: []
+  points_completed: 3
+  spec_patches: []
+  changelog_entries: []
+  candidate_terms: []
+  routed_upstream: []
+  follow_ups: []
+  code_decisions:
+    - summary: "The substrate crate exposes the pinned candidate-neutral contract through a mechanical module copy whose canonicalized source is required to match qualification/contracts/oxyflut-substrate.rs line-for-line."
+      kind: contract_shape
+      paths:
+        - crates/oxyflut-substrate/src/contract.rs
+        - crates/oxyflut-substrate/tests/contract_conformance.rs
+      commit: 225f38cec32d8121a786f4cdca0466a1f11442bd
+    - summary: "Null execution-domain ownership is structural: mutable owner objects use Rc-based confinement, views are Send but not Sync through Cell-based state, callback payloads are copied into a bounded host queue, and wake requests coalesce before serialized pump delivery."
+      kind: pattern
+      paths:
+        - crates/oxyflut-substrate/src/null/adapter.rs
+        - crates/oxyflut-substrate/src/null/text.rs
+        - crates/oxyflut-substrate/tests/contract_conformance.rs
+        - crates/oxyflut-substrate/tests/null_substrate.rs
+      commit: 225f38cec32d8121a786f4cdca0466a1f11442bd
+    - summary: "The deterministic null harness reserves generation zero, requires strictly increasing frame generations, bounds copied callback payloads and IME segments, acknowledges valid platform services immediately, validates but does not rasterize non-solid-rect scene commands, and uses scalar-position test text layout rather than production shaping."
+      kind: convention
+      paths:
+        - crates/oxyflut-substrate/src/null
+        - crates/oxyflut-substrate/tests/null_substrate.rs
+      commit: b5c010199d0a4248af2c5542e063e63d8aa4d242
+  settled: []
