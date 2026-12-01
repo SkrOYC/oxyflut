@@ -224,13 +224,16 @@ fn run_file_worker(shared: Arc<FileSinkShared>, path: PathBuf, file: File) {
 }
 
 fn mark_failed(shared: &FileSinkShared, dropped_batch_records: u64) {
-    let queued_records = {
-        let mut state = lock_state(shared);
-        state.failed = true;
-        let queued_records = usize_to_u64(state.queued.len());
-        state.queued.clear();
-        queued_records
-    };
+    let mut state = lock_state(shared);
+    state.failed = true;
+    let queued_records = usize_to_u64(state.queued.len());
+    state.queued.clear();
+    // The failure counter is updated while the state mutex is still held, so mutex
+    // release/acquire ordering guarantees that any producer acquiring the mutex and observing
+    // `failed == true` also observes the drops accounted for this failure transition. The update
+    // remains exactly-once per failure and covers both the unwritten remainder of the failed
+    // batch and every discarded queued record. The atomic update does not block, so producer
+    // behavior is unchanged.
     add_saturating(
         &shared.sink_failures,
         dropped_batch_records.saturating_add(queued_records),
@@ -272,4 +275,73 @@ fn add_saturating(counter: &AtomicU64, amount: u64) {
 
 fn usize_to_u64(value: usize) -> u64 {
     u64::try_from(value).unwrap_or(u64::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn empty_shared(capacity: usize) -> Arc<FileSinkShared> {
+        Arc::new(FileSinkShared {
+            capacity,
+            state: Mutex::new(FileSinkState {
+                queued: VecDeque::new(),
+                closing: false,
+                failed: false,
+            }),
+            available: Condvar::new(),
+            queue_full: AtomicU64::new(0),
+            sink_failures: AtomicU64::new(0),
+        })
+    }
+
+    #[test]
+    fn mark_failed_counts_failed_batch_remainder_and_discarded_queue_exactly_once() {
+        let shared = empty_shared(8);
+        {
+            let mut state = lock_state(&shared);
+            state.queued.push_back(vec![1]);
+            state.queued.push_back(vec![2]);
+            state.queued.push_back(vec![3]);
+        }
+        mark_failed(&shared, 2);
+        assert_eq!(shared.sink_failures.load(Ordering::Relaxed), 5);
+        let state = lock_state(&shared);
+        assert!(state.failed);
+        assert!(state.queued.is_empty());
+    }
+
+    #[test]
+    fn failure_transition_never_exposes_zero_sink_failure_drops() {
+        // Invariant: a producer acquiring the state mutex and observing `failed == true` must
+        // never observe zero sink-failure drops for the failure transition. The counter update
+        // is performed before the mutex release that publishes the failure flag, so release/acquire
+        // ordering makes the assertion hold by construction on every iteration rather than by
+        // timing. The loop still drives many real concurrent transitions because no deterministic
+        // witness exists for the adversarial preemption the original ordering permitted: the old
+        // race window was a preempted worker thread between mutex release and counter increment,
+        // which cannot be forced without instrumenting the production code.
+        for _ in 0..1_000 {
+            let shared = empty_shared(8);
+            let worker_shared = Arc::clone(&shared);
+            let worker = std::thread::spawn(move || {
+                mark_failed(&worker_shared, 1);
+            });
+            loop {
+                match try_lock_state(&shared) {
+                    Ok(state) => {
+                        if state.failed {
+                            assert!(
+                                shared.sink_failures.load(Ordering::Relaxed) > 0,
+                                "observed failure flag with zero sink-failure drops"
+                            );
+                            break;
+                        }
+                    }
+                    Err(_) => std::thread::yield_now(),
+                }
+            }
+            assert!(worker.join().is_ok(), "mark_failed worker panicked");
+        }
+    }
 }
