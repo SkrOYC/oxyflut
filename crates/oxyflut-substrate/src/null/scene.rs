@@ -199,12 +199,17 @@ impl SceneBuilder<NullError> for NullSceneBuilder {
 
     fn clip_path(&mut self, path: &Path) -> Result<(), NullError> {
         validate_path(path)?;
-        if let Some(bounds) = path_bounds(path) {
-            self.state.clips.push(ClipShape {
-                bounds,
-                transform: self.state.transform,
-            });
-        }
+        let bounds = path_bounds(path).unwrap_or(Rect {
+            origin: Point { x: 0.0, y: 0.0 },
+            size: crate::contract::Size {
+                width: 0.0,
+                height: 0.0,
+            },
+        });
+        self.state.clips.push(ClipShape {
+            bounds,
+            transform: self.state.transform,
+        });
         Ok(())
     }
 

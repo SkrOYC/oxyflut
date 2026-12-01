@@ -329,6 +329,15 @@ impl SubstrateText<NullError> for NullText {
 
         let mut hit_scalar = line.end_scalar;
         let mut affinity = TextAffinity::Upstream;
+        if line.end_scalar > line.start_scalar {
+            let last_scalar = paragraph
+                .scalars
+                .get(line.end_scalar - 1)
+                .ok_or(NullError::InternalInconsistency)?;
+            if last_scalar.advance == 0.0 {
+                hit_scalar = line.end_scalar - 1;
+            }
+        }
         for scalar_index in line.start_scalar..line.end_scalar {
             let scalar = paragraph
                 .scalars
