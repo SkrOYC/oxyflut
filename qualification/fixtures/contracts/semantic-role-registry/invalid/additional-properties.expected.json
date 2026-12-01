@@ -1,0 +1,10 @@
+{
+  "kind": "validation",
+  "valid": false,
+  "errorPaths": [
+    {
+      "instancePath": "",
+      "keyword": "additionalProperties"
+    }
+  ]
+}

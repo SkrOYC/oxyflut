@@ -1,0 +1,10 @@
+{
+  "kind": "validation",
+  "valid": false,
+  "errorPaths": [
+    {
+      "instancePath": "/roles/0/code",
+      "keyword": "type"
+    }
+  ]
+}
