@@ -175,6 +175,7 @@ mod tests {
         let root = workspace_root()?;
         for fixture in [
             "qualification/fixtures/measurements/unapproved-exclusion.json",
+            "qualification/fixtures/measurements/wrong-schema-identity.json",
             "qualification/fixtures/measurements/missing-raw-sample.json",
             "qualification/fixtures/measurements/missing-harness-log.json",
             "qualification/fixtures/measurements/altered-meter.json",
@@ -191,6 +192,7 @@ mod tests {
             let result = validate_at(&root, &input);
             match fixture {
                 "qualification/fixtures/measurements/unapproved-exclusion.json"
+                | "qualification/fixtures/measurements/wrong-schema-identity.json"
                 | "qualification/fixtures/measurements/missing-raw-sample.json"
                 | "qualification/fixtures/measurements/valid-with-exclusion.json" => {
                     assert!(matches!(result, Err(MeasurementCommandError::Schema(_))));

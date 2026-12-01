@@ -1,4 +1,5 @@
 {
+  "$schema": "urn:oxyflut:schema:raw-measurement:2",
   "candidate": "focused",
   "environment": "macos",
   "lockDigest": "0000000000000000000000000000000000000000000000000000000000000000",

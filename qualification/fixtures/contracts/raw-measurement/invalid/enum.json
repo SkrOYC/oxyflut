@@ -1,5 +1,6 @@
 {
-  "schemaVersion": "2.0.0",
+  "$schema": "urn:oxyflut:schema:raw-measurement:2",
+  "schemaVersion": "2.1.0",
   "candidate": "unsupported",
   "environment": "macos",
   "lockDigest": "0000000000000000000000000000000000000000000000000000000000000000",

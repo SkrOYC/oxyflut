@@ -45,8 +45,13 @@
           "contractTests": {
             "type": "array",
             "items": {
-              "type": "string",
-              "pattern": "^contract::cap_[a-z0-9_]+$"
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^contract::cap_[a-z0-9_]+$"
+                },
+                { "$ref": "#/$defs/contractTest" }
+              ]
             },
             "minItems": 1,
             "uniqueItems": true
@@ -56,6 +61,21 @@
     }
   },
   "$defs": {
+    "contractTest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identifier", "path"],
+      "properties": {
+        "identifier": {
+          "type": "string",
+          "pattern": "^contract::cap_[a-z0-9_]+$"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"
+        }
+      }
+    },
     "binding": {
       "type": "object",
       "additionalProperties": false,

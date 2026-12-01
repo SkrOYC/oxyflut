@@ -15,6 +15,7 @@ use super::{
 
 const LOCK_PATH: &str = "qualification/contracts/qualification-lock.json";
 const LOG_PATH: &str = "qualification/fixtures/measurements/harness/perf-001-launch-1.log";
+const LOG2_PATH: &str = "qualification/fixtures/measurements/harness/perf-001-launch-2.log";
 const SAMPLE_VALIDITY_PATH: &str = "qualification/fixtures/sample-validity/complete.synthetic.json";
 const RAW_MEASUREMENT_PATH: &str = "qualification/fixtures/measurements/complete.synthetic.json";
 
@@ -34,15 +35,33 @@ fn templates_bind_one_identity_and_preserve_all_valid_observations() -> Result<(
         RepositoryPath::parse(LOG_PATH)?,
         hash_file(&root.join(LOG_PATH))?,
     );
+    let log2 = EvidenceBinding::new(
+        RepositoryPath::parse(LOG2_PATH)?,
+        hash_file(&root.join(LOG2_PATH))?,
+    );
     let raw = templates.raw_measurement().build(vec![
-        raw_sample(1, 1, 1, 1.0, log.clone())?,
-        raw_sample(1, 2, 2, 2.0, log.clone())?,
-        raw_sample(1, 3, 3, 100.0, log.clone())?,
-        raw_sample(2, 1, 4, 3.0, log.clone())?,
-        raw_sample(2, 2, 5, 4.0, log.clone())?,
-        raw_sample(2, 3, 6, 200.0, log)?,
+        raw_sample(1, 1, 100, 1.0, log.clone())?,
+        raw_sample(1, 2, 200, 2.0, log.clone())?,
+        raw_sample(1, 3, 300, 100.0, log)?,
+        raw_sample(2, 1, 400, 3.0, log2.clone())?,
+        raw_sample(2, 2, 500, 4.0, log2.clone())?,
+        raw_sample(2, 3, 600, 200.0, log2.clone())?,
+        RawSample::new(RawSampleInput {
+            constraint_id: ConstraintId::parse("CON-PERF-001")?,
+            launch: 2,
+            ordinal: 4,
+            monotonic_ns: 700,
+            value: 0.0,
+            unit: "ms".to_owned(),
+            valid: false,
+            exclusion_reason: Some(RawExclusionReason::UnrelatedOperatingSystemInterruption),
+            harness_log: log2,
+        })?,
     ])?;
     raw.validate(&root, hash_file(&root.join(LOCK_PATH))?)?;
+    let fixture =
+        serde_json::from_slice::<serde_json::Value>(&fs::read(root.join(RAW_MEASUREMENT_PATH))?)?;
+    assert_eq!(raw.to_value()?, fixture);
     let bounds = compute_comparison_bounds(&raw, templates.sample_validity())?;
 
     assert_eq!(bounds.len(), 3);
@@ -90,6 +109,16 @@ fn template_serializations_omit_absent_conditional_fields_and_validate_their_sch
 
     let raw_value = raw.to_value()?;
     registry.validate(super::RAW_MEASUREMENT_SCHEMA, &raw_value)?;
+    assert_eq!(
+        raw_value.get("$schema").and_then(serde_json::Value::as_str),
+        Some(super::RAW_MEASUREMENT_SCHEMA)
+    );
+    assert_eq!(
+        raw_value
+            .get("schemaVersion")
+            .and_then(serde_json::Value::as_str),
+        Some("2.1.0")
+    );
     assert!(raw_value.pointer("/samples/0/exclusionReason").is_none());
 
     let sample_validity_value = templates.sample_validity().to_value()?;
@@ -99,6 +128,49 @@ fn template_serializations_omit_absent_conditional_fields_and_validate_their_sch
             .pointer("/rules/1/percentile")
             .is_none()
     );
+    Ok(())
+}
+
+#[test]
+fn raw_v2_preserves_historical_records_and_rejects_wrong_schema_identity()
+-> Result<(), Box<dyn Error>> {
+    let root = workspace_root()?;
+    let lock_digest = hash_file(&root.join(LOCK_PATH))?;
+    let registry = SchemaRegistry::from_directories(&[
+        root.join("qualification/data-models"),
+        root.join("qualification/schemas"),
+    ])?;
+    let fixture =
+        serde_json::from_slice::<serde_json::Value>(&fs::read(root.join(RAW_MEASUREMENT_PATH))?)?;
+
+    let mut historical = fixture.clone();
+    historical
+        .as_object_mut()
+        .ok_or("raw fixture must be an object")?
+        .remove("$schema");
+    *historical
+        .pointer_mut("/schemaVersion")
+        .ok_or("raw fixture must declare schemaVersion")? =
+        serde_json::Value::String("2.0.0".to_owned());
+    registry.validate(super::RAW_MEASUREMENT_SCHEMA, &historical)?;
+    super::RawMeasurement::parse_value(historical)?.validate(&root, lock_digest)?;
+
+    let mut wrong_identity = fixture;
+    *wrong_identity
+        .as_object_mut()
+        .ok_or("raw fixture must be an object")?
+        .entry("$schema")
+        .or_insert(serde_json::Value::Null) =
+        serde_json::Value::String("urn:oxyflut:schema:raw-measurement:1".to_owned());
+    assert!(
+        registry
+            .validate(super::RAW_MEASUREMENT_SCHEMA, &wrong_identity)
+            .is_err()
+    );
+    assert!(matches!(
+        super::RawMeasurement::parse_value(wrong_identity),
+        Err(MeasurementError::RawSchema)
+    ));
     Ok(())
 }
 

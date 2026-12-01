@@ -605,8 +605,8 @@ mod tests {
     use serde_json::json;
 
     use super::{
-        FIXTURES_DIRECTORY, FixtureErrorLocation, compile_workspace, error_locations_match,
-        read_json, validate_workspace,
+        FIXTURES_DIRECTORY, FixtureErrorLocation, compile_workspace, discover_contract_instances,
+        error_locations_match, read_json, validate_workspace,
     };
 
     const PHASE_V1_SCHEMA: &str = "urn:oxyflut:schema:specification-phase:1";
@@ -619,6 +619,38 @@ mod tests {
         assert_eq!(report.schema_count, 18);
         assert_eq!(report.instance_count, 6);
         assert!(report.fixture_count >= 80);
+        Ok(())
+    }
+
+    #[test]
+    fn discover_contract_instances_resolves_self_declared_raw_measurement_urn()
+    -> Result<(), Box<dyn Error>> {
+        let workspace = workspace_root()?;
+        let registry = compile_workspace(&workspace)?;
+        let temporary_root = std::env::temp_dir().join(format!(
+            "oxyflut-schema-discovery-test-{}",
+            std::process::id()
+        ));
+        let contracts = temporary_root.join("qualification/contracts");
+        fs::create_dir_all(&contracts)?;
+        let instance_path = contracts.join("raw-measurement.json");
+        let measurement = read_json(
+            &workspace.join("qualification/fixtures/contracts/raw-measurement/valid/minimal.json"),
+        )?;
+        fs::write(&instance_path, serde_json::to_vec_pretty(&measurement)?)?;
+
+        let instances = discover_contract_instances(&temporary_root, &registry)?;
+        assert_eq!(instances.len(), 1);
+        assert_eq!(
+            instances[0].schema_identity.as_str(),
+            "urn:oxyflut:schema:raw-measurement:2"
+        );
+        registry.validate(&instances[0].schema_identity, &instances[0].value)?;
+
+        fs::remove_file(&instance_path)?;
+        fs::remove_dir(&contracts)?;
+        fs::remove_dir(temporary_root.join("qualification"))?;
+        fs::remove_dir(&temporary_root)?;
         Ok(())
     }
 
@@ -664,6 +696,38 @@ mod tests {
             historical.validate(PHASE_V1_SCHEMA, &derived),
             Err(SchemaError::Validation { .. })
         ));
+        Ok(())
+    }
+
+    #[test]
+    fn specification_phase_v2_validates_typed_promotion_evidence_identities()
+    -> Result<(), Box<dyn Error>> {
+        let root = workspace_root()?;
+        let phase = read_json(
+            &root
+                .join(FIXTURES_DIRECTORY)
+                .join("specification-phase/valid/typed-promotion-evidence.json"),
+        )?;
+        let current = compile_workspace(&root)?;
+        current.validate(PHASE_V2_SCHEMA, &phase)?;
+
+        for pointer in [
+            "/promotionEvidence/layoutQualification/schema",
+            "/promotionEvidence/finalContractSet/schema",
+            "/promotionEvidence/targetMatrix/schema",
+            "/promotionEvidence/losingCandidateRemoval/schema",
+            "/promotionEvidence/billOfMaterials/schema",
+        ] {
+            let mut incorrect = phase.clone();
+            *incorrect
+                .pointer_mut(pointer)
+                .ok_or("typed promotion schema field must exist")? =
+                json!("urn:oxyflut:schema:unknown-promotion-artifact:1");
+            assert!(matches!(
+                current.validate(PHASE_V2_SCHEMA, &incorrect),
+                Err(SchemaError::Validation { .. })
+            ));
+        }
         Ok(())
     }
 

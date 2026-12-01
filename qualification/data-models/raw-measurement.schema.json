@@ -13,12 +13,14 @@
     "samples"
   ],
   "properties": {
-    "schemaVersion": { "const": "2.0.0" },
+    "$schema": { "const": "urn:oxyflut:schema:raw-measurement:2" },
+    "schemaVersion": { "enum": ["2.0.0", "2.1.0"] },
     "candidate": { "enum": ["focused", "integrated"] },
     "environment": { "enum": ["macos", "windows", "wayland", "x11"] },
     "lockDigest": { "$ref": "#/$defs/sha256" },
     "meterVersion": { "type": "string", "minLength": 1 },
     "samples": {
+      "description": "Cross-item invariant enforced by checked readers because JSON Schema cannot express ordering between items: within each (constraintId, launch) group, samples must be ordered so monotonicNs is non-decreasing. Separate constraintId or launch groups may use independent monotonic clocks.",
       "type": "array",
       "items": { "$ref": "#/$defs/sample" },
       "minItems": 1
