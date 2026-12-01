@@ -236,10 +236,10 @@
       },
       "timing": {
         "status": "ku-gating",
-        "interactiveOpportunitySource": "per-output IDXGIOutput::WaitForVBlank worker observation or a proven equivalent",
-        "independentMeterSource": "separate harness-owned per-output IDXGIOutput::WaitForVBlank observation",
+        "interactiveOpportunitySource": "scheduler-owned per-window IDXGISwapChain2 frame-latency waitable-object loop: DXGI_SWAP_EFFECT_FLIP_DISCARD swap chain created with DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT, SetMaximumFrameLatency(1), WaitForSingleObject, deterministic clear, and Present(1, 0); host proof remains gating",
+        "independentMeterSource": "separate harness-owned IDXGIOutput::WaitForVBlank thread against the active display epoch; it never schedules rendering",
         "presentationFeedback": "selected DXGI swap-chain presentation statistics or equivalent external acknowledgement",
-        "perDisplayAssociation": "Resolve the view's current output and migrate both scheduling and observer ownership on topology change",
+        "perDisplayAssociation": "Resolve HMONITOR with GetContainingOutput and DXGI_OUTPUT_DESC.Monitor. Match the active QueryDisplayConfig path when DISPLAYCONFIG_SOURCE_DEVICE_NAME.viewGdiDeviceName equals GetMonitorInfo(MONITORINFOEX).szDevice. Record targetInfo.refreshRate as virtualRefreshRate and targetVideoSignalInfo.vSyncFreq as physicalRefreshRate when available. Build targetModeSignature from the selected target mode's DISPLAYCONFIG_VIDEO_SIGNAL_INFO values: activeSize.cx, activeSize.cy, totalSize.cx, totalSize.cy, pixelRate, hSyncFreq.Numerator, hSyncFreq.Denominator, vSyncFreq.Numerator, vSyncFreq.Denominator, scanLineOrdering, AdditionalSignalInfo.videoStandard, and AdditionalSignalInfo.vSyncFreqDivider. Use the AdditionalSignalInfo union branch. Exclude AdditionalSignalInfo.reserved, targetModeInfoIdx, and modeInfoIdx. Use physicalRefreshRate for T when available; a null targetModeSignature is a display-epoch mapping failure. The equality tuple is output identity, active-mode timing values, targetModeSignature, and DISPLAYCONFIG_PATH_BOOST_REFRESH_RATE; the display-query QPC timestamp is metadata. Apply the 0.1% virtual-to-physical consistency check only when boost is clear. A boosted epoch is characterized by the variable-refresh procedure and excluded only from the fixed-rate calculation.",
         "evidence": []
       },
       "recoveryBaseline": {
@@ -342,21 +342,312 @@
       "protocols": [
         {
           "name": "GTK",
-          "version": null,
-          "status": "ku-gating",
-          "evidence": []
+          "version": "4.22.2+ds-1ubuntu1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s01-ubuntu-libgtk-4-1.html",
+              "sha256": "6480c185181753c26d21b7c395aea76ac8b21e5684efd3680904af659465f992"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s11-gtk-4.20.4.sha256sum",
+              "sha256": "00d388ed4dbf99ce8b5cdbf7bd74111c1cb9410d6a10b9d3afa2d325b0d4ae1b"
+            }
+          ]
+        },
+        {
+          "name": "wl_display",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_registry",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_compositor",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_surface",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_callback",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_seat",
+          "version": "5",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_pointer",
+          "version": "5",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_keyboard",
+          "version": "4",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_touch",
+          "version": "3",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_output",
+          "version": "3",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_data_device_manager",
+          "version": "2",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_data_device",
+          "version": "2",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_data_offer",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "wl_data_source",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s02-wayland-core.xml",
+              "sha256": "7eb8569529235c85e16d15612fc367da4538b7d515b13e32ec48ba0742c42610"
+            }
+          ]
+        },
+        {
+          "name": "xdg_wm_base",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s03-xdg-shell.xml",
+              "sha256": "f241ab95c262eb45af6507bf0178b8dcd88d5e1cc8fc6ec4a9944d9e5b15ac98"
+            }
+          ]
+        },
+        {
+          "name": "xdg_surface",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s03-xdg-shell.xml",
+              "sha256": "f241ab95c262eb45af6507bf0178b8dcd88d5e1cc8fc6ec4a9944d9e5b15ac98"
+            }
+          ]
+        },
+        {
+          "name": "xdg_toplevel",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s03-xdg-shell.xml",
+              "sha256": "f241ab95c262eb45af6507bf0178b8dcd88d5e1cc8fc6ec4a9944d9e5b15ac98"
+            }
+          ]
+        },
+        {
+          "name": "wp_viewporter",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s04-viewporter.xml",
+              "sha256": "dcb12279a03746301fe490aaed4b38a403485a925abfce2ccfceb644e104fe71"
+            }
+          ]
+        },
+        {
+          "name": "wp_viewport",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s04-viewporter.xml",
+              "sha256": "dcb12279a03746301fe490aaed4b38a403485a925abfce2ccfceb644e104fe71"
+            }
+          ]
+        },
+        {
+          "name": "wp_fractional_scale_manager_v1",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s05-fractional-scale-v1.xml",
+              "sha256": "5941de5d28f427ecdadddc8623a6f6af0a30b0ab4726847236ba7a7652b81316"
+            }
+          ]
+        },
+        {
+          "name": "wp_fractional_scale_v1",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s05-fractional-scale-v1.xml",
+              "sha256": "5941de5d28f427ecdadddc8623a6f6af0a30b0ab4726847236ba7a7652b81316"
+            }
+          ]
+        },
+        {
+          "name": "zwp_text_input_manager_v3",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s06-text-input-unstable-v3.xml",
+              "sha256": "49048087a67011a8840bca889cd2b0ba374382be1ed54ec98adf7837fdca1982"
+            }
+          ]
+        },
+        {
+          "name": "zwp_text_input_v3",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s06-text-input-unstable-v3.xml",
+              "sha256": "49048087a67011a8840bca889cd2b0ba374382be1ed54ec98adf7837fdca1982"
+            }
+          ]
         },
         {
           "name": "wp_presentation",
-          "version": null,
-          "status": "ku-gating",
-          "evidence": []
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s07-presentation-time-v1.xml",
+              "sha256": "91e5e14481a13717fef8403203a2eaa052c85fd853c1c440ba081effa7178d12"
+            }
+          ]
+        },
+        {
+          "name": "wp_presentation_feedback",
+          "version": "1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s07-presentation-time-v1.xml",
+              "sha256": "91e5e14481a13717fef8403203a2eaa052c85fd853c1c440ba081effa7178d12"
+            }
+          ]
         },
         {
           "name": "AT-SPI",
-          "version": null,
-          "status": "ku-gating",
-          "evidence": []
+          "version": "2.60.0-1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s08-atspi-2.60.6-text.xml",
+              "sha256": "5c2d5049d2e427d630ca1ae288d0abe321f39c683336cb8a1373f41c4414d614"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s09-atspi-2.60.6-editable-text.xml",
+              "sha256": "2ea1b94822f19b0b00c80b918b89833cfb67d1eeef99d69b8421d0e6f40920ff"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/wayland/s10-ubuntu-at-spi2-core.html",
+              "sha256": "5a8c3332f8725df1bf756007c8ec2782ac46f9fb9061b6ba4594d4eaf4e38a90"
+            }
+          ]
         }
       ],
       "ime": {
@@ -384,7 +675,7 @@
           "reset"
         ],
         "sensitiveFieldPolicy": "Provide only protocol-required redacted context and never emit raw content to diagnostics.",
-        "numericNegotiation": "GtkIMContext has no assumed numeric handshake; freeze a proven input-purpose mechanism or record a cited unsupported KK result.",
+        "numericNegotiation": "Use the writable Gtk.InputPurpose and Gtk.InputHints properties for each focus generation; no project-defined numeric handshake exists. Surrounding cursor and anchor positions use UTF-8 bytes. P2 must establish every other GtkIMContext operation unit.",
         "testVectors": [
           "ASCII",
           "emoji grapheme",
@@ -411,10 +702,10 @@
       },
       "timing": {
         "status": "ku-gating",
-        "interactiveOpportunitySource": "GdkFrameClock for host scheduling",
-        "independentMeterSource": "unresolved compositor or DRM observer independent of both candidate callback streams",
-        "presentationFeedback": "wp_presentation feedback",
-        "perDisplayAssociation": "Bind each surface to the entered output set and start a new display epoch on association change",
+        "interactiveOpportunitySource": "GdkFrameClock is a host wakeup only; each allocation must prove output-associated display-synchronized scheduling in P4.",
+        "independentMeterSource": "Prospective only: Linux DRM drm_vblank_event captured by trace-cmd with the mono trace clock. P4 must record the Ubuntu kernel image package identity, source or patch identity, live tracepoint format and SHA-256, and source evidence that its schema and call site establish pipe semantics. It must map each established pipe index through drmModeGetResources to a UAPI CRTC object ID and active connector, prove an unambiguous surface-output pairing and callback or IPC independence, and preserve a clock-calibration and causal-matching uncertainty budget. Before any candidate measurement, reviewed Stage 3 must record the numeric maximum acceptable U_95, causal-matching algorithm version, matching-window width, and review reference. P4C records U_95 = 1.96 * SE(d_bar) + r_trace / 2 + r_clock / 2 + w_max / 2 but cannot close this gate. Apply CON-FRM-001's 10% limit only to the measured interval-error result after meter and matcher qualification.",
+        "presentationFeedback": "wp_presentation v1 feedback for per-commit acknowledgement and main-output association only; never an independent presentation-opportunity meter.",
+        "perDisplayAssociation": "Track each wl_surface enter/leave output set and begin a display epoch on every set change. Use wp_presentation_feedback.sync_output only to label a submitted frame's main output.",
         "evidence": []
       },
       "recoveryBaseline": {
@@ -498,38 +789,121 @@
       "openQuestions": [
         "minimum compositor and protocol versions",
         "complete IME mapping",
-        "complete accessibility maps for every substrate candidate that enters qualification",
+        "complete accessibility maps for both candidates",
         "independent presentation-opportunity source",
         "injectable recovery mechanisms",
-        "immutable evidence for every status-bearing platform claim"
+        "immutable evidence for every status-bearing platform claim",
+        "P1 must prove the selected Ubuntu session advertises every required global, creates every required non-global interface at its frozen floor, and emits all 97 members of the mechanically regenerated deterministic P1 transcript checklist. P1E separately retains wl_registry.global_remove, wl_touch.cancel, xdg_wm_base.ping, and wp_presentation_feedback.discarded until a documented compositor-specific controlled procedure produces each event.",
+        "P3B must freeze the TextIndex::Logical representation and establish scalar-to-logical pairs bound to an immutable TextLayoutId.",
+        "P3 must lock the Ubuntu reference package at-spi2-core 2.60.0-1 or a separately reviewed replacement and establish scalar text, caret, selection, and EditableText-operation behavior.",
+        "P4C must characterize exactly 10,000 trace-marker pairs using U_95 = 1.96 * SE(d_bar) + r_trace / 2 + r_clock / 2 + w_max / 2; it cannot close P4. Before candidate measurements, reviewed Stage 3 must freeze the numeric maximum acceptable U_95, causal-matching algorithm version, and matching-window width. P4 must then record the Ubuntu kernel image package identity, source or patch identity, live drm_vblank_event format and SHA-256, and source evidence for matching tracepoint schema and pipe call-site semantics; then establish trace access, pipe-index-to-CRTC-object-ID-to-connector attribution, unambiguous surface-output pairing, a mono trace clock, the predeclared calibration calculation, and trace independence from each candidate. CON-FRM-001's 10% rule applies only to the measured interval-error result."
       ]
     },
     "x11": {
       "status": "ku-gating",
-      "reference": "thinkpadp14s x86_64 NixOS 26.11 Hyprland session with interactive Xwayland and headless Xvfb X11 paths and a required NixOS system closure pin",
+      "reference": "Ubuntu 26.04 LTS x86-64 native Xorg session with xserver-xorg-core 2:21.1.22-1ubuntu1, libgtk-4-1 4.22.2+ds-1ubuntu1, at-spi2-core 2.60.0-1, ibus-gtk4 1.5.34~rc2-1, and orca 50.1.2-1ubuntu1; package-snapshot digest required before measurement.",
       "minimumVersion": {
         "status": "ku-gating",
         "value": null,
-        "evidence": []
+        "evidence": [
+          {
+            "path": "qualification/fixtures/external-contracts/x11/s13-ubuntu-xserver-xorg-core.html",
+            "sha256": "2f084de8a4eb00988435e8882a4bb650550532937b3a75964dba4f385ba38605"
+          },
+          {
+            "path": "qualification/fixtures/external-contracts/x11/s15-ubuntu-26.04-release-notes.html",
+            "sha256": "b516cd5c6f9c1d03fc92d08bd444c7ddc7bebfbc55d6cd31b99aebaea5c16022"
+          }
+        ]
       },
       "protocols": [
         {
           "name": "GTK",
-          "version": null,
-          "status": "ku-gating",
-          "evidence": []
+          "version": "4.22.2+ds-1ubuntu1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s01-ubuntu-libgtk-4-1.html",
+              "sha256": "6480c185181753c26d21b7c395aea76ac8b21e5684efd3680904af659465f992"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s02-ubuntu-gtk4-source-package.html",
+              "sha256": "76d3626d466b5eaf164bc498bab891f49d5f780b44b4784ba800b4644a6ad6b5"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s03-gtk-4.22.2-gtkatspitext.c",
+              "sha256": "65178d6d816cd7b1d91cdea177949aca249469d1b7b0072221e0fa1bb65b9e66"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s04-gtk-4.22.2-gtkaccessibletext.c",
+              "sha256": "4efeb6bf88a05d47eb98fe69bc5905c5208343890a980b1fe89d7aaf99ff6e6e"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s05-gtk-4.22.2-gtkaccessibletext.h",
+              "sha256": "a9dbead627c1b5abffed3aaaa2a6b2e49c7350c100e8349dffddc46ece79faab"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s06-gtk4-imcontext.html",
+              "sha256": "4d22933bbf3a5894ab9f4670c7bcdcade710a6af9b696d61d716882ffe001aa7"
+            }
+          ]
         },
         {
           "name": "X Present",
-          "version": null,
-          "status": "ku-gating",
-          "evidence": []
+          "version": "1.0",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s07-presentproto.txt",
+              "sha256": "3235ed07ee20958bcc8aed49b5ab341260002cc0f37f57fe369264421cad62ea"
+            }
+          ]
         },
         {
           "name": "AT-SPI",
-          "version": null,
-          "status": "ku-gating",
-          "evidence": []
+          "version": "2.60.0-1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s08-ubuntu-at-spi2-core.html",
+              "sha256": "5a8c3332f8725df1bf756007c8ec2782ac46f9fb9061b6ba4594d4eaf4e38a90"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s09-atspi-text-interface.html",
+              "sha256": "69aa0554bcf4994864296670bac682a8d5b090917681075ec85b3b0b02801fdf"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s10-atspi-2.60.0-text.xml",
+              "sha256": "602cdb27666912ac0cdf9ac53e5d718e002cd4fe1a37e9a9dc67c71f2acc4249"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s03-gtk-4.22.2-gtkatspitext.c",
+              "sha256": "65178d6d816cd7b1d91cdea177949aca249469d1b7b0072221e0fa1bb65b9e66"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s04-gtk-4.22.2-gtkaccessibletext.c",
+              "sha256": "4efeb6bf88a05d47eb98fe69bc5905c5208343890a980b1fe89d7aaf99ff6e6e"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s05-gtk-4.22.2-gtkaccessibletext.h",
+              "sha256": "a9dbead627c1b5abffed3aaaa2a6b2e49c7350c100e8349dffddc46ece79faab"
+            },
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s02-ubuntu-gtk4-source-package.html",
+              "sha256": "76d3626d466b5eaf164bc498bab891f49d5f780b44b4784ba800b4644a6ad6b5"
+            }
+          ]
+        },
+        {
+          "name": "Orca reference assistive technology package",
+          "version": "50.1.2-1ubuntu1",
+          "status": "kk",
+          "evidence": [
+            {
+              "path": "qualification/fixtures/external-contracts/x11/s14-ubuntu-orca.html",
+              "sha256": "8567c416b4e40afebebcd3a0c640f4633abe486572523910a6675a0799bf8db8"
+            }
+          ]
         }
       ],
       "ime": {
@@ -557,7 +931,7 @@
           "reset"
         ],
         "sensitiveFieldPolicy": "Provide only protocol-required redacted context and never emit raw content to diagnostics.",
-        "numericNegotiation": "GtkIMContext has no assumed numeric handshake; freeze a proven input-purpose mechanism or record a cited unsupported KK result.",
+        "numericNegotiation": "GtkInputPurpose values are declarative input metadata; retain this item as KU until a complete native-Xorg IBus transcript establishes any required numeric exchange.",
         "testVectors": [
           "ASCII",
           "emoji grapheme",
@@ -568,7 +942,16 @@
           "candidate geometry",
           "secure field"
         ],
-        "evidence": []
+        "evidence": [
+          {
+            "path": "qualification/fixtures/external-contracts/x11/s11-gtk4-immulticontext.html",
+            "sha256": "e560433b7e1becf4a7bd52f3f84bae88c3dda7753d4ae2c4d5ffbbd7bdea71e5"
+          },
+          {
+            "path": "qualification/fixtures/external-contracts/x11/s12-ubuntu-ibus-gtk4.html",
+            "sha256": "252248d1ef2cc41bad735739d34a0b7b50dccce2cac7886284b9a18585fc49c1"
+          }
+        ]
       },
       "accessibilityMaps": {
         "focused": {
@@ -585,8 +968,8 @@
       "timing": {
         "status": "ku-gating",
         "interactiveOpportunitySource": "GdkFrameClock for host scheduling",
-        "independentMeterSource": "unresolved X Sync or DRM observer independent of both candidate callback streams",
-        "presentationFeedback": "X Present complete events",
+        "independentMeterSource": "KU: a harness-owned DRM card FD must prove DRM_CAP_TIMESTAMP_MONOTONIC=1, DRM_CAP_CRTC_IN_VBLANK_EVENT=1, per-CRTC RandR association, calibrated timestamps, and independence from both candidate callback streams on the frozen native Xorg session.",
+        "presentationFeedback": "X Present 1.0 PresentCompleteNotify events acknowledge a pending PresentPixmap request; they are feedback only and never an independent presentation-opportunity source.",
         "perDisplayAssociation": "Resolve each window's current output and start a new display epoch on association change",
         "evidence": []
       },

@@ -3,6 +3,9 @@
 use oxyflut_qualification::identifiers::{CandidateId, EnvironmentId, RepositoryPath};
 use serde_json::{Value, json};
 use std::error::Error;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::fixtures::{
     NEGATIVE_FIXTURE_CASES, assert_code, assert_schema_failure, baseline_reference, remove_symbol,
@@ -444,6 +447,88 @@ fn absence_proof_platform_claims_and_accessibility_references_fail_closed()
     Ok(())
 }
 
+#[test]
+fn platform_baseline_requires_preserved_fixture_backing() -> Result<(), Box<dyn Error>> {
+    let root = workspace_root()?;
+    let active = super::active_specification(&root)?;
+    let registry = super::read_json(&root.join(super::REGISTRY_PATH))?;
+    let baseline = super::read_json(&root.join(super::PLATFORM_PATH))?;
+    super::validate_platform_baseline(&root, &baseline, &active, &registry)?;
+
+    let mut missing_fixture = baseline.clone();
+    *missing_fixture
+        .pointer_mut("/environments/wayland/protocols/0/evidence/0/path")
+        .ok_or("Wayland GTK evidence path must exist")? = Value::String(
+        "qualification/fixtures/external-contracts/wayland/missing-fixture.xml".to_owned(),
+    );
+    let missing_result =
+        super::validate_platform_baseline(&root, &missing_fixture, &active, &registry);
+    assert!(matches!(
+        missing_result,
+        Err(super::TraceabilityError::Digest(
+            super::DigestError::MissingFile { .. }
+        ))
+    ));
+
+    let mut mismatched_fixture = baseline.clone();
+    *mismatched_fixture
+        .pointer_mut("/environments/wayland/protocols/0/evidence/0/sha256")
+        .ok_or("Wayland GTK evidence digest must exist")? = Value::String(
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_owned(),
+    );
+    let mismatched_result =
+        super::validate_platform_baseline(&root, &mismatched_fixture, &active, &registry);
+    assert!(matches!(
+        mismatched_result,
+        Err(super::TraceabilityError::Digest(
+            super::DigestError::DigestMismatch { .. }
+        ))
+    ));
+
+    let temporary = copy_platform_validation_inputs(&root)?;
+    super::validate_platform_baseline(temporary.path(), &baseline, &active, &registry)?;
+    let sidecar_path = temporary.path().join(
+        "qualification/fixtures/external-contracts/wayland/s01-ubuntu-libgtk-4-1.html.source.json",
+    );
+    let original_sidecar = fs::read(&sidecar_path)?;
+    fs::remove_file(&sidecar_path)?;
+    assert_code(
+        super::validate_platform_baseline(temporary.path(), &baseline, &active, &registry),
+        "preserved-fixture-sidecar",
+    );
+
+    let mut sidecar: Value = serde_json::from_slice(&original_sidecar)?;
+    let original_digest = sidecar
+        .pointer("/sha256")
+        .and_then(Value::as_str)
+        .ok_or("sidecar digest must exist")?
+        .to_owned();
+    *sidecar
+        .pointer_mut("/sha256")
+        .ok_or("sidecar digest must exist")? = Value::String(
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_owned(),
+    );
+    fs::write(&sidecar_path, serde_json::to_vec_pretty(&sidecar)?)?;
+    assert_code(
+        super::validate_platform_baseline(temporary.path(), &baseline, &active, &registry),
+        "preserved-fixture-digest",
+    );
+
+    *sidecar
+        .pointer_mut("/sha256")
+        .ok_or("sidecar digest must exist")? = Value::String(original_digest);
+    let _removed_kind = sidecar
+        .as_object_mut()
+        .ok_or("sidecar must be an object")?
+        .remove("kind");
+    fs::write(&sidecar_path, serde_json::to_vec_pretty(&sidecar)?)?;
+    assert_code(
+        super::validate_platform_baseline(temporary.path(), &baseline, &active, &registry),
+        "preserved-fixture-sidecar",
+    );
+    Ok(())
+}
+
 #[cfg(unix)]
 #[test]
 fn evidence_references_reject_symlinks_that_escape_the_repository() -> Result<(), Box<dyn Error>> {
@@ -740,6 +825,62 @@ fn every_ticket_named_negative_fixture_runs_the_expected_validator_case()
         let actual = run_negative_fixture(&root, case)?;
         assert_eq!(actual.code, expected_code, "fixture {case}");
         assert_eq!(actual.path, expected_path, "fixture {case}");
+    }
+    Ok(())
+}
+
+struct TemporaryWorkspace {
+    path: PathBuf,
+}
+
+impl TemporaryWorkspace {
+    fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for TemporaryWorkspace {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.path);
+    }
+}
+
+fn copy_platform_validation_inputs(root: &Path) -> Result<TemporaryWorkspace, Box<dyn Error>> {
+    let unique = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+    let temporary = TemporaryWorkspace {
+        path: std::env::temp_dir().join(format!(
+            "oxyflut-platform-validation-{}-{unique}",
+            std::process::id()
+        )),
+    };
+    for relative in [
+        "qualification/data-models",
+        "qualification/schemas/external",
+        "qualification/contracts",
+        "qualification/fixtures/external-contracts",
+    ] {
+        copy_directory(&root.join(relative), &temporary.path().join(relative))?;
+    }
+    Ok(temporary)
+}
+
+fn copy_directory(source: &Path, destination: &Path) -> Result<(), Box<dyn Error>> {
+    fs::create_dir_all(destination)?;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        let target = destination.join(entry.file_name());
+        if file_type.is_dir() {
+            copy_directory(&entry.path(), &target)?;
+        } else if file_type.is_file() {
+            let _copied = fs::copy(entry.path(), target)?;
+        } else {
+            return Err(format!(
+                "unsupported nonregular validation input: {}",
+                entry.path().display()
+            )
+            .into());
+        }
     }
     Ok(())
 }
