@@ -36,6 +36,6 @@ pub use sampling::{SamplingPolicy, SamplingRate};
 pub use sinks::{
     APPLICATION_LOCAL_DIAGNOSTIC_FILE_NAME, FileDiagnosticSink, LocalDiagnosticAdmission,
     LocalDiagnosticDestination, LocalDiagnosticSink, LocalDiagnosticSinkAdmission,
-    MAX_DIAGNOSTIC_FILE_BYTES, MAX_DIAGNOSTIC_RECORD_BYTES, MachineLocalDiagnosticSink,
-    MemoryDiagnosticSink, SinkDropCounts,
+    LocalDiagnosticSinkDropCounts, MAX_DIAGNOSTIC_FILE_BYTES, MAX_DIAGNOSTIC_RECORD_BYTES,
+    MachineLocalDiagnosticSink, MemoryDiagnosticSink, SinkDropCounts,
 };

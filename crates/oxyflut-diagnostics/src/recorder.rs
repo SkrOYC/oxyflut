@@ -4,7 +4,7 @@ use crate::error::{DiagnosticEmitError, OxyError};
 use crate::record::DiagnosticRecordBuilder;
 use crate::registry::{DiagnosticEvent, DiagnosticValue, MAX_DIAGNOSTIC_FIELDS};
 use crate::sampling::SamplingPolicy;
-use crate::sinks::{LocalDiagnosticSink, SinkDropCounts};
+use crate::sinks::{LocalDiagnosticSinkDropCounts, SinkDropCounts};
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 
@@ -25,7 +25,7 @@ pub enum DiagnosticEmission {
 ///
 /// Validation failures are returned to the producer and counted. Sampling and destination loss are
 /// represented as outcomes so a failed diagnostic path cannot fail frame processing.
-pub struct DiagnosticRecorder<S: LocalDiagnosticSink> {
+pub struct DiagnosticRecorder<S: LocalDiagnosticSinkDropCounts> {
     sink: S,
     sink_drop_baseline: SinkDropCounts,
     correlation: CorrelationEngine,
@@ -34,7 +34,7 @@ pub struct DiagnosticRecorder<S: LocalDiagnosticSink> {
     drop_counts: AtomicDiagnosticDropCounts,
 }
 
-impl<S: LocalDiagnosticSink> DiagnosticRecorder<S> {
+impl<S: LocalDiagnosticSinkDropCounts> DiagnosticRecorder<S> {
     /// Creates a recorder that admits every valid event.
     pub fn new(sink: S) -> Self {
         Self::with_sampling_policy(sink, SamplingPolicy::new())
