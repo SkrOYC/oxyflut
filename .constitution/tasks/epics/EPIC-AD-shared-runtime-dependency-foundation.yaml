@@ -64,6 +64,7 @@ closeout:
     files_touched: 7
     milestones: 1
     review_rounds: 1
+    merged_commit: e26849b
     measured_at: 2026-12-01
     per_ticket:
       - id: OXY-AD001
