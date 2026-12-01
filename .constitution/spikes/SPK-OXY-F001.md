@@ -40,6 +40,8 @@ Framework checkout identity, pinned engine revision, and depot-tools identity we
 
 The first line is the framework `HEAD`; the second is the exact content of `bin/internal/engine.version`; the third is the pinned depot-tools revision from `DEPS:231-232`.
 
+The pinned-revision relationship between these two commits was verified through the upstream comparison `5f77625673248ee5846fbcaf5d3e1a3878386fd7...4cf24164269a5ebf0c16a028a00727d0e77bbb05`: the framework commit `4cf24164269a5ebf0c16a028a00727d0e77bbb05` is the immediate child of the engine/source commit `5f77625673248ee5846fbcaf5d3e1a3878386fd7` (`ahead_by: 1`, `behind_by: 0`), and the single intervening commit changes only `bin/internal/engine.version`. This does not mean the inspection was performed at the engine/source commit: all inspection in this report was performed at framework commit `4cf24164269a5ebf0c16a028a00727d0e77bbb05`. What the comparison establishes is that the `engine/src/**` tree inspected at the framework commit is identical to the `engine/src/**` tree of the pinned engine/source revision `5f77625673248ee5846fbcaf5d3e1a3878386fd7` itself, because the only difference between the two revisions is the version file `bin/internal/engine.version`, which lies outside `engine/src/**`. Source and build-graph evidence under `engine/src/**` is therefore decisive for the pinned engine/source revision tree even though the checkout inspected was the framework commit.
+
 Host and toolchain environment:
 
 - Host: `thinkpadp14s`, x86_64 NixOS.
@@ -366,8 +368,8 @@ Items specific to Dart have no replacement obligation as Dart behavior: root iso
 The integrated C ABI authority remains `qualification/contracts/oxyflut-substrate.h`; this spike did not change it. The relevant contract facts are:
 
 - `OxySubstrateGetApi` returns the negotiated `OxySubstrateApi` table after ABI-prefix validation.
-- The table uses opaque handles and explicit operations for `create`, `destroy`, `create_view`, `destroy_view`, scene-builder operations, paragraph builder operations, `submit_scene`, texture realization/update paths, `update_semantics`, `respond_semantics_action`, `pump_platform_tasks`, `begin_shutdown`, and `drain`.
-- Callback ownership and lifetime are explicit: `on_wakeup`, `on_frame_opportunity`, `on_presentation`, and `on_semantics_action` are copied through the declared structure size, payload data are callback-scoped, callbacks only enqueue normalized work, and callbacks are rejected after teardown begins.
+- The table uses opaque handles and explicit operations covering these categories: substrate and view lifecycle plus metrics (`create`, `destroy`, `create_view`, `destroy_view`, `update_view_metrics`); scene-builder and drawing operations (`create_scene_builder`, save/restore/transform/clip operations, `scene_builder_draw_rect`, `scene_builder_draw_path`, `scene_builder_draw_texture`, `scene_builder_draw_scene`, `scene_builder_draw_paragraph`, layer begin/end, `scene_builder_build`, `destroy_scene_builder`, `retain_scene`, `release_scene`); color-source, color-filter, image-filter, font, and paragraph resource operations (`create_linear_gradient`, `create_color_matrix_filter`, `create_blur_filter`, `register_font`, paragraph-builder and paragraph layout/query operations, and their release operations); scene submission and headless rendering (`submit_scene`, `render_headless`); texture lifecycle (`realize_texture`, `retain_texture`, `release_texture`); semantics (`update_semantics`, `respond_semantics_action`); platform services (`request_platform_service`, `cancel_platform_service`) and platform/IME responses (`respond_ime_request`); recovery (`recover`); and execution/teardown control (`pump_platform_tasks`, `begin_shutdown`, `drain`). Texture content enters the substrate only through `realize_texture` with pixel bytes at creation time; the contract has no in-place texture-update operation, so texture content replacement requires realizing a new texture rather than updating an existing one.
+- Callback ownership and lifetime are explicit: the seven required Phase 3A callbacks `on_wakeup`, `on_frame_opportunity`, `on_presentation`, `on_platform_event`, `on_platform_response`, `on_semantics_action`, and `on_log` are copied through the declared structure size, payload data are callback-scoped, callbacks only enqueue normalized work, and callbacks are rejected after teardown begins.
 - Destruction order is `begin_shutdown`, `drain`, `destroy_view` for remaining views, then `destroy`.
 - The ABI keeps language-runtime layout, exceptions, standard-library types, Rust layout, and unspecified ownership out of the boundary.
 
@@ -437,8 +439,34 @@ validate_exit=1
 
 The two errors are pre-existing EPIC-AD baseline findings unrelated to this spike's owned path; this spike neither caused nor repaired them. The 11 warnings are lockfile/bill-of-materials warnings outside this report. The spike report exists and the required Prettier check exits 0.
 
+### Post-review correction validation
+
+After the documents-mode PR review of EPIC-F, a document-accuracy correction was applied to this report only. The correction (1) added the verified pinned-revision relationship between framework commit `4cf24164269a5ebf0c16a028a00727d0e77bbb05` and engine/source revision `5f77625673248ee5846fbcaf5d3e1a3878386fd7` to the identity section, (2) corrected the retained-bridge-boundary summary to match `qualification/contracts/oxyflut-substrate.h` exactly — removing the erroneous implication of an in-place texture-update path, accurately summarizing the `OxySubstrateApi` operation categories, and naming all seven required Phase 3A callbacks — and (3) clarified the final hygiene sentence. No investigation evidence, conclusion, or the original evidence cutoff was altered; the correction is document accuracy only and no build or scratch re-execution was performed. Validation was re-run from the EPIC-F worktree after the correction:
+
+```text
+$ prettier --prose-wrap never --write .constitution/spikes/SPK-OXY-F001.md
+prettier_write_start=2026-12-01T10:09:29Z
+.constitution/spikes/SPK-OXY-F001.md 152ms (unchanged)
+prettier_write_exit=0
+$ prettier --prose-wrap never --check '**/*.md' '!target/**' '!.devenv/**' '!qualification/fixtures/**' '!.constitution/tasks/critical-path.md'
+Checking formatting...
+All matched files use Prettier code style!
+prettier_check_exit=0
+$ bun run /home/oscar/.config/devin/skills/constitution-tooling/scripts/cli.ts validate --root .
+validate_start=2026-12-01T10:09:40Z
+ERROR   SCH-001   .constitution/tasks/epics/EPIC-AD-shared-runtime-dependency-foundation.yaml#/closeout/actuals
+        missing required "merged_commit"
+ERROR   STR-005   .constitution/evidence/OXY-AD001
+        evidence directory has no manifest.yaml
+...
+2 error(s), 11 warning(s), 8 info
+validate_exit=1
+```
+
+The two validation errors are the same pre-existing EPIC-AD baseline findings recorded in the original validation entry; the correction neither caused nor repaired them. After the results above were embedded in this entry, Prettier write and check were re-run on the final file and again exited 0.
+
 Scratch policy: `/tmp/oxyflut-spk-f001` is removed after validation, leaving this report as the retained evidence file.
 
 ## Scratch and repository hygiene
 
-All upstream checkouts, logs, tool bootstrap files, GN output, and intermediate transcripts were confined to `/tmp/oxyflut-spk-f001`. The report above embeds the material transcripts and outputs needed for self-containment because the scratch directory is removed before worker return. No upstream source patch was written. No commit, push, pull request, or subagent operation was performed. The only repository path intentionally written by this spike is `.constitution/spikes/SPK-OXY-F001.md`.
+All upstream checkouts, logs, tool bootstrap files, GN output, and intermediate transcripts were confined to `/tmp/oxyflut-spk-f001`. The report above embeds the material transcripts and outputs needed for self-containment because the scratch directory is removed before worker return. No upstream source patch was written. No commit, push, pull request, or subagent operation was performed. During the investigation itself the spike worker intentionally wrote only this report, `.constitution/spikes/SPK-OXY-F001.md`; this describes the spike worker's own writes and does not preclude the epic lead's later authorized evidence-manifest, digest, or bookkeeping writes.

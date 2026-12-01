@@ -1,13 +1,13 @@
 ticket: OXY-F001
 mode: runbook_probe
-recorded_at: "2026-12-01T09:49:10Z"
+recorded_at: "2026-12-01T10:11:00Z"
 base_commit: "e26849b0693c70e304e0e84e76f1320803b2b1aa"
 host: thinkpadp14s
 scratch_root: /tmp/oxyflut-spk-f001
 spike_report:
   path: .constitution/spikes/SPK-OXY-F001.md
-  sha256: e38180d0900af0cc2636ec28b64641d4042d7ef80f047c7ad2d9cbeff301a804
-  bytes: 38622
+  sha256: 07b7d84e45ae7fcfb2a367d25570307e2c8736f25f93171a144331d1df0d2584
+  bytes: 43438
 pinned_identities:
   framework_commit: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
   engine_version_file: 5f77625673248ee5846fbcaf5d3e1a3878386fd7
