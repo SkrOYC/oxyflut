@@ -122,6 +122,7 @@ closeout:
   routed_upstream: []
   follow_ups:
     - "EPIC-E owns the qualification-lock and reference-environment reconciliation for the Ubuntu Xorg reference pin; EPIC-H intentionally left qualification-lock.json and readiness.rs unchanged under the wave-lead cross-lane ruling."
+    - "The legacy T3.2 stack.md reference mapping is satisfied by migrated guidelines.md text and EPIC-E-owned qualification-lock/reference-environment work; stack.yaml was not patched because no physical mismatch in that YAML file was verified."
   code_decisions:
     - summary: "External fixture provenance uses exact embedded fixture identities and closed sidecar metadata so offline validation can reject missing, extra, noncanonical, or digest-mismatched captures."
       kind: pattern
