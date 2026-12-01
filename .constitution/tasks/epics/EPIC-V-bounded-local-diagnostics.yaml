@@ -54,4 +54,4 @@ tickets:
         The separate `cargo +1.98.0 clippy --workspace --all-targets --all-features -- -D warnings` check succeeds.
     flows: [diagnose-local-failures]
     certainty: assumed
-    status: planned
+    status: done
