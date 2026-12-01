@@ -1,3 +1,5 @@
 .devenv/
+.devin/
 .direnv/
+.worktrees/
 target/
