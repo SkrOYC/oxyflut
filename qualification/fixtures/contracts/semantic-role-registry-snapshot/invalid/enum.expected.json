@@ -5,6 +5,10 @@
     {
       "instancePath": "/roleVocabularySources/0/vocabulary",
       "keyword": "enum"
+    },
+    {
+      "instancePath": "/roleVocabularySources",
+      "keyword": "contains"
     }
   ]
 }

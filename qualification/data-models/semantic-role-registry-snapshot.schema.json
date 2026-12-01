@@ -30,7 +30,33 @@
       "items": { "$ref": "#/$defs/roleVocabularySource" },
       "minItems": 3,
       "maxItems": 3,
-      "uniqueItems": true
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "vocabulary": { "const": "NSAccessibility.Role" }
+            },
+            "required": ["vocabulary"]
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "vocabulary": { "const": "UI Automation Control Types" }
+            },
+            "required": ["vocabulary"]
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "vocabulary": { "const": "AtspiRole" }
+            },
+            "required": ["vocabulary"]
+          }
+        }
+      ]
     },
     "roles": {
       "description": "Cross-item invariant enforced by checked contract validation because Draft 2020-12 JSON Schema cannot express ordering by a projected key or pairwise uniqueness of projected values: roles must be sorted bytewise by name, and every projected name and code must be unique. The uniqueItems keyword rejects only structurally identical complete role records.",
@@ -123,7 +149,7 @@
     "axRole": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["role"],
+      "required": ["role", "subrole"],
       "properties": {
         "role": { "type": "string", "minLength": 1 },
         "subrole": { "type": ["string", "null"] }
