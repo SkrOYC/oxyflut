@@ -57,19 +57,25 @@ pub trait LocalDiagnosticSink {
     /// Returns promptly with [`OxyError::ResourceLimit`] when full or another error when unavailable.
     fn try_emit(&self, record: &[u8]) -> Result<(), OxyError>;
 
+    /// Returns the number of records dropped since creation.
+    fn dropped_records(&self) -> u64;
+}
+
+/// Exposes categorized destination-side loss counters for crate-local sink implementations.
+///
+/// This crate-local extension of [`LocalDiagnosticSink`] is separate from the pinned downstream
+/// sink contract: downstream sinks implement only `try_emit` and `dropped_records`, while the
+/// categorized counters are required only of the built-in sinks that [`crate::DiagnosticRecorder`]
+/// depends on for exactly-once loss accounting.
+pub trait LocalDiagnosticSinkDropCounts: LocalDiagnosticSink {
     /// Returns distinct destination-side loss counters since creation.
     ///
-    /// Implementations must count every record rejected by [`Self::try_emit`] exactly once in the
-    /// matching category, and must also count every accepted record later discarded before durable
-    /// persistence exactly once. Recorders derive their queue-full and sink-failure loss counters
-    /// from this snapshot, so an uncounted rejection or a double-counted drop corrupts recorder
-    /// accounting.
+    /// Implementations must count every record rejected by [`LocalDiagnosticSink::try_emit`]
+    /// exactly once in the matching category, and must also count every accepted record later
+    /// discarded before durable persistence exactly once. Recorders derive their queue-full and
+    /// sink-failure loss counters from this snapshot, so an uncounted rejection or a
+    /// double-counted drop corrupts recorder accounting.
     fn drop_counts(&self) -> SinkDropCounts;
-
-    /// Returns the number of records dropped since creation.
-    fn dropped_records(&self) -> u64 {
-        self.drop_counts().total()
-    }
 }
 
 /// Snapshots destination-side loss counters for one concrete sink.
@@ -114,6 +120,12 @@ impl LocalDiagnosticSink for MachineLocalDiagnosticSink {
         }
     }
 
+    fn dropped_records(&self) -> u64 {
+        self.drop_counts().total()
+    }
+}
+
+impl LocalDiagnosticSinkDropCounts for MachineLocalDiagnosticSink {
     fn drop_counts(&self) -> SinkDropCounts {
         match self {
             Self::File(sink) => sink.drop_counts(),

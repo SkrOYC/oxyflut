@@ -317,10 +317,23 @@ fn is_remote_filesystem(filesystem: &[u8]) -> bool {
     REMOTE_FILESYSTEM_TYPES.contains(&filesystem)
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
 
+    type TestResult = Result<(), String>;
+
+    fn unique_scratch_directory(test_name: &str) -> PathBuf {
+        static NEXT_SCRATCH_DIRECTORY: AtomicU64 = AtomicU64::new(1);
+        let sequence = NEXT_SCRATCH_DIRECTORY.fetch_add(1, Ordering::Relaxed);
+        std::env::temp_dir().join(format!(
+            "oxyflut-admission-{test_name}-{}-{sequence}",
+            std::process::id()
+        ))
+    }
+
+    #[cfg(target_os = "linux")]
     #[test]
     fn remote_filesystem_denylist_covers_network_and_virtual_share_types() {
         for remote in REMOTE_FILESYSTEM_TYPES {
@@ -348,19 +361,18 @@ mod tests {
     }
 
     #[test]
-    fn canonical_directory_revalidation_accepts_ordinary_local_canonical_paths() {
-        let scratch = std::env::temp_dir().join(format!(
-            "oxyflut-admission-test-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
-        ));
-        if std::fs::create_dir_all(&scratch).is_ok() {
-            let canonical = canonical_directory(&scratch);
-            assert!(canonical.is_ok(), "canonical local directory rejected");
-            if let Ok(canonical) = canonical {
-                assert!(verify_path_syntax(&canonical).is_ok());
-            }
-            let _removed = std::fs::remove_dir(&scratch);
-        }
+    fn canonical_directory_revalidation_accepts_ordinary_local_canonical_paths() -> TestResult {
+        let scratch = unique_scratch_directory("canonical-revalidation");
+        std::fs::create_dir_all(&scratch)
+            .map_err(|error| format!("scratch directory setup failed: {error}"))?;
+        let canonical = canonical_directory(&scratch)
+            .map_err(|error| format!("canonical local directory rejected: {error:?}"))?;
+        assert!(
+            verify_path_syntax(&canonical).is_ok(),
+            "canonical local path failed syntax revalidation"
+        );
+        std::fs::remove_dir_all(&scratch)
+            .map_err(|error| format!("scratch directory cleanup failed: {error}"))?;
+        Ok(())
     }
 }

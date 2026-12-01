@@ -8,8 +8,8 @@ use oxyflut_diagnostics::{
     DiagnosticFieldDeclaration, DiagnosticRecordBuilder, DiagnosticRecorder, DiagnosticScope,
     DiagnosticValue, DiagnosticValueKind, FiniteDiagnosticNumber, LocalDiagnosticAdmission,
     LocalDiagnosticDestination, LocalDiagnosticSink, LocalDiagnosticSinkAdmission,
-    MachineLocalDiagnosticSink, MemoryDiagnosticSink, OxyError, SamplingPolicy, SamplingRate,
-    ScopedDiagnosticId,
+    LocalDiagnosticSinkDropCounts, MachineLocalDiagnosticSink, MemoryDiagnosticSink, OxyError,
+    SamplingPolicy, SamplingRate, ScopedDiagnosticId,
 };
 use std::fs;
 use std::num::NonZeroU32;
@@ -918,6 +918,41 @@ fn encoded_records_match_schema_and_registry_authorities() -> TestResult {
     Ok(())
 }
 
+/// A downstream-style sink implementing only the two pinned `LocalDiagnosticSink` contract
+/// methods. It compiles as a `LocalDiagnosticSink` without the crate-local categorized-counter
+/// extension; using it with `DiagnosticRecorder` would additionally require implementing
+/// `LocalDiagnosticSinkDropCounts`, which downstream sinks are not required to provide.
+#[derive(Default)]
+struct PinnedContractOnlySink {
+    dropped: AtomicU64,
+}
+
+impl LocalDiagnosticSink for PinnedContractOnlySink {
+    fn try_emit(&self, _record: &[u8]) -> Result<(), OxyError> {
+        self.dropped.fetch_add(1, Ordering::Relaxed);
+        Err(OxyError::ResourceLimit)
+    }
+
+    fn dropped_records(&self) -> u64 {
+        self.dropped.load(Ordering::Relaxed)
+    }
+}
+
+fn assert_is_local_diagnostic_sink<S: LocalDiagnosticSink>(sink: &S) -> &S {
+    sink
+}
+
+#[test]
+fn downstream_sink_implementing_only_pinned_contract_methods_is_a_local_diagnostic_sink() {
+    let sink = PinnedContractOnlySink::default();
+    let pinned: &PinnedContractOnlySink = assert_is_local_diagnostic_sink(&sink);
+    assert_eq!(
+        pinned.try_emit(SAMPLE_RECORD_JSON.as_bytes()).err(),
+        Some(OxyError::ResourceLimit)
+    );
+    assert_eq!(pinned.dropped_records(), 1);
+}
+
 #[derive(Default)]
 struct FailingSink {
     dropped: AtomicU64,
@@ -929,6 +964,12 @@ impl LocalDiagnosticSink for FailingSink {
         Err(OxyError::SubstrateFailure)
     }
 
+    fn dropped_records(&self) -> u64 {
+        self.dropped.load(Ordering::Relaxed)
+    }
+}
+
+impl LocalDiagnosticSinkDropCounts for FailingSink {
     fn drop_counts(&self) -> oxyflut_diagnostics::SinkDropCounts {
         oxyflut_diagnostics::SinkDropCounts {
             queue_full: 0,

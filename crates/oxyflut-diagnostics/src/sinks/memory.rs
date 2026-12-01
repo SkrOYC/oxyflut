@@ -105,6 +105,12 @@ impl crate::sinks::LocalDiagnosticSink for MemoryDiagnosticSink {
         self.emit_for_contract(record)
     }
 
+    fn dropped_records(&self) -> u64 {
+        self.drop_counts().total()
+    }
+}
+
+impl crate::sinks::LocalDiagnosticSinkDropCounts for MemoryDiagnosticSink {
     fn drop_counts(&self) -> SinkDropCounts {
         MemoryDiagnosticSink::drop_counts(self)
     }
