@@ -1,4 +1,13 @@
 entries:
+  - version: v0.6.2
+    date: 2026-12-01
+    upstream:
+      prd: v2.0.0
+      architecture: v2.0.0
+      tech-spec: v0.17.2
+    fixed:
+      - Match M007 baseline verification to the actual publication directory API.
+      - Give I009 the lock map builder and synthetic accessibility fixtures needed to pass the workspace checks when the schema changes.
   - version: v0.6.1
     date: 2026-12-01
     upstream:

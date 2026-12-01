@@ -15,6 +15,9 @@ scope:
     - qualification/fixtures/contracts/accessibility-map
     - qualification/fixtures/contracts/migration
     - qualification/fixtures/contracts/supersession.json
+    - qualification/fixtures/contracts/traceability/nested-accessibility-ku.json
+    - qualification/fixtures/contracts/traceability/synthetic-accessibility-ku.json
+    - qualification/fixtures/contracts/traceability/synthetic-accessibility-stale.json
     - qualification/fixtures/external-contracts/accessibility/candidate-neutral-role-registry.json
     - qualification/fixtures/external-contracts/accessibility/candidate-neutral-role-registry.json.sha256
     - qualification/fixtures/generated-bindings/oxyflut-substrate.rs
@@ -22,6 +25,7 @@ scope:
     - qualification/fixtures/native/interface.json
     - qualification/fixtures/native/layout-probe.c.in
     - qualification/fixtures/native/layout.x86_64-unknown-linux-gnu.json
+    - xtask/src/commands/lock_tests.rs
     - xtask/src/contracts/native_tests.rs
     - xtask/src/contracts/schema.rs
     - xtask/src/contracts/traceability/edges.rs
@@ -46,8 +50,16 @@ tickets:
         - qualification/fixtures/contracts/migration/accessibility-map-v5-to-v6.expected.json
         - qualification/fixtures/contracts/migration/accessibility-map-v5-to-v6.input.json
         - qualification/fixtures/contracts/supersession.json
+        - qualification/fixtures/contracts/traceability/nested-accessibility-ku.json
+        - qualification/fixtures/contracts/traceability/synthetic-accessibility-ku.json
+        - qualification/fixtures/contracts/traceability/synthetic-accessibility-stale.json
+        - xtask/src/commands/lock_tests.rs
         - xtask/src/contracts/schema.rs
+        - xtask/src/contracts/traceability/edges.rs
+        - xtask/src/contracts/traceability/fixtures.rs
         - xtask/src/contracts/traceability/mod.rs
+        - xtask/src/contracts/traceability/tests.rs
+        - xtask/src/contracts/traceability/validation.rs
       out:
         - crates/oxyflut
         - crates/oxyflut-assets
@@ -71,10 +83,10 @@ tickets:
       expected: "`exit 0`."
     stop_conditions:
       - "STOP if keyed-role provenance or text-layout generation needs a term or contract absent from Stage 3; route the gap to Stage 3."
-    description: "Apply T1.3 and T2.2 as one schema and corpus migration. Add keyed forward roles, registry provenance, text-layout generation, supersession coverage, and the required migration pair. Update the supersession fixture for the new active schema and verify that it rejects the prior identity in the same change."
+    description: "Apply T1.3 and T2.2 as one schema and corpus migration. Add keyed forward roles, registry provenance, text-layout generation, supersession coverage, and the required migration pair. Update the supersession fixture for the new active schema and verify that it rejects the prior identity in the same change. Update the live accessibility reader and tests in this migration. Check scalar categories and keyed roles separately. Update the nested-KU pointer and regenerate the synthetic map digests while keeping each fixture's intended failure. For generated lock-test maps, copy the schema-valid registry and snapshot fixtures from OXY-E003 into the temporary workspace at the required reference paths. Bind both digests and keep the existing platform proof entry. OXY-I012 still owns publication of the authoritative registry and frozen snapshot."
     acceptance:
       mode: contract_test
-      evidence: "ACCESSIBILITY_MAP_SCHEMA, run_fixture_corpus, discover_contract_instances, and validate_migration_fixture accept the v6 corpus and reject invalid keyed-role, provenance, and migration inputs."
+      evidence: "ACCESSIBILITY_MAP_SCHEMA, run_fixture_corpus, discover_contract_instances, and validate_migration_fixture accept the v6 corpus and reject invalid keyed-role, provenance, and migration inputs. The workspace tests pass on the v6 transition. The generated complete maps resolve both registry evidence entries and preserve the platform proof. The negative maps still fail at candidate or environment identity, digest, keyed-role status, or stale text layout as intended."
     flows: [deliver-accessible-text-editing, qualify-rendering-substrate]
     certainty: assumed
     status: planned

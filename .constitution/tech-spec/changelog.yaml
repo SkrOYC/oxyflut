@@ -1,4 +1,12 @@
 entries:
+  - version: v0.17.2
+    date: 2026-12-01
+    upstream:
+      prd: v2.0.0
+      architecture: v2.0.0
+    fixed:
+      - "Declare the baseline publisher's content-addressed output directory and expected files."
+      - Keep accessibility v6 reader and fixture updates in the schema migration. Preserve the separate publication of authoritative role data.
   - version: v0.17.1
     date: 2026-12-01
     upstream:
