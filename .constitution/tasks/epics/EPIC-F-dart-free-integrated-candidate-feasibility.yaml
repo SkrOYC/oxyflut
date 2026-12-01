@@ -56,3 +56,17 @@ tickets:
     certainty: assumed
     status: done
     spike: SPK-OXY-F001
+closeout:
+  tickets_completed: [OXY-F001]
+  tickets_deferred: []
+  points_completed: 3
+  spec_patches: []
+  changelog_entries: []
+  candidate_terms: []
+  routed_upstream:
+    - stage: tech-spec
+      item: "SPK-OXY-F001 requires Stage 3 to choose and bound the integrated runtime-replacement patch/fork strategy, or amend the governing flutter_enable_dart requirement, before OXY-Z003 integrated-bridge implementation."
+  follow_ups:
+    - "Do not start OXY-Z003 as an unpatched upstream Flutter embedder integration; consume SPK-OXY-F001 only after the Stage 3 boundary decision. OXY-AA004 remains behind that decision and OXY-Z003."
+  code_decisions: []
+  settled: []
