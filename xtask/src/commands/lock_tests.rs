@@ -103,7 +103,7 @@ fn mismatched_staged_input_digest_returns_exit_one() -> Result<(), Box<dyn Error
         candidate_report_error_lines(&error),
         vec![
             "lock status: invalid (staged-input-digest-mismatch)",
-            "blocking: field-path=measurementPolicy.sampleValidityRules kind=digest-mismatch evidence-path=qualification/schemas/sample-validity.schema.json upstream-owner=OXY-C003",
+            "blocking: field-path=measurementPolicy.sampleValidityRules kind=digest-mismatch evidence-path=qualification/schemas/sample-validity.schema.json upstream-owner=Stage 3",
         ]
     );
     let outcome = run_at_root(&root, "candidate-implementation");
@@ -306,13 +306,13 @@ fn candidate_report_lines_are_stable_and_content_free() -> Result<(), Box<dyn Er
         line == "blocking: field-path=resolvedTools kind=missing evidence-path=qualification/tools/native-contract-toolchain.json upstream-owner=OXY-A008"
     }));
     assert!(lines.iter().any(|line| {
-        line == "blocking: field-path=measurementPolicy.externalContractLock kind=null evidence-path=qualification/schemas/external/proposed-external-contract-lock.json referent=proposal upstream-owner=OXY-C001"
+        line == "blocking: field-path=measurementPolicy.externalContractLock kind=null evidence-path=qualification/schemas/external/proposed-external-contract-lock.json referent=proposal upstream-owner=Stage 3"
     }));
     for line in [
-        "blocking: field-path=preImplementationKnownUnknowns.capability-and-platform-baselines kind=ku evidence-path=qualification/contracts/platform-contracts.json upstream-owner=OXY-C002,OXY-C004",
-        "blocking: field-path=preImplementationKnownUnknowns.scoring-anchors-and-two-assessors kind=ku evidence-path=qualification/staged/scoring-anchors.json upstream-owner=OXY-D001",
-        "blocking: field-path=preImplementationKnownUnknowns.fuzz-corpora kind=ku evidence-path=qualification/staged/fuzz-corpora.json upstream-owner=OXY-D001",
-        "blocking: field-path=preImplementationKnownUnknowns.security-patch-rehearsal kind=ku evidence-path=qualification/staged/security-patch-rehearsal.json upstream-owner=OXY-D001",
+        "blocking: field-path=preImplementationKnownUnknowns.capability-and-platform-baselines kind=ku evidence-path=qualification/contracts/platform-contracts.json upstream-owner=Stage 3",
+        "blocking: field-path=preImplementationKnownUnknowns.scoring-anchors-and-two-assessors kind=ku evidence-path=qualification/staged/scoring-anchors.json upstream-owner=Assessor 2",
+        "blocking: field-path=preImplementationKnownUnknowns.fuzz-corpora kind=ku evidence-path=qualification/staged/fuzz-corpora.json upstream-owner=Stage 3",
+        "blocking: field-path=preImplementationKnownUnknowns.security-patch-rehearsal kind=ku evidence-path=qualification/staged/security-patch-rehearsal.json upstream-owner=Stage 3",
     ] {
         assert!(lines.iter().any(|actual| actual == line), "{line}");
     }
