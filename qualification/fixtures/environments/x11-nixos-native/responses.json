@@ -1,0 +1,11 @@
+{
+  "osRelease": "ID=nixos\nVERSION_ID=26.11\n",
+  "uname": "x86_64\n",
+  "hostname": "thinkpadp14s\n",
+  "sysfsHardware": [],
+  "gpuCards": [{"card": "card1", "vendor": "0x1002", "device": "0x1636", "driver": "amdgpu"}],
+  "sessionType": "x11\n",
+  "currentDesktop": "Hyprland\n",
+  "display": ":0\n",
+  "xdpyinfo": "name of display:    :0\nversion number:    11.0\n"
+}
