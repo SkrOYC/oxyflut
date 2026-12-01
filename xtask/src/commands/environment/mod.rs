@@ -1001,6 +1001,21 @@ mod tests {
     }
 
     #[test]
+    fn linux_reference_gpu_comes_from_the_selected_drm_card() -> Result<(), Box<dyn Error>> {
+        let root = test_workspace_root()?;
+        for (fixture, expected) in [
+            ("wayland-nixos", "amd-renoir-integrated-gpu"),
+            ("wayland-nixos-wrong-gpu", "pci:1002:73bf"),
+        ] {
+            let inventory =
+                FixturePlatformSource::with_fixture(&root, EnvironmentId::Wayland, fixture)
+                    .collect()?;
+            assert_eq!(inventory.fields().gpu_id.observed_value(), Some(expected));
+        }
+        Ok(())
+    }
+
+    #[test]
     fn missing_required_linux_package_is_typed_and_never_hashes_a_partial_set()
     -> Result<(), Box<dyn Error>> {
         let root = test_workspace_root()?;

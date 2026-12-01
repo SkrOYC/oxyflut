@@ -124,7 +124,6 @@ struct LinuxResponses {
     hostname: Option<String>,
     sysfs_hardware: Vec<String>,
     gpu_cards: Vec<LinuxGpuCard>,
-    gpu_family: Option<String>,
     rust_toolchain: Option<String>,
     compiler: Option<String>,
     session_type: Option<String>,
@@ -190,14 +189,13 @@ fn collect_linux_responses(
     if matches!(environment, EnvironmentId::Wayland | EnvironmentId::X11) && session.is_missing() {
         return Err(EnvironmentCommandError::EnvironmentMismatch);
     }
-    let (fallback_gpu_id, driver_version) = gpu_and_driver(
+    let (gpu_id, driver_version) = gpu_and_driver(
         &responses.gpu_cards,
         responses.dpkg_query.as_ref(),
         responses.source_missing_reason("gpu_cards"),
         &responses.package_failures,
         responses.source_missing_reason("dpkg_query"),
     );
-    let gpu_id = reference_gpu_family(responses.gpu_family.as_deref()).unwrap_or(fallback_gpu_id);
     let protocol_version = match environment {
         EnvironmentId::Wayland => wayland_protocol_version(
             responses.wayland_info.as_deref(),
@@ -290,13 +288,6 @@ fn architecture(raw: Option<&str>, missing_reason: MissingReason) -> InventoryVa
     observed_or_missing(normalized.to_owned())
 }
 
-fn reference_gpu_family(raw: Option<&str>) -> Option<InventoryValue> {
-    let raw = raw.and_then(first_line)?;
-    let normalized = raw.to_ascii_lowercase();
-    (normalized.contains("amd/ati") && normalized.contains("renoir"))
-        .then(|| observed_or_missing("amd-renoir-integrated-gpu".to_owned()))
-}
-
 #[cfg(test)]
 fn host_identity_from_responses(responses: &LinuxResponses) -> Option<String> {
     responses
@@ -336,7 +327,12 @@ fn gpu_and_driver(
             InventoryValue::missing(reason),
         );
     };
-    let gpu_id = observed_or_missing(gpu_id.clone());
+    // Linux amdgpu identifies this PCI pair as a Renoir APU:
+    // https://linux.googlesource.com/linux/kernel/git/torvalds/linux.git/+/1c915d6007fab5b87a8c2516dfd37dd614875f9c/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+    let gpu_id = observed_or_missing(match gpu_id.as_str() {
+        "pci:1002:1636" => "amd-renoir-integrated-gpu".to_owned(),
+        _ => gpu_id.clone(),
+    });
     let driver_version = driver_version(
         card.driver.as_deref(),
         dpkg_query,
@@ -796,11 +792,6 @@ fn live_responses(environment: EnvironmentId) -> LinuxResponses {
         ),
         sysfs_hardware,
         gpu_cards: live_gpu_cards(&mut source_failures),
-        gpu_family: capture_response(
-            command_stdout("lspci", &[], SOURCE_FILE_LIMIT),
-            "gpu_family",
-            &mut source_failures,
-        ),
         rust_toolchain: capture_response(
             command_stdout("rustc", &["+1.98.0", "--version"], COMMAND_OUTPUT_LIMIT),
             "rust_toolchain",
