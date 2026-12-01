@@ -148,13 +148,15 @@ external-contracts verify accepts each expected macOS, Wayland, and X11 fixture 
   - "STOP if a capture is not from `thinkpadp14s`, or if it lacks a Nix system-closure digest; do not substitute an Ubuntu package snapshot."
   - "STOP if a required observed Wayland compositor, protocol, or interface version is absent. Keep the Wayland minimum-version requirement open."
   - "STOP if a resolved tool lacks an exact matching record in `qualification/tools/native-contract-toolchain.json`; retain the gate as open."
-- **Description:** Apply the Wayland part of T3.3c after OXY-E011 migrates the active lock. Capture typed compositor, protocol, and complete advertised interface versions on `thinkpadp14s`. Preserve the NixOS, AMD Renoir, and Hyprland identities. Record the NixOS system-closure `narHash` from `nix path-info --json /run/current-system` in the companion inventory and bind its SHA-256 as `systemPackageLockDigest`. Freeze the observed Wayland version set as `minimumVersion` after the v6 validation passes. Clear only the Wayland minimum-version requirement. Update the v6 shape, fixtures, and readers together if the collector requires additional typed fields.
+  - "STOP if the pinned `wayland-info` capture is incomplete or exceeds 256 KiB. Keep the Wayland floor open and route an insufficient bound to Stage 3."
+- **Description:** Apply the Wayland parts of T3.3c and T7.2 after OXY-E011 migrates the active lock. Capture typed compositor, protocol, and complete advertised interface versions on `thinkpadp14s`. Preserve the NixOS, AMD Renoir, and Hyprland identities. Record the byte count of complete `wayland-info` stdout alongside `projection.inventory.json` and verify that it fits within 256 KiB. Record the NixOS system-closure `narHash` from `nix path-info --json /run/current-system` in the companion inventory and bind its SHA-256 as `systemPackageLockDigest`. Freeze the observed Wayland version set as `minimumVersion` after the v6 validation passes. Clear only the Wayland minimum-version requirement. Update the v6 shape, fixtures, and readers together if the collector requires additional typed fields.
 - **Acceptance:**
   - **Mode:** hitl_sil
   - **Evidence:**
 
 ```text
 validate_lock_environment_projection accepts the Wayland projection and companion inventory against v6. It rejects missing, partial, or mismatched versions, invalid closure proof, and unclassified tools. The capture clears only the Wayland minimum-version requirement. The X11, macOS, and Windows requirements remain open and all readiness flags stay false.
+The complete pinned wayland-info capture on thinkpadp14s fits within 256 KiB. The oversized_wayland_response_reports_inventory_exceeds_bound test confirms that a truncated response with a parseable prefix yields inventory-exceeds-bound and cannot supply the protocol observation required to freeze the floor.
 ```
 
 #### OXY-E007 Define and publish the approved capability baseline
@@ -247,7 +249,7 @@ ACCESSIBILITY_MAP_SCHEMA, run_fixture_corpus, discover_contract_instances, and v
 
 - **Type:** Feature
 - **Effort:** 5
-- **Dependencies:** OXY-E003
+- **Dependencies:** OXY-E003, OXY-E011
 - **Category:** Feature-Evolution
 - **Scope (In-Scope Files):**
   - `.constitution/tech-spec/data-models/layout-qualification-record.schema.json` (proposed in SPK-B005, not committed)
@@ -260,26 +262,29 @@ ACCESSIBILITY_MAP_SCHEMA, run_fixture_corpus, discover_contract_instances, and v
   - `xtask/src/commands/layout_prequalification.rs`
   - `xtask/src/commands/mod.rs`
   - `xtask/src/contracts/schema.rs`
+  - `xtask/src/main.rs`
+  - `xtask/tests/cli_output.rs`
 - **Scope (Out-of-Scope Files):**
   - `xtask/src/commands/candidate.rs`, `xtask/src/commands/probe.rs`, `qualification/probes/`, candidate adapter crates, and shared application-runtime crates (don't touch).
 - **Verification Command:** `cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock LOCK_PATH --corpus CORPUS_PATH --suite-schema SUITE_SCHEMA_PATH --suite SUITE_PATH --output RESULT_PATH`
-- **Expected Success Output:** `exit 0` for the valid corpus, `exit 1` for every invalid fixture, and one schema-valid suite result at `RESULT_PATH` without mutating the lock.
+- **Expected Success Output:** `exit 0` and one schema-valid suite result at `RESULT_PATH` for the valid fixture. Each invalid fixture exits `1`. The supplied lock stays unchanged.
 - **STOP Conditions:**
   - "STOP if the null-substrate candidate shape or nullable paint-submission field lacks an approved Stage 3 schema definition; route the gap to Stage 3."
-- **Description:** Apply T1.5, T2.3, T2.5, and T3.4b in one landing. Register the planned `layout-prequalification validate` command. Add the three schemas and their corpora, and advance the schema count from 20 to 23. Classify the custom fixture directory separately from schema corpora. Implement the six-tuple Wayland matrix and the null paint arithmetic in ADR-0011. Exercise the validator with a staged v6-shaped snapshot fixture before E011 migrates the active lock.
+- **Description:** Apply T1.5, T2.3, T2.5, and T3.4b after OXY-E011 lands the authoritative v6 lock schema. Register `layout-prequalification validate` in `CommandRoute`, `dispatch`, and `execute`, and cover the route in the dispatcher tests. Add the three schemas and their corpora, and advance the schema count from 20 to 23. Classify the custom fixture directory separately from schema corpora. Implement the six-tuple Wayland matrix and the null paint arithmetic in ADR-0011. Exercise the public command with a synthetic snapshot validated against the committed v6 lock schema. Bind the fixture corpus and revised schema bytes in that snapshot so validation can run before OXY-E022 binds the artifacts in the active lock.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-The schema corpus passes. The custom validator accepts the complete six-tuple reference suite and rejects a missing, duplicate, extra, failed, or mismatched tuple. It rejects unbound snapshot, source, host, flags, or schema bytes, missing frames or transactions, non-null paint, and altered aggregates or percentiles.
+The schema corpus passes with schema_count=23. The dispatcher preserves the command's arguments. The public layout-prequalification validate command accepts the complete six-tuple synthetic suite with a snapshot that passes the committed v6 lock schema. It exits 1 for a snapshot that violates the v6 schema even when the suite binds the matching snapshot digest.
+The custom validator rejects a missing, duplicate, extra, failed, or mismatched tuple. It rejects unbound snapshot, source, host, flags, or schema bytes, missing frames or transactions, non-null paint, and altered aggregates or percentiles.
 ```
 
 #### OXY-E011 Migrate the qualification lock and its fixture corpus
 
 - **Type:** Feature
 - **Effort:** 5
-- **Dependencies:** OXY-E001, OXY-E010
+- **Dependencies:** OXY-E001, OXY-E002
 - **Category:** Correctness
 - **Scope (In-Scope Files):**
   - `.constitution/tech-spec/contracts/qualification-lock.json`
@@ -303,13 +308,13 @@ The schema corpus passes. The custom validator accepts the complete six-tuple re
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if a lock field, migration pair, or readiness fixture lacks an approved v6 definition; route the gap to Stage 3."
-- **Description:** Apply T1.4, T1.6, and T2.4 in one digest-reconciled change. Migrate the active lock, schema, v5-to-v6 fixture pair, and dependent readiness, projection, schema, and tool readers together. Rebind the fixtures and sidecars that must resolve the new active lock bytes. Preserve immutable historical evidence with its original lock reference. Type the layout and inventory bindings and both declared sequences. Convert the global version requirements to per-environment requirements in both KU sets. Keep all readiness flags false and preserve unresolved inputs.
+- **Description:** Apply T1.4, T1.6, and T2.4 after OXY-E001 reassigns readiness-input owners and OXY-E002 lands the inventory types. Migrate the active lock, schema, v5-to-v6 fixture pair, and dependent readiness, projection, schema, and tool readers together. Rebind the fixtures and sidecars that must resolve the new active lock bytes. Preserve immutable historical evidence with its original lock reference. Type the layout and inventory bindings and both declared sequences. Convert the global version requirements to per-environment requirements in both KU sets. Keep all readiness flags false and preserve unresolved inputs. Leave the five layout artifact digests unbound in the active lock until OXY-E022 can bind the artifacts and the schemas from OXY-E010.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-contracts validate and the workspace tests accept the active v6 lock and regenerated fixtures and sidecars. run_fixture_corpus accepts schema-valid v6 fixtures and rejects v5 as an active lock, missing layout fields, and inconsistent environments. validate_migration_fixture maps the preserved v5 input to the expected v6 output with every unresolved environment still open.
+contracts validate and the workspace tests accept the active v6 lock and regenerated fixtures and sidecars with all readiness flags false and the five layout artifact digests set to null. run_fixture_corpus accepts schema-valid v6 fixtures and rejects v5 as an active lock, missing layout fields, and inconsistent environments. validate_migration_fixture maps the preserved v5 input to the expected v6 output with every unresolved environment still open.
 ```
 
 #### OXY-E012 Land semantic-role contracts and the registry artifact
@@ -612,7 +617,7 @@ POLICY_FIELDS and digests::validate_workspace accept only the canonical staged r
 
 - **Type:** Feature
 - **Effort:** 2
-- **Dependencies:** OXY-E011
+- **Dependencies:** OXY-E010, OXY-E011
 - **Category:** Correctness
 - **Scope (In-Scope Files):**
   - `qualification/staged/layout-visit-corpus.json` (proposed in SPK-B005, not committed)
@@ -626,7 +631,7 @@ POLICY_FIELDS and digests::validate_workspace accept only the canonical staged r
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if the corpus or counting-rule bytes differ from the approved SPK-B005 inputs, or if the schema digests differ from the revised schemas landed in OXY-E010."
-- **Description:** Apply T8.4 after OXY-E011 migrates the active lock. Freeze the SPK-B005 corpus and counting rules and bind their digests and the revised record, run, and suite schema digests. Keep `layoutVisitCap` unresolved until OXY-G008 supplies the null-substrate result.
+- **Description:** Apply T8.4 after OXY-E011 migrates the active lock and OXY-E010 lands and validates the revised layout schemas. Freeze the SPK-B005 corpus and counting rules and bind their digests and the revised record, run, and suite schema digests. Keep `layoutVisitCap` unresolved until OXY-G008 supplies the null-substrate result.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
@@ -735,7 +740,7 @@ The validators check the transformed schema, verified lineage, active references
 
 - **Type:** Feature
 - **Effort:** 3
-- **Dependencies:** OXY-E012
+- **Dependencies:** OXY-E010, OXY-E012
 - **Category:** Feature-Evolution
 - **Scope (In-Scope Files):**
   - `.constitution/tech-spec/data-models/workload-input.schema.json`
@@ -747,7 +752,7 @@ The validators check the transformed schema, verified lineage, active references
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if a required workload-input field or fixture rule lacks the Stage 3 contract; route the gap to Stage 3."
-- **Description:** Land `workload-input.schema.json` and its valid and invalid fixture corpus. Each document has `schemaVersion`; `field` as an enum of `referenceApplication`, `scenes`, `interactionScripts`, `fonts`, `assets`, `windowMatrix`, `cacheStates`, and `releaseFlags`; `id`; `description`; a repository-relative `path` under `qualification/staged/workload/`; `sha256`; `byteCount`; `identities` with `name` and `revision`; and `license` as an SPDX expression or `LicenseRef-` value. Update the schema counter after the pre-existing schema landings.
+- **Description:** Land `workload-input.schema.json` and its valid and invalid fixture corpus. Each document has `schemaVersion`; `field` as an enum of `referenceApplication`, `scenes`, `interactionScripts`, `fonts`, `assets`, `windowMatrix`, `cacheStates`, and `releaseFlags`; `id`; `description`; a repository-relative `path` under `qualification/staged/workload/`; `sha256`; `byteCount`; `identities` with `name` and `revision`; and `license` as an SPDX expression or `LicenseRef-` value. Advance the schema count from 23 to 24 after OXY-E010 lands the layout schemas and OXY-E012 adds the seventh instance.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
@@ -780,13 +785,15 @@ run_fixture_corpus accepts the workload-input corpus only when its valid and inv
 - **Expected Success Output:** `exit 0`, `projection.json` and `projection.inventory.json`, followed by a successful `contracts validate` check of the new v6 lock binding.
 - **STOP Conditions:**
   - "STOP if either independent X server observation, the X protocol version, the system-closure proof, or the tool classification is missing or mismatched. Keep the X11 floor open."
-- **Description:** Apply the X11 part of T3.3c. Capture typed Xwayland and Xvfb server versions from their respective displays and the X protocol version on `thinkpadp14s`. Bind the exact `xdpyinfo` tool identity and the NixOS `narHash` proof. Preserve the distinction between interactive Xwayland and headless Xvfb. Freeze the verified X11 floor in the v6 lock and clear only its matching minimum-version requirement.
+  - "STOP if either pinned `xdpyinfo` capture is incomplete or exceeds 256 KiB. Keep the X11 floor open and route an insufficient bound to Stage 3."
+- **Description:** Apply the X11 parts of T3.3c and T7.2. Capture typed server and protocol versions for interactive Xwayland and headless Xvfb on their respective displays on `thinkpadp14s`. Record the byte count of complete `xdpyinfo` stdout for each display alongside `projection.inventory.json` and verify that each fits within 256 KiB. Bind the exact `xdpyinfo` tool identity and the NixOS `narHash` proof. Freeze the verified X11 floor in the v6 lock and clear only its matching minimum-version requirement.
 - **Acceptance:**
   - **Mode:** hitl_sil
   - **Evidence:**
 
 ```text
 validate_lock_environment_projection accepts the X11 projection and companion inventory with both server versions, protocol, system closure, and classified tools. Missing or conflicting observations keep X11 open. Wayland remains ready, and the macOS and Windows minimum-version requirements stay open.
+The complete pinned xdpyinfo captures for Xwayland and Xvfb on thinkpadp14s each fit within 256 KiB. The oversized_x11_response_reports_inventory_exceeds_bound test confirms that a truncated response with a parseable prefix yields inventory-exceeds-bound and cannot supply the protocol observation required to freeze the floor.
 ```
 
 #### OXY-E028 Set X11 candidate-adapter readiness

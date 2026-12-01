@@ -27,6 +27,8 @@ A reference environment's `minimumVersion` is the version set observed on its ow
 
 For Wayland, the capture records the compositor version and the complete advertised protocol and interface version set. For X11, the capture records the Xwayland and Xvfb server versions and the X protocol version, measured on their respective displays. Lock v6 attributes the minimum-version requirement separately to each environment. Resolving the two Linux requirements leaves the macOS and Windows requirements open.
 
+For T7.2, OXY-E006 confirms the 256 KiB capture bound against the pinned `wayland-info` output on `thinkpadp14s`. OXY-E027 confirms the same bound against pinned `xdpyinfo` output from both Xwayland and Xvfb on that NixOS host. Record the complete stdout byte count for each capture with its companion inventory. The capture must report truncated protocol output as `inventory-exceeds-bound` and leave the corresponding floor unresolved.
+
 `measurementPolicy.scoringAnchors` and `measurementPolicy.assessors` move to that environment's `measurementReady`. They are required there only when two substrate candidates have entered qualification. A one-candidate provisional selection requires neither field. Every measurement-ready snapshot must pin the completed source identities of the candidates whose evidence it permits.
 
 ## Layout-cap prequalification
@@ -75,6 +77,10 @@ The current schemas remain unchanged in this milestone because their bytes are d
 
 The committed v5 lock remains global and requires its fully resolved `measurementPolicy` for `candidateImplementationReady`. The next Stage 4 epic must land `qualification-lock.schema.json` v6 with `qualificationSequence.candidateOrder`, `qualificationSequence.environmentOrder`, `referenceEnvironments.<environment>.candidateImplementationReady`, and `referenceEnvironments.<environment>.measurementReady`, applying the per-environment field allocation in this ADR.
 
-OXY-E011 migrates the active lock, schema, fixture corpus and explicit v5-to-v6 migration pair, lock readers, readiness assertions, and affected digest bindings in one transaction. Keep all per-environment readiness flags false and leave uncaptured inputs unresolved. OXY-E006 captures and validates Linux projections against that v6 lock. OXY-E015 then completes per-environment gate applicability and public lock-status reporting with the staged inputs and open-gate defaults. OXY-E023 owns the selection and promotion checks for the snapshot lineage.
+After OXY-E001 reassigns readiness-input owners and OXY-E002 lands the inventory types, OXY-E011 migrates the active lock to v6. Land the schema, fixtures, v5-to-v6 migration pair, readers, readiness assertions, and affected digest bindings in the same transaction. Keep the readiness flags false and leave the five layout artifact digests and uncaptured inputs unresolved.
+
+OXY-E010 then lands the layout schemas and public `layout-prequalification validate` command. Its acceptance must invoke the command with a synthetic snapshot that validates against the committed v6 lock schema. After the layout schemas land, OXY-E022 binds their digests and the frozen corpus and counting-rule digests in the active lock.
+
+After OXY-E011 lands v6, OXY-E006 captures and validates the Wayland projection against that lock. OXY-E015 then completes per-environment gate applicability and public lock-status reporting with the staged inputs and open-gate defaults. OXY-E027 captures and validates the X11 projection after Wayland reaches candidate-adapter readiness. OXY-E023 owns the selection and promotion checks for the snapshot lineage.
 
 Shared substrate-neutral crates and the candidate-neutral `oxyflut-substrate` contract crate remain plannable with a null or test substrate and do not depend on an environment readiness flag. Measurement and production promotion remain gated as stated above.

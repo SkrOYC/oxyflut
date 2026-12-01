@@ -16,12 +16,13 @@ All notable changes to the Stage 4 execution plan appear in this file.
 - Split the readiness landings into checklist-ordered tickets, including the external-fixture, approved baseline, lock v6, provisional-selection, layout-cap, workload-schema, and final-digest dependencies.
 - Scheduled independent Wayland and X11 capture and readiness milestones in qualification order. The integrated Wayland adapter depends on the Wayland gate.
 - Applied the Stage 3 target structure for `qualification/evidence/` and the distinct `INPUT_PATH` and `OUTPUT_PATH` baseline-publication placeholders.
-- Recomputed the active backlog to 136 points and six equal 49-point critical paths through the validated layout suite, Wayland readiness, and integrated adapter smoke and surfaceless checks.
+- Recomputed the active backlog to 136 points and three equal 45-point critical paths through the validated layout suite, Wayland readiness, and integrated adapter smoke and surfaceless checks.
 - macOS and Windows reference hardware remain blocked, the focused substrate candidate remains conditional on the first-environment hard-gate trigger, and comparable measurement, selection evidence, and production delivery remain deferred.
 
 ### Fixed
 
-- Made `OXY-E011` migrate the active v6 lock, its consumers, fixtures, and digest bindings together. Assigned typed Linux captures and their evidence paths to `OXY-E006` and `OXY-E027`.
+- Scheduled `OXY-E011` to land the v6 lock migration, fixtures, readers, and affected digest bindings before `OXY-E010` exercises the public layout-prequalification command against the committed schema. Scheduled `OXY-E022` to bind the layout artifacts and `OXY-E026` to raise the schema count to 24 after the layout schemas land.
+- Assigned typed captures and the 256 KiB capture-bound proof on the NixOS reference host to `OXY-E006` for Wayland and `OXY-E027` for Xwayland and Xvfb.
 - Made `OXY-E024` publish and validate the eight workload documents and referenced bytes before `OXY-G008` can use the release flags.
 - Set the layout readiness matrix to six Wayland null-substrate runs. Added the planned generation and validation entry points and the archived lock handoff to `OXY-E008`.
 - Assigned a one-frame Wayland smoke command and a surfaceless integration test to `OXY-F004` and `OXY-F005`.
