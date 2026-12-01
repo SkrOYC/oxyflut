@@ -23,7 +23,7 @@ use thiserror::Error;
 use super::super::{CommandError, CommandOutcome};
 
 const LOCK_PATH: &str = "qualification/contracts/qualification-lock.json";
-const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:6";
+const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:7";
 
 /// Supplies one candidate-neutral reference-environment inventory.
 pub(crate) trait PlatformSource {
@@ -323,10 +323,16 @@ fn validate_lock_environment_projection(
         .get_mut("referenceEnvironments")
         .and_then(serde_json::Value::as_object_mut)
         .ok_or(EnvironmentCommandError::LockShape)?;
-    environments.insert(
-        lock_environment_key(environment).to_owned(),
-        projection.clone(),
-    );
+    let target = environments
+        .get_mut(lock_environment_key(environment))
+        .and_then(serde_json::Value::as_object_mut)
+        .ok_or(EnvironmentCommandError::LockShape)?;
+    let projection_fields = projection
+        .as_object()
+        .ok_or(EnvironmentCommandError::LockShape)?;
+    for (field, value) in projection_fields {
+        target.insert(field.clone(), value.clone());
+    }
     let registry = crate::contracts::schema::compile_workspace(root)?;
     registry.validate(LOCK_SCHEMA, &lock)?;
     Ok(())

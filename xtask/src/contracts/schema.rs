@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use oxyflut_qualification::hash::{Sha256Digest, hash_file};
 use oxyflut_qualification::schema::{SchemaError, SchemaRegistry, ValidationIssue};
-use serde_json::Value;
+use serde_json::{Value, json};
 use thiserror::Error;
 
 const DATA_MODELS_DIRECTORY: &str = "qualification/data-models";
@@ -587,9 +587,152 @@ fn validate_migration_fixture(root: &Path) -> Result<(), ContractSchemaError> {
         source,
     })?;
     if before == expected_digest && after == expected_digest && declared_digest == expected_digest {
+        validate_qualification_lock_v6_to_v7_migration_fixture(root)?;
         Ok(())
     } else {
         Err(ContractSchemaError::MigrationFixture)
+    }
+}
+
+fn validate_qualification_lock_v6_to_v7_migration_fixture(
+    root: &Path,
+) -> Result<(), ContractSchemaError> {
+    let directory = root.join(FIXTURES_DIRECTORY).join("migration");
+    let input_path = directory.join("qualification-lock-v6-to-v7.input.json");
+    let expected_path = directory.join("qualification-lock-v6-to-v7.expected.json");
+    let digest_path = directory.join("qualification-lock-v6-to-v7.input.sha256");
+    let recorded = fs::read_to_string(&digest_path).map_err(|source| ContractSchemaError::Io {
+        path: digest_path.clone(),
+        source,
+    })?;
+    let recorded: Sha256Digest = recorded
+        .trim()
+        .parse()
+        .map_err(|_| ContractSchemaError::MigrationFixture)?;
+    let input_bytes = fs::read(&input_path).map_err(|source| ContractSchemaError::Io {
+        path: input_path.clone(),
+        source,
+    })?;
+    let input_digest =
+        oxyflut_qualification::hash::hash_reader(input_bytes.as_slice()).map_err(|source| {
+            ContractSchemaError::Io {
+                path: input_path.clone(),
+                source,
+            }
+        })?;
+    if input_digest != recorded {
+        return Err(ContractSchemaError::MigrationFixture);
+    }
+    let input: Value =
+        serde_json::from_slice(&input_bytes).map_err(|source| ContractSchemaError::Json {
+            path: input_path.clone(),
+            source,
+        })?;
+    let derived =
+        migrate_qualification_lock_v6_to_v7(&input).ok_or(ContractSchemaError::MigrationFixture)?;
+    let derived_bytes = format!(
+        "{}\n",
+        serde_json::to_string_pretty(&derived).map_err(|source| {
+            ContractSchemaError::Json {
+                path: expected_path.clone(),
+                source,
+            }
+        })?
+    )
+    .into_bytes();
+    let expected_bytes = fs::read(&expected_path).map_err(|source| ContractSchemaError::Io {
+        path: expected_path.clone(),
+        source,
+    })?;
+    if derived_bytes != expected_bytes {
+        return Err(ContractSchemaError::MigrationFixture);
+    }
+    let registry = compile_workspace(root)?;
+    registry
+        .validate("urn:oxyflut:schema:qualification-lock:7", &derived)
+        .map_err(|_| ContractSchemaError::MigrationFixture)
+}
+
+fn migrate_qualification_lock_v6_to_v7(input: &Value) -> Option<Value> {
+    let mut output = input.clone();
+    let root = output.as_object_mut()?;
+    if root.get("schemaVersion")?.as_str()? != "6.0.0" {
+        return None;
+    }
+    root.remove("candidateImplementationReady")?;
+    root.remove("measurementReady")?;
+    root.insert("schemaVersion".to_owned(), json!("7.0.0"));
+    root.insert(
+        "qualificationSequence".to_owned(),
+        json!({
+            "candidateOrder": ["integrated", "focused"],
+            "environmentOrder": ["wayland", "x11", "macos", "windows"]
+        }),
+    );
+    let environments = root.get_mut("referenceEnvironments")?.as_object_mut()?;
+    for environment in environments.values_mut() {
+        let environment = environment.as_object_mut()?;
+        environment.insert("candidateImplementationReady".to_owned(), json!(false));
+        environment.insert("measurementReady".to_owned(), json!(false));
+        environment.insert(
+            "projection".to_owned(),
+            json!({"path": null, "sha256": null}),
+        );
+        environment.insert(
+            "inventory".to_owned(),
+            json!({"path": null, "sha256": null}),
+        );
+    }
+    let policy = root.get_mut("measurementPolicy")?.as_object_mut()?;
+    for field in [
+        "layoutVisitCorpus",
+        "layoutQualificationRecordSchema",
+        "layoutPrequalificationRunSchema",
+        "layoutPrequalificationSuiteSchema",
+        "layoutVisitCountingRules",
+        "layoutPrequalificationIdentities",
+    ] {
+        policy.insert(field.to_owned(), Value::Null);
+    }
+    for field in ["preImplementationKnownUnknowns", "gatingKnownUnknowns"] {
+        let values = root.get_mut(field)?.as_array_mut()?;
+        let has_versions = values
+            .iter()
+            .any(|value| value.as_str() == Some("minimum-platform-and-protocol-versions"));
+        let has_hardware = values
+            .iter()
+            .any(|value| value.as_str() == Some("hardware-gpu-driver-and-system-package-locks"));
+        values.retain(|value| {
+            !matches!(
+                value.as_str(),
+                Some("minimum-platform-and-protocol-versions")
+                    | Some("hardware-gpu-driver-and-system-package-locks")
+            )
+        });
+        if has_versions {
+            append_environment_known_unknowns(values, "minimum-platform-and-protocol-versions");
+        }
+        if has_hardware {
+            append_environment_known_unknowns(
+                values,
+                "hardware-gpu-driver-and-system-package-locks",
+            );
+        }
+        values.push(json!("layout-prequalification-identities"));
+        let mut strings = values
+            .iter()
+            .map(|value| value.as_str().map(str::to_owned))
+            .collect::<Option<Vec<_>>>()?;
+        strings.sort_unstable();
+        strings.dedup();
+        *values = strings.into_iter().map(|value| json!(value)).collect();
+    }
+    Some(output)
+}
+
+fn append_environment_known_unknowns(values: &mut Vec<Value>, suffix: &str) {
+    for environment in ["wayland", "x11", "macos", "windows"] {
+        values.push(json!(format!("{environment}-{suffix}")));
     }
 }
 

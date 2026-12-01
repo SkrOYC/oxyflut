@@ -43,17 +43,22 @@
     {
       "name": "qualification-lock",
       "superseded": "urn:oxyflut:schema:qualification-lock:4",
-      "current": "urn:oxyflut:schema:qualification-lock:6"
+      "current": "urn:oxyflut:schema:qualification-lock:7"
     },
     {
       "name": "qualification-lock",
       "superseded": "urn:oxyflut:schema:qualification-lock:5",
-      "current": "urn:oxyflut:schema:qualification-lock:6"
+      "current": "urn:oxyflut:schema:qualification-lock:7"
     },
     {
       "name": "raw-measurement",
       "superseded": "urn:oxyflut:schema:raw-measurement:1",
       "current": "urn:oxyflut:schema:raw-measurement:2"
+    },
+    {
+      "name": "qualification-lock",
+      "superseded": "urn:oxyflut:schema:qualification-lock:6",
+      "current": "urn:oxyflut:schema:qualification-lock:7"
     }
   ]
 }

@@ -30,7 +30,7 @@ const PHASE_PATH: &str = "qualification/contracts/specification-phase.json";
 const PLATFORM_CONTRACTS_PATH: &str = "qualification/contracts/platform-contracts.json";
 const RAW_MEASUREMENT_SCHEMA_PATH: &str = "qualification/data-models/raw-measurement.schema.json";
 const TOOLCHAIN_MANIFEST_PATH: &str = "qualification/tools/native-contract-toolchain.json";
-const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:6";
+const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:7";
 const PHASE_SCHEMA: &str = "urn:oxyflut:schema:specification-phase:2";
 const PLATFORM_SCHEMA: &str = "urn:oxyflut:schema:platform-contracts:5";
 const EXTERNAL_LOCK_SCHEMA: &str = "urn:oxyflut:schema:external-contract-lock:1";
@@ -226,8 +226,12 @@ fn validate_documents_with_attribution(
     registry: &SchemaRegistry,
 ) -> Result<ReadinessReport, ReadinessValidationError> {
     let active_version = string_field(phase, "specificationVersion")?;
+    validate_environment_sequence_prefix(lock, "candidateImplementationReady")?;
+    validate_environment_sequence_prefix(lock, "measurementReady")?;
+    validate_measurement_implies_candidate(lock)?;
+    validate_environment_inventory_bindings(root, lock)?;
     let candidate_issues = candidate_input_issues(root, lock, active_version, registry)?;
-    let candidate_claimed = bool_field(lock, "candidateImplementationReady")?;
+    let candidate_claimed = all_environments_claim(lock, "candidateImplementationReady")?;
     if candidate_claimed && !candidate_issues.is_empty() {
         return Err(ReadinessError::InvalidClaim {
             gate: "candidate-implementation",
@@ -241,7 +245,7 @@ fn validate_documents_with_attribution(
     );
 
     let measurement_issues = measurement_input_issues(lock, candidate_claimed)?;
-    let measurement_claimed = bool_field(lock, "measurementReady")?;
+    let measurement_claimed = all_environments_claim(lock, "measurementReady")?;
     if measurement_claimed && !measurement_issues.is_empty() {
         return Err(ReadinessError::InvalidClaim {
             gate: "measurement",
@@ -282,13 +286,155 @@ fn validate_documents_with_attribution(
     Ok(report)
 }
 
+fn ordered_environments() -> [(&'static str, &'static str); 4] {
+    [
+        ("wayland", "wayland-linux-x86_64"),
+        ("x11", "x11-linux-x86_64"),
+        ("macos", "macos-arm64"),
+        ("windows", "windows-x86_64"),
+    ]
+}
+
+fn environment_flag(lock: &Value, key: &str, field: &str) -> Result<bool, ReadinessError> {
+    lock.pointer(&format!("/referenceEnvironments/{key}/{field}"))
+        .and_then(Value::as_bool)
+        .ok_or_else(|| invariant("readiness-flag"))
+}
+
+fn all_environments_claim(lock: &Value, field: &str) -> Result<bool, ReadinessError> {
+    ordered_environments()
+        .into_iter()
+        .map(|(_, key)| environment_flag(lock, key, field))
+        .try_fold(true, |all, claimed| claimed.map(|claimed| all && claimed))
+}
+
+fn validate_environment_sequence_prefix(lock: &Value, field: &str) -> Result<(), ReadinessError> {
+    let mut earlier_open = false;
+    for (_, key) in ordered_environments() {
+        let claimed = environment_flag(lock, key, field)?;
+        if claimed && earlier_open {
+            return fail("environment-sequence-prefix");
+        }
+        earlier_open |= !claimed;
+    }
+    Ok(())
+}
+
+fn validate_measurement_implies_candidate(lock: &Value) -> Result<(), ReadinessError> {
+    for (_, key) in ordered_environments() {
+        if environment_flag(lock, key, "measurementReady")?
+            && !environment_flag(lock, key, "candidateImplementationReady")?
+        {
+            return fail("measurement-without-candidate-readiness");
+        }
+    }
+    Ok(())
+}
+
+fn validate_environment_inventory_bindings(
+    root: &Path,
+    lock: &Value,
+) -> Result<(), ReadinessError> {
+    let environments = object_field(lock, "referenceEnvironments")?;
+    for (short, key) in ordered_environments() {
+        let environment = object_value(environments, key)?
+            .as_object()
+            .ok_or_else(|| invariant("reference-environment"))?;
+        for binding_name in ["projection", "inventory"] {
+            let binding = object_value(environment, binding_name)?
+                .as_object()
+                .ok_or_else(|| invariant("environment-artifact-binding"))?;
+            let path = binding
+                .get("path")
+                .ok_or_else(|| invariant("environment-artifact-binding"))?;
+            let digest = binding
+                .get("sha256")
+                .ok_or_else(|| invariant("environment-artifact-binding"))?;
+            match (path, digest) {
+                (Value::Null, Value::Null) => {}
+                (Value::String(path), Value::String(digest)) => {
+                    let verified = digests::verify_reference(root, path, digest)?;
+                    let artifact = read_json(&verified.resolved_path)?;
+                    if binding_name == "projection" {
+                        for field in [
+                            "operatingSystem",
+                            "minimumVersion",
+                            "hardwareId",
+                            "gpuId",
+                            "driverVersion",
+                            "systemPackageLockDigest",
+                        ] {
+                            if artifact.get(field) != environment.get(field) {
+                                return fail("environment-projection-binding");
+                            }
+                        }
+                    } else {
+                        if artifact.get("environment").and_then(Value::as_str) != Some(short) {
+                            return fail("environment-inventory-binding");
+                        }
+                        let projection = object_value(environment, "projection")?
+                            .as_object()
+                            .ok_or_else(|| invariant("environment-artifact-binding"))?;
+                        let artifact_projection = artifact
+                            .get("lockProjection")
+                            .and_then(Value::as_object)
+                            .ok_or_else(|| invariant("environment-inventory-binding"))?;
+                        if artifact_projection.get("path") != projection.get("path")
+                            || artifact_projection.get("sha256") != projection.get("sha256")
+                        {
+                            return fail("environment-inventory-binding");
+                        }
+                    }
+                }
+                _ => return fail("environment-artifact-binding-pair"),
+            }
+        }
+    }
+    Ok(())
+}
+
 fn candidate_input_issues(
     root: &Path,
     lock: &Value,
     active_version: &str,
     registry: &SchemaRegistry,
 ) -> Result<Vec<String>, ReadinessError> {
+    candidate_input_issues_scoped(root, lock, active_version, registry, None)
+}
+
+// The per-environment scope exists for the workspace source-admission test. Production
+// per-environment lock-status reporting belongs to OXY-N015 and reuses this scoping then.
+#[cfg(test)]
+pub(crate) fn candidate_input_issues_for_environment(
+    root: &Path,
+    lock: &Value,
+    active_version: &str,
+    registry: &SchemaRegistry,
+    environment: &'static str,
+) -> Result<Vec<String>, ReadinessError> {
+    candidate_input_issues_scoped(root, lock, active_version, registry, Some(environment))
+}
+
+fn candidate_input_issues_scoped(
+    root: &Path,
+    lock: &Value,
+    active_version: &str,
+    registry: &SchemaRegistry,
+    scope: Option<&'static str>,
+) -> Result<Vec<String>, ReadinessError> {
     let mut issues = string_array_field(lock, "preImplementationKnownUnknowns")?;
+    if let Some(environment) = scope {
+        issues.retain(|issue| {
+            !ordered_environments().into_iter().any(|(other, _)| {
+                other != environment
+                    && (issue
+                        .starts_with(&format!("{other}-minimum-platform-and-protocol-versions"))
+                        || issue.starts_with(&format!(
+                            "{other}-hardware-gpu-driver-and-system-package-locks"
+                        )))
+            })
+        });
+    }
     let source_pins = object_field(lock, "sourcePins")?;
     let engine_commit = string_field(object_value(source_pins, "flutterEngine")?, "commit")?;
     let artifacts = object_field(lock, "candidateArtifacts")?;
@@ -318,13 +464,11 @@ fn candidate_input_issues(
     }
 
     let environments = object_field(lock, "referenceEnvironments")?;
-    for environment in [
-        "macos-arm64",
-        "windows-x86_64",
-        "wayland-linux-x86_64",
-        "x11-linux-x86_64",
-    ] {
-        let environment = object_value(environments, environment)?
+    for (short, key) in ordered_environments() {
+        if scope.is_some_and(|selected| selected != short) {
+            continue;
+        }
+        let environment = object_value(environments, key)?
             .as_object()
             .ok_or_else(|| invariant("reference-environment"))?;
         for field in ["minimumVersion", "hardwareId", "gpuId", "driverVersion"] {
@@ -377,16 +521,44 @@ fn candidate_input_issues(
     validate_external_contract_lock(root, lock, policy, registry, &mut issues)?;
     for field in [
         "sampleValidityRules",
-        "scoringAnchors",
-        "assessors",
         "fuzzCorpora",
         "securityPatchRehearsal",
     ] {
         require_digest_or_issue(policy, field, "measurement-policy-input", &mut issues)?;
     }
+    for (field, path, issue) in [
+        (
+            "layoutQualificationRecordSchema",
+            "qualification/data-models/layout-qualification-record.schema.json",
+            "layout-qualification-record-schema",
+        ),
+        (
+            "layoutPrequalificationRunSchema",
+            "qualification/data-models/layout-prequalification-run.schema.json",
+            "layout-prequalification-run-schema",
+        ),
+        (
+            "layoutPrequalificationSuiteSchema",
+            "qualification/data-models/layout-prequalification-suite.schema.json",
+            "layout-prequalification-suite-schema",
+        ),
+        (
+            "layoutVisitCorpus",
+            "qualification/staged/layout-visit-corpus.json",
+            "layout-visit-corpus",
+        ),
+        (
+            "layoutVisitCountingRules",
+            "qualification/staged/layout-visit-counting-rules.json",
+            "layout-visit-counting-rules",
+        ),
+    ] {
+        require_bound_digest_or_issue(root, policy, field, path, issue, &mut issues)?;
+    }
     require_positive_integer_or_issue(policy, "layoutVisitCap", "layout-visit-cap", &mut issues)?;
+    require_layout_identities_or_issue(policy, &mut issues)?;
     validate_capability_baseline(root, policy, active_version, registry, &mut issues)?;
-    validate_platform_contracts(root, policy, active_version, registry, &mut issues)?;
+    validate_platform_contracts_scoped(root, policy, active_version, registry, &mut issues, scope)?;
 
     let tools = array_field(lock, "resolvedTools")?;
     if tools.is_empty() {
@@ -408,6 +580,89 @@ fn candidate_input_issues(
     }
     sort_and_deduplicate(&mut issues);
     Ok(issues)
+}
+
+fn require_layout_identities_or_issue(
+    policy: &Map<String, Value>,
+    issues: &mut Vec<String>,
+) -> Result<(), ReadinessError> {
+    let Some(value) = policy.get("layoutPrequalificationIdentities") else {
+        return fail("layout-prequalification-identities");
+    };
+    if value.is_null() {
+        issues.push("layout-prequalification-identities".to_owned());
+        return Ok(());
+    }
+    let matrix = value
+        .as_object()
+        .ok_or_else(|| invariant("layout-prequalification-identities"))?;
+    for candidate in ["integrated", "focused"] {
+        let environments = object_value(matrix, candidate)?
+            .as_object()
+            .ok_or_else(|| invariant("layout-prequalification-identities"))?;
+        for environment in ["wayland", "x11", "macos", "windows"] {
+            let identity = object_value(environments, environment)?
+                .as_object()
+                .ok_or_else(|| invariant("layout-prequalification-identities"))?;
+            let revision_valid = identity
+                .get("revision")
+                .and_then(Value::as_str)
+                .is_some_and(is_sha40);
+            let artifact_valid = identity
+                .get("artifactSha256")
+                .and_then(Value::as_str)
+                .is_some_and(is_sha256);
+            if !revision_valid || !artifact_valid {
+                issues.push("layout-prequalification-identities".to_owned());
+                return Ok(());
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_platform_contracts_scoped(
+    root: &Path,
+    policy: &Map<String, Value>,
+    active_version: &str,
+    registry: &SchemaRegistry,
+    issues: &mut Vec<String>,
+    scope: Option<&str>,
+) -> Result<(), ReadinessError> {
+    let Some(digest) = policy.get("platformContracts") else {
+        return fail("platform-contracts");
+    };
+    if digest.is_null() {
+        issues.push("platform-contracts".to_owned());
+        return Ok(());
+    }
+    let digest = digest
+        .as_str()
+        .ok_or_else(|| invariant("platform-contracts"))?;
+    let verified = digests::verify_reference(root, PLATFORM_CONTRACTS_PATH, digest)?;
+    let mut value = read_json(&verified.resolved_path)?;
+    validate_schema(registry, PLATFORM_SCHEMA, &value, "platform-contracts")?;
+    if string_field(&value, "specificationVersion")? != active_version {
+        return fail("platform-contracts-specification-version");
+    }
+    if let Some(environment) = scope {
+        let environments = object_field(&value, "environments")?;
+        let Some(selected) = environments.get(environment).cloned() else {
+            return fail("platform-environment");
+        };
+        value
+            .get_mut("environments")
+            .and_then(Value::as_object_mut)
+            .ok_or_else(|| invariant("platform-environment"))?
+            .clear();
+        value
+            .get_mut("environments")
+            .and_then(Value::as_object_mut)
+            .ok_or_else(|| invariant("platform-environment"))?
+            .insert(environment.to_owned(), selected);
+    }
+    validate_platform_value(root, &value, issues)?;
+    Ok(())
 }
 
 fn verify_resolved_tools(root: &Path, tools: &[Value]) -> Result<(), ReadinessError> {
@@ -580,33 +835,6 @@ fn validate_capability_baseline(
     let flows = load_flow_bindings(root).map_err(TraceabilityError::from)?;
     validate_baseline_structure(root, &bytes, active, &flows)?;
     Ok(())
-}
-
-fn validate_platform_contracts(
-    root: &Path,
-    policy: &Map<String, Value>,
-    active_version: &str,
-    registry: &SchemaRegistry,
-    issues: &mut Vec<String>,
-) -> Result<(), ReadinessError> {
-    let Some(digest) = policy.get("platformContracts") else {
-        return fail("platform-contracts");
-    };
-    if digest.is_null() {
-        return Ok(());
-    }
-    let digest = digest
-        .as_str()
-        .ok_or_else(|| invariant("platform-contracts"))?;
-    let verified = digests::verify_reference(root, PLATFORM_CONTRACTS_PATH, digest)?;
-    let platform = read_json(&verified.resolved_path)?;
-    validate_schema(registry, PLATFORM_SCHEMA, &platform, "platform-contracts")?;
-    require_equal(
-        string_field(&platform, "specificationVersion")?,
-        active_version,
-        "platform-contracts-specification-version",
-    )?;
-    validate_platform_value(root, &platform, issues)
 }
 
 fn validate_platform_value(
@@ -818,6 +1046,13 @@ fn is_sha40(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
 }
 
+fn is_sha256(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
+}
+
 fn read_json(path: &Path) -> Result<Value, ReadinessError> {
     parse_json(path, &read_bytes(path)?)
 }
@@ -884,13 +1119,6 @@ fn string_from<'a>(value: &'a Map<String, Value>, field: &str) -> Result<&'a str
         .get(field)
         .and_then(Value::as_str)
         .ok_or_else(|| invariant("required-string"))
-}
-
-fn bool_field(value: &Value, field: &str) -> Result<bool, ReadinessError> {
-    value
-        .get(field)
-        .and_then(Value::as_bool)
-        .ok_or_else(|| invariant("required-boolean"))
 }
 
 fn require_equal(actual: &str, expected: &str, code: &'static str) -> Result<(), ReadinessError> {

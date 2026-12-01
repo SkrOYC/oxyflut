@@ -893,7 +893,7 @@
         },
         {
           "contract": "contracts/qualification-lock.json",
-          "symbols": ["#/candidateImplementationReady", "#/measurementReady"]
+          "symbols": ["#/qualificationSequence", "#/referenceEnvironments"]
         },
         {
           "contract": "data-models/qualification-evidence.schema.json",
@@ -921,7 +921,7 @@
         },
         {
           "contract": "contracts/qualification-lock.json",
-          "symbols": ["#/candidateImplementationReady", "#/measurementReady"]
+          "symbols": ["#/qualificationSequence", "#/referenceEnvironments"]
         },
         {
           "contract": "data-models/qualification-evidence.schema.json",
@@ -944,7 +944,7 @@
         },
         {
           "contract": "contracts/qualification-lock.json",
-          "symbols": ["#/candidateImplementationReady", "#/measurementReady"]
+          "symbols": ["#/qualificationSequence", "#/referenceEnvironments"]
         },
         {
           "contract": "data-models/qualification-evidence.schema.json",
@@ -967,7 +967,7 @@
         },
         {
           "contract": "contracts/qualification-lock.json",
-          "symbols": ["#/candidateImplementationReady", "#/measurementReady"]
+          "symbols": ["#/qualificationSequence", "#/referenceEnvironments"]
         },
         {
           "contract": "data-models/qualification-evidence.schema.json",
@@ -990,7 +990,7 @@
         },
         {
           "contract": "contracts/qualification-lock.json",
-          "symbols": ["#/candidateImplementationReady", "#/measurementReady"]
+          "symbols": ["#/qualificationSequence", "#/referenceEnvironments"]
         },
         {
           "contract": "data-models/artifact-manifest.schema.json",
@@ -1028,7 +1028,7 @@
         },
         {
           "contract": "contracts/qualification-lock.json",
-          "symbols": ["#/candidateImplementationReady", "#/measurementReady"]
+          "symbols": ["#/qualificationSequence", "#/referenceEnvironments"]
         },
         {
           "contract": "data-models/ingress-inventory.schema.json",
@@ -1128,7 +1128,7 @@
         },
         {
           "contract": "contracts/qualification-lock.json",
-          "symbols": ["#/candidateImplementationReady", "#/measurementReady"]
+          "symbols": ["#/qualificationSequence", "#/referenceEnvironments"]
         },
         {
           "contract": "contracts/specification-phase.json",
@@ -1155,7 +1155,7 @@
         },
         {
           "contract": "contracts/qualification-lock.json",
-          "symbols": ["#/candidateImplementationReady", "#/measurementReady"]
+          "symbols": ["#/qualificationSequence", "#/referenceEnvironments"]
         },
         {
           "contract": "contracts/specification-phase.json",
@@ -1187,7 +1187,7 @@
         },
         {
           "contract": "contracts/qualification-lock.json",
-          "symbols": ["#/candidateImplementationReady", "#/measurementReady"]
+          "symbols": ["#/qualificationSequence", "#/referenceEnvironments"]
         },
         {
           "contract": "contracts/specification-phase.json",
@@ -1218,7 +1218,7 @@
         },
         {
           "contract": "contracts/qualification-lock.json",
-          "symbols": ["#/candidateImplementationReady", "#/measurementReady"]
+          "symbols": ["#/qualificationSequence", "#/referenceEnvironments"]
         },
         {
           "contract": "contracts/specification-phase.json",

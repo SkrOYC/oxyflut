@@ -55,15 +55,22 @@ fn committed_candidate_gate_is_valid_but_open_with_the_exact_ku_set() -> Result<
             "complete-ime-editing-geometry-and-accessibility-maps",
             "external-distribution-schema-snapshots-and-verifiers",
             "fuzz-corpora",
-            "hardware-gpu-driver-and-system-package-locks",
             "independent-presentation-opportunity-sources",
+            "layout-prequalification-identities",
             "layout-visit-cap",
-            "minimum-platform-and-protocol-versions",
+            "macos-hardware-gpu-driver-and-system-package-locks",
+            "macos-minimum-platform-and-protocol-versions",
             "raw-measurement-and-sample-validity-contracts",
             "reference-application-scenes-scripts-fonts-assets-windows-cache-and-flags",
             "resolved-tool-digests",
             "scoring-anchors-and-two-assessors",
             "security-patch-rehearsal",
+            "wayland-hardware-gpu-driver-and-system-package-locks",
+            "wayland-minimum-platform-and-protocol-versions",
+            "windows-hardware-gpu-driver-and-system-package-locks",
+            "windows-minimum-platform-and-protocol-versions",
+            "x11-hardware-gpu-driver-and-system-package-locks",
+            "x11-minimum-platform-and-protocol-versions",
         ]
     );
     Ok(())
@@ -272,14 +279,21 @@ fn cleared_ku_without_evidence_remains_open_with_the_exact_remaining_ku_set()
             "complete-ime-editing-geometry-and-accessibility-maps",
             "external-distribution-schema-snapshots-and-verifiers",
             "fuzz-corpora",
-            "hardware-gpu-driver-and-system-package-locks",
             "independent-presentation-opportunity-sources",
+            "layout-prequalification-identities",
             "layout-visit-cap",
-            "minimum-platform-and-protocol-versions",
+            "macos-hardware-gpu-driver-and-system-package-locks",
+            "macos-minimum-platform-and-protocol-versions",
             "raw-measurement-and-sample-validity-contracts",
             "reference-application-scenes-scripts-fonts-assets-windows-cache-and-flags",
             "scoring-anchors-and-two-assessors",
             "security-patch-rehearsal",
+            "wayland-hardware-gpu-driver-and-system-package-locks",
+            "wayland-minimum-platform-and-protocol-versions",
+            "windows-hardware-gpu-driver-and-system-package-locks",
+            "windows-minimum-platform-and-protocol-versions",
+            "x11-hardware-gpu-driver-and-system-package-locks",
+            "x11-minimum-platform-and-protocol-versions",
         ]
     );
     Ok(())
@@ -348,7 +362,12 @@ fn candidate_status_verifies_every_nonvalidator_policy_evidence_path() -> Result
         return Ok(());
     }
     let expected = StagedInputRegistry::measurement_policy_evidence_bindings()
-        .filter(|(field, _, _)| !matches!(*field, "rawMeasurementSchema" | "platformContracts"))
+        .filter(|(field, _, _)| {
+            !matches!(
+                *field,
+                "rawMeasurementSchema" | "platformContracts" | "scoringAnchors" | "assessors"
+            )
+        })
         .collect::<Vec<_>>();
     assert_eq!(
         StagedInputRegistry::candidate_status_input_bindings().collect::<Vec<_>>(),
@@ -547,6 +566,33 @@ fn complete_fixture_root() -> Result<PathBuf, Box<dyn Error>> {
     complete_accessibility_maps(&root, &source, &mut platform)?;
     write_json(&platform_path, &platform)?;
 
+    for (schema_name, identity) in [
+        (
+            "layout-qualification-record.schema.json",
+            "urn:oxyflut:schema:layout-qualification-record:1",
+        ),
+        (
+            "layout-prequalification-run.schema.json",
+            "urn:oxyflut:schema:layout-prequalification-run:1",
+        ),
+        (
+            "layout-prequalification-suite.schema.json",
+            "urn:oxyflut:schema:layout-prequalification-suite:1",
+        ),
+    ] {
+        fs::write(
+            root.join("qualification/data-models").join(schema_name),
+            format!(
+                "{{\"$id\":\"{identity}\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\"}}\n"
+            ),
+        )?;
+        let fixture_schema = root
+            .join("qualification/fixtures/contracts")
+            .join(schema_name.trim_end_matches(".schema.json"));
+        fs::create_dir_all(fixture_schema.join("valid"))?;
+        fs::create_dir_all(fixture_schema.join("invalid"))?;
+    }
+
     let mut lock = read_readiness_fixture(&source, &source.join(COMPLETE_SYNTHETIC))?;
     let policy = lock
         .get_mut("measurementPolicy")
@@ -578,6 +624,26 @@ fn complete_fixture_root() -> Result<PathBuf, Box<dyn Error>> {
         (
             "securityPatchRehearsal",
             "qualification/staged/security-patch-rehearsal.json",
+        ),
+        (
+            "layoutVisitCorpus",
+            "qualification/staged/layout-visit-corpus.json",
+        ),
+        (
+            "layoutVisitCountingRules",
+            "qualification/staged/layout-visit-counting-rules.json",
+        ),
+        (
+            "layoutQualificationRecordSchema",
+            "qualification/data-models/layout-qualification-record.schema.json",
+        ),
+        (
+            "layoutPrequalificationRunSchema",
+            "qualification/data-models/layout-prequalification-run.schema.json",
+        ),
+        (
+            "layoutPrequalificationSuiteSchema",
+            "qualification/data-models/layout-prequalification-suite.schema.json",
         ),
     ] {
         *policy
