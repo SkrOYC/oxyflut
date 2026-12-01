@@ -8,7 +8,25 @@ use crate::{
 /// One unvalidated callback payload and its host monotonic timestamp.
 ///
 /// The timestamp is validated as a nondecreasing value within one owner
-/// generation before the payload enters the bounded intake queue.
+/// generation and one clock series before the payload enters the bounded
+/// intake queue. The independent series are window, display, input, lifecycle,
+/// presentation opportunity, and presentation state. Pointer, keyboard,
+/// scroll, focus, and all input-method callbacks share the input-device clock
+/// domain and therefore the input series.
+///
+/// [`RawPresentationFeedback::Opportunity`] is the presentation-opportunity
+/// series. [`RawPresentationFeedback::SubmissionState`],
+/// [`RawPresentationFeedback::Presented`], and
+/// [`RawPresentationFeedback::ResourcesInvalidated`] form the
+/// presentation-state series. Submission-state and presented feedback can
+/// carry retrospective scanout times, while resource invalidation belongs to
+/// the same pipeline-state domain rather than to opportunity target times.
+/// The split is required because a pipelined compositor can report the target
+/// time for a later opportunity before scanout feedback for an earlier frame;
+/// the later target time is not a backwards jump of the scanout clock. Equal
+/// timestamps remain valid nondecreasing input within every series. Only an
+/// accepted callback advances a watermark; rejection leaves every watermark
+/// unchanged.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RawCallback {
     /// Host monotonic timestamp in nanoseconds.
