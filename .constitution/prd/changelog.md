@@ -12,7 +12,7 @@ All notable changes to the product requirements appear in this file.
 
 ### Changed
 
-- Replaced the layout visit-cap paragraph with the prequalification-lock and timing-probe condition.
+- Defined the null-substrate layout-cap readiness gate and preserved the candidate layout performance gate for each entered environment.
 - Added the authorship-independence rule to independent scoring.
 - Added principles for sequential qualification and readiness-gate boundaries.
 

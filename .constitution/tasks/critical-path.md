@@ -1,28 +1,30 @@
 # Qualification planning critical path
 
 - **Version:** v0.5.0
-- **Active story points:** 131
+- **Active story points:** 136
 - **Active phase:** Linux candidate-adapter readiness in Wayland-then-X11 order, integrated-candidate qualification preparation, and shared application-runtime work.
 
 ## Active backlog summary
 
 | Epic   | Points | Scope                                       |
 | :----- | -----: | :------------------------------------------ |
-| Epic E |     80 | Specification landings and Linux readiness. |
+| Epic E |     85 | Specification landings and Linux readiness. |
 | Epic F |     19 | Integrated substrate candidate on Linux.    |
 | Epic G |     32 | Shared application runtime.                 |
-| Total  |    131 | Active work only.                           |
+| Total  |    136 | Active work only.                           |
 
 ## Critical path
 
-The 43-point critical path has four equal sequences:
+The 49-point critical path has six equal sequences.
 
-1. `OXY-E002` -> `OXY-E010` -> `OXY-E011` -> `OXY-E006` -> `OXY-E015` -> `OXY-E017` -> `OXY-E020` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
-2. `OXY-E002` -> `OXY-E010` -> `OXY-E011` -> `OXY-E007` -> `OXY-E015` -> `OXY-E017` -> `OXY-E020` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
-3. `OXY-E002` -> `OXY-E010` -> `OXY-E011` -> `OXY-E006` -> `OXY-E015` -> `OXY-E023` -> `OXY-E020` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
-4. `OXY-E002` -> `OXY-E010` -> `OXY-E011` -> `OXY-E007` -> `OXY-E015` -> `OXY-E023` -> `OXY-E020` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
+1. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E006` -> `OXY-E015` -> `OXY-E017` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
+2. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E007` -> `OXY-E015` -> `OXY-E017` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
+3. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E006` -> `OXY-E015` -> `OXY-E023` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
+4. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E007` -> `OXY-E015` -> `OXY-E023` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
+5. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E006` -> `OXY-E015` -> `OXY-E024` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
+6. `OXY-E002` -> `OXY-E003` -> `OXY-E010` -> `OXY-E011` -> `OXY-E007` -> `OXY-E015` -> `OXY-E024` -> `OXY-E020` -> `OXY-G008` -> `OXY-E008` -> `OXY-F003` -> `OXY-F004` -> `OXY-F005`
 
-`OXY-E015` waits for both equal-cost Linux input branches, and `OXY-E020` waits for both equal-cost reconciliation branches. `OXY-E025` also reaches 30 points; `OXY-G008` reaches 24 points. Neither extends `OXY-F005`.
+OXY-E015 waits for both the Wayland capture and approved capability baseline. OXY-E020 waits for the known-unknown reconciliation, provisional-selection checks, and validated workload. After OXY-G008 validates the null-substrate suite, OXY-E008 opens the Wayland adapter gate at 36 points. The X11 gate follows at 41 points, and OXY-E025 reaches 44 points. OXY-F003 starts after the Wayland gate and has no dependency on the X11 branch.
 
 ## Build order
 
@@ -46,10 +48,11 @@ flowchart LR
     OXY-E008 -->|depends on| OXY-E024
     OXY-E008 -->|depends on| OXY-G008
     OXY-E009 -->|depends on| OXY-E003
-    OXY-E010 -->|depends on| OXY-E002
+    OXY-E010 -->|depends on| OXY-E003
+    OXY-E011 -->|depends on| OXY-E001
     OXY-E011 -->|depends on| OXY-E010
-    OXY-E012 -->|depends on| OXY-E003
     OXY-E012 -->|depends on| OXY-E009
+    OXY-E012 -->|depends on| OXY-E011
     OXY-E013 -->|depends on| OXY-E005
     OXY-E014 -->|depends on| OXY-E010
     OXY-E015 -->|depends on| OXY-E002
@@ -83,16 +86,20 @@ flowchart LR
     OXY-E020 -->|depends on| OXY-E018
     OXY-E020 -->|depends on| OXY-E019
     OXY-E020 -->|depends on| OXY-E023
+    OXY-E020 -->|depends on| OXY-E024
     OXY-E020 -->|depends on| OXY-E026
     OXY-E021 -->|depends on| OXY-E011
     OXY-E022 -->|depends on| OXY-E011
     OXY-E023 -->|depends on| OXY-E015
-    OXY-E024 -->|depends on| OXY-E011
+    OXY-E024 -->|depends on| OXY-E015
     OXY-E024 -->|depends on| OXY-E026
     OXY-E025 -->|depends on| OXY-E020
     OXY-E025 -->|depends on| OXY-E023
-    OXY-E026 -->|depends on| OXY-E003
-    OXY-E026 -->|depends on| OXY-E010
+    OXY-E025 -->|depends on| OXY-E024
+    OXY-E025 -->|depends on| OXY-E028
+    OXY-E026 -->|depends on| OXY-E012
+    OXY-E027 -->|depends on| OXY-E008
+    OXY-E028 -->|depends on| OXY-E027
     OXY-F001
     OXY-F002
     OXY-F003 -->|depends on| OXY-E008
@@ -104,14 +111,17 @@ flowchart LR
     OXY-F005 -->|depends on| OXY-F004
     OXY-G001
     OXY-G002 -->|depends on| OXY-G001
+    OXY-G003 -->|depends on| OXY-E014
     OXY-G003 -->|depends on| OXY-G001
     OXY-G004 -->|depends on| OXY-G003
     OXY-G005
     OXY-G006
     OXY-G007
+    OXY-G008 -->|depends on| OXY-E006
     OXY-G008 -->|depends on| OXY-E010
-    OXY-G008 -->|depends on| OXY-E015
+    OXY-G008 -->|depends on| OXY-E020
     OXY-G008 -->|depends on| OXY-E022
+    OXY-G008 -->|depends on| OXY-E024
     OXY-G008 -->|depends on| OXY-G003
 ```
 

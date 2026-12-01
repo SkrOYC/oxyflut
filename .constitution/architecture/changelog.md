@@ -12,7 +12,7 @@ All notable changes to the logical architecture appear in this file.
 ### Changed
 
 - Reframed substrate qualification as sequential and provisional while retaining the frozen common suite.
-- Replaced the ARC-R02 mitigation with the SPK-B005 layout-cap follow-up.
+- Updated ARC-R02 to require the Linux null-substrate layout suite before candidate implementation and retain the entered-candidate performance gates.
 - Recast structural debt as the retained contract seam and untriggered focused candidate build recipe rather than two live adapters.
 
 ## [v1.0.0] - 2026-08-26

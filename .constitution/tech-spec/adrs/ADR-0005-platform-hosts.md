@@ -5,7 +5,7 @@
 
 ## Context
 
-The focused candidate must supply complete operating-environment integration. The integrated candidate starts from pinned desktop embedders but can require changes. Both need concrete Tier 1 probes. The Linux reference configuration is `thinkpadp14s`: x86_64 NixOS 26.05 with an AMD Renoir integrated GPU and a Hyprland Wayland session; X11 uses interactive Xwayland and headless Xvfb.
+The focused candidate must supply complete operating-environment integration. The integrated candidate starts from pinned desktop embedders but can require changes. Both need concrete Tier 1 probes. The Linux reference configuration is `thinkpadp14s` on x86_64 NixOS 26.11 with an AMD Renoir integrated GPU and a Hyprland Wayland session. X11 uses interactive Xwayland and headless Xvfb.
 
 ## Decision
 
