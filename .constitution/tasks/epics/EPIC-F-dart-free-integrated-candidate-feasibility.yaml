@@ -54,5 +54,5 @@ tickets:
         Run the configured feasibility build on `thinkpadp14s`. The report retains command output and the result for the pinned revision, including any unresolved finding that consumes the full effort budget.
     flows: [qualify-rendering-substrate]
     certainty: assumed
-    status: planned
+    status: done
     spike: SPK-OXY-F001

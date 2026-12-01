@@ -1,0 +1,92 @@
+ticket: OXY-F001
+mode: runbook_probe
+recorded_at: "2026-12-01T09:49:10Z"
+base_commit: "e26849b0693c70e304e0e84e76f1320803b2b1aa"
+host: thinkpadp14s
+scratch_root: /tmp/oxyflut-spk-f001
+spike_report:
+  path: .constitution/spikes/SPK-OXY-F001.md
+  sha256: e38180d0900af0cc2636ec28b64641d4042d7ef80f047c7ad2d9cbeff301a804
+  bytes: 38622
+pinned_identities:
+  framework_commit: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+  engine_version_file: 5f77625673248ee5846fbcaf5d3e1a3878386fd7
+  depot_tools_revision: 580b4ff3f5cd0dcaa2eacda28cefe0f45320e8f7
+probe_results:
+  framework_checkout:
+    exit_status: 0
+    evidence: "HEAD was 4cf24164269a5ebf0c16a028a00727d0e77bbb05; bin/internal/engine.version exactly matched the pinned engine revision."
+  dependency_sync:
+    exit_status: terminated_after_disk_exhaustion
+    evidence: "gclient sync --no-history --nohooks -j 4 did not complete because the host's 8 GiB /tmp tmpfs reached 0 bytes available during pinned CIPD extraction. Clang, the prebuilt Dart SDK, some recursive ANGLE content, and hook-created sysroots were absent or incomplete."
+  gn_with_required_flag:
+    exit_status: 1
+    arguments:
+      target_os: linux
+      target_cpu: x64
+      runtime_mode: release
+      flutter_enable_dart: false
+      flutter_build_engine_artifacts: false
+      use_default_linux_sysroot: false
+      is_minimal_linux: true
+      enable_desktop_embeddings: false
+      angle_use_wayland: false
+    furthest_failure: "//flutter/third_party/angle/BUILD.gn:671:7 could not load the recursive vulkan-headers BUILD.gn because dependency synchronization was incomplete."
+  gn_control_without_required_flag:
+    exit_status: 1
+    evidence: "The control failed at the same ANGLE file, line, missing input, and stage; flutter_enable_dart=false caused no observable build-graph effect."
+  ninja:
+    invoked: false
+    reason: "GN did not produce build.ninja."
+  artifacts:
+    build_ninja: absent
+    libflutter_engine_so: absent
+    libimpeller_so: absent
+    binary_size: not_measurable_no_binary
+    binary_dart_inspection: not_applicable_no_binary
+source_findings:
+  flutter_enable_dart_matches_in_pinned_build_source: 0
+  dart_component_kind: "static_library (hard-coded by engine/src/flutter/tools/gn:578: 'Always link Dart in statically.')"
+  unconditional_embedder_dependencies:
+    - "$dart_src/runtime/bin:common_embedder_dart_io"
+    - "$dart_src/runtime/bin:elf_loader"
+    - "//flutter/lib/ui"
+    - "//flutter/runtime:libdart"
+    - "//flutter/third_party/tonic"
+  libdart_selection: "//flutter/runtime:libdart selects libdart_aotruntime or libdart_jit; no none branch exists."
+  focused_interop_finding: "impeller/toolkit/interop exposes a Dart-free standalone C/C++ Impeller API, but it bypasses rather than fixes the integrated Flutter shell/embedder runtime."
+decision:
+  chosen_option: C
+  result: "The pinned unpatched source does not build Dart-free with flutter_enable_dart=false because the GN variable is absent and the integrated production graph statically links Dart."
+  stage_3_routing: "Choose and bound the integrated-fork runtime-replacement patch surface or amend the governing requirement before OXY-Z003 implementation."
+verification_results:
+  prettier_write:
+    command: "prettier --prose-wrap never --write .constitution/spikes/SPK-OXY-F001.md"
+    exit_status: 0
+  prettier_check:
+    command: "prettier --prose-wrap never --check '**/*.md' '!target/**' '!.devenv/**' '!qualification/fixtures/**' '!.constitution/tasks/critical-path.md'"
+    exit_status: 0
+    output_excerpt: "All matched files use Prettier code style!"
+  constitution_validate:
+    command: "bun run /home/oscar/.config/devin/skills/constitution-tooling/scripts/cli.ts validate --root ."
+    exit_status: 1
+    output_excerpt: "Only the two pre-existing EPIC-AD baseline errors were errors: EPIC-AD closeout actuals missing merged_commit and evidence/OXY-AD001 missing manifest.yaml; 11 pre-existing BOM/lockfile warnings remained."
+scratch_cleanup:
+  removed: true
+  removal_verified_absent: true
+  removal_time: "2026-12-01T09:46:35Z"
+acceptance_confirmation:
+  report_exists_and_prettier_passes: true
+  question_options_budget_decision_criteria_recommendation_recorded: true
+  pinned_revisions_recorded: true
+  thinkpadp14s_commands_and_result_retained: true
+  subsystem_inventory_recorded: true
+  binary_size_or_exact_failing_stage_recorded: true
+  build_duration_recorded: true
+  gn_arguments_recorded: true
+  runtime_controller_replacement_inventory_recorded: true
+  retained_bridge_boundary_recorded: true
+  downstream_ticket_impact_recorded: true
+limitations:
+  - "No Linux binary was produced because dependency synchronization exhausted the 8 GiB tmpfs and GN did not complete; binary size and binary inspection are therefore honestly N/A."
+  - "The furthest GN attempt used reduction flags and was not a full desktop Linux embedder configuration; this limitation does not alter the direct source finding that flutter_enable_dart is absent and unused."
