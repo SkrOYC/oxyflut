@@ -801,7 +801,7 @@
     },
     "x11": {
       "status": "ku-gating",
-      "reference": "Ubuntu 26.04 LTS x86-64 native Xorg session with xserver-xorg-core 2:21.1.22-1ubuntu1, libgtk-4-1 4.22.2+ds-1ubuntu1, at-spi2-core 2.60.0-1, ibus-gtk4 1.5.34~rc2-1, and orca 50.1.2-1ubuntu1; package-snapshot digest required before measurement.",
+      "reference": "thinkpadp14s x86_64 NixOS 26.11 Hyprland session with interactive Xwayland and headless Xvfb X11 paths and a required NixOS system closure pin",
       "minimumVersion": {
         "status": "ku-gating",
         "value": null,
