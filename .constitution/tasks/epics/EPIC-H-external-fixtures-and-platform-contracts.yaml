@@ -66,7 +66,7 @@ tickets:
       - run-independent-windows
       - deliver-accessible-text-editing
     certainty: assumed
-    status: planned
+    status: done
   - id: OXY-H013
     title: Land the platform-contract baseline
     type: Feature
@@ -111,4 +111,36 @@ tickets:
       - run-independent-windows
       - deliver-accessible-text-editing
     certainty: assumed
-    status: planned
+    status: done
+closeout:
+  tickets_completed: [OXY-H005, OXY-H013]
+  tickets_deferred: []
+  points_completed: 8
+  spec_patches: []
+  changelog_entries: []
+  candidate_terms: []
+  routed_upstream: []
+  follow_ups:
+    - "EPIC-E owns the qualification-lock and reference-environment reconciliation for the Ubuntu Xorg reference pin; EPIC-H intentionally left qualification-lock.json and readiness.rs unchanged under the wave-lead cross-lane ruling."
+  code_decisions:
+    - summary: "External fixture provenance uses exact embedded fixture identities and closed sidecar metadata so offline validation can reject missing, extra, noncanonical, or digest-mismatched captures."
+      kind: pattern
+      paths:
+        - xtask/src/commands/external_contracts.rs
+        - qualification/fixtures/external-contracts/macos
+        - qualification/fixtures/external-contracts/wayland
+        - qualification/fixtures/external-contracts/x11
+      commit: 1b97274
+    - summary: "Platform-baseline evidence under the preserved macOS, Wayland, and X11 fixture prefixes requires both digest-matching fixture bytes and a valid same-stem provenance sidecar, including evidence attached to KU rows."
+      kind: contract_shape
+      paths:
+        - xtask/src/contracts/traceability/validation.rs
+        - qualification/contracts/platform-contracts.json
+      commit: fdb19bf
+    - summary: "The two docs.gtk.org X11 sidecars name the pinned GNOME GTK repository as licenseSource.repository because their LGPL evidence is the upstream GTK COPYING file rather than a file inside the documentation-page origin."
+      kind: convention
+      paths:
+        - qualification/fixtures/external-contracts/x11/s06-gtk4-imcontext.html.source.json
+        - qualification/fixtures/external-contracts/x11/s11-gtk4-immulticontext.html.source.json
+      commit: 1b97274
+  settled: []
