@@ -21,7 +21,8 @@ pub const RAW_MEASUREMENT_SCHEMA: &str = "urn:oxyflut:schema:raw-measurement:2";
 /// The staged sample-validity schema identity.
 pub const SAMPLE_VALIDITY_SCHEMA: &str = "urn:oxyflut:staged:sample-validity:1";
 
-const RAW_MEASUREMENT_SCHEMA_VERSION: &str = "2.0.0";
+const RAW_MEASUREMENT_SCHEMA_VERSION: &str = "2.1.0";
+const RAW_MEASUREMENT_LEGACY_SCHEMA_VERSION: &str = "2.0.0";
 const SAMPLE_VALIDITY_SCHEMA_VERSION: &str = "1.0.0";
 
 /// An exclusion category admitted by the raw-measurement v2 schema.
@@ -169,6 +170,8 @@ impl RawSample {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RawMeasurement {
+    #[serde(rename = "$schema", default = "default_raw_measurement_schema")]
+    schema: String,
     schema_version: String,
     candidate: String,
     environment: String,
@@ -182,9 +185,12 @@ impl RawMeasurement {
     ///
     /// # Errors
     ///
-    /// Returns an error when the value cannot be represented as one raw-measurement record.
+    /// Returns an error when the value cannot be represented as one raw-measurement record or
+    /// declares an incorrect raw-measurement schema identity.
     pub fn parse_value(value: Value) -> Result<Self, MeasurementError> {
-        serde_json::from_value(value).map_err(MeasurementError::Json)
+        let record: Self = serde_json::from_value(value).map_err(MeasurementError::Json)?;
+        record.validate_schema_identity()?;
+        Ok(record)
     }
 
     /// Returns the bound qualification-lock digest text.
@@ -230,7 +236,11 @@ impl RawMeasurement {
         &self,
         expected_lock_digest: Sha256Digest,
     ) -> Result<(), MeasurementError> {
-        if self.schema_version != RAW_MEASUREMENT_SCHEMA_VERSION {
+        self.validate_schema_identity()?;
+        if !matches!(
+            self.schema_version.as_str(),
+            RAW_MEASUREMENT_LEGACY_SCHEMA_VERSION | RAW_MEASUREMENT_SCHEMA_VERSION
+        ) {
             return Err(MeasurementError::RawSchemaVersion);
         }
         let _ = self
@@ -272,6 +282,14 @@ impl RawMeasurement {
             validate_validity(sample.valid, sample.exclusion_reason)?;
         }
         Ok(())
+    }
+
+    fn validate_schema_identity(&self) -> Result<(), MeasurementError> {
+        if self.schema == RAW_MEASUREMENT_SCHEMA {
+            Ok(())
+        } else {
+            Err(MeasurementError::RawSchema)
+        }
     }
 }
 
@@ -492,6 +510,7 @@ impl RawMeasurementTemplate {
             return Err(MeasurementError::TemplateConstraint);
         }
         Ok(RawMeasurement {
+            schema: RAW_MEASUREMENT_SCHEMA.to_owned(),
             schema_version: RAW_MEASUREMENT_SCHEMA_VERSION.to_owned(),
             candidate: self.candidate.to_string(),
             environment: self.environment.to_string(),
@@ -740,7 +759,10 @@ pub enum MeasurementError {
     /// A typed measurement record could not be converted back to JSON.
     #[error("measurement JSON could not be serialized")]
     Serialization(#[source] serde_json::Error),
-    /// The raw record did not declare schema version 2.0.0.
+    /// The raw record did not declare the current raw-measurement schema identity.
+    #[error("raw measurement schema identity is invalid")]
+    RawSchema,
+    /// The raw record did not declare a supported schema version in the raw-measurement v2 line.
     #[error("raw measurement schema version is invalid")]
     RawSchemaVersion,
     /// The sample-validity record did not declare its staged schema identity.
@@ -833,6 +855,10 @@ pub enum MeasurementError {
         #[source]
         source: io::Error,
     },
+}
+
+fn default_raw_measurement_schema() -> String {
+    RAW_MEASUREMENT_SCHEMA.to_owned()
 }
 
 fn validate_validity(

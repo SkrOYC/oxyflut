@@ -4,7 +4,7 @@
   "errorPaths": [
     {
       "instancePath": "/schemaVersion",
-      "keyword": "const"
+      "keyword": "enum"
     }
   ]
 }

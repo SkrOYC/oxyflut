@@ -68,13 +68,38 @@
         "selectedCandidate": { "enum": ["focused", "integrated"] },
         "selectionDecision": { "$ref": "#/$defs/evidence" },
         "selectedCandidateQualification": { "$ref": "#/$defs/evidence" },
-        "layoutQualification": { "$ref": "#/$defs/evidence" },
+        "layoutQualification": {
+          "anyOf": [
+            { "$ref": "#/$defs/evidence" },
+            { "$ref": "#/$defs/layoutQualificationEvidence" }
+          ]
+        },
         "acceptedAdr0010": { "$ref": "#/$defs/evidence" },
-        "finalContractSet": { "$ref": "#/$defs/evidence" },
-        "targetMatrix": { "$ref": "#/$defs/evidence" },
+        "finalContractSet": {
+          "anyOf": [
+            { "$ref": "#/$defs/evidence" },
+            { "$ref": "#/$defs/finalContractSetEvidence" }
+          ]
+        },
+        "targetMatrix": {
+          "anyOf": [
+            { "$ref": "#/$defs/evidence" },
+            { "$ref": "#/$defs/targetMatrixEvidence" }
+          ]
+        },
         "allTier1Results": { "$ref": "#/$defs/evidence" },
-        "losingCandidateRemoval": { "$ref": "#/$defs/evidence" },
-        "billOfMaterials": { "$ref": "#/$defs/evidence" },
+        "losingCandidateRemoval": {
+          "anyOf": [
+            { "$ref": "#/$defs/evidence" },
+            { "$ref": "#/$defs/losingCandidateRemovalEvidence" }
+          ]
+        },
+        "billOfMaterials": {
+          "anyOf": [
+            { "$ref": "#/$defs/evidence" },
+            { "$ref": "#/$defs/billOfMaterialsEvidence" }
+          ]
+        },
         "releaseQualification": { "$ref": "#/$defs/evidence" }
       }
     }
@@ -175,6 +200,56 @@
           "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"
         },
         "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "layoutQualificationEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "schema"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "schema": { "const": "urn:oxyflut:schema:layout-prequalification-suite:1" }
+      }
+    },
+    "finalContractSetEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "schema"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "schema": { "const": "urn:oxyflut:schema:final-contract-set:1" }
+      }
+    },
+    "targetMatrixEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "schema"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "schema": { "const": "urn:oxyflut:schema:target-matrix:1" }
+      }
+    },
+    "losingCandidateRemovalEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "schema"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "schema": { "const": "urn:oxyflut:schema:losing-candidate-removal:1" }
+      }
+    },
+    "billOfMaterialsEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "schema"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "schema": { "const": "urn:oxyflut:schema:bill-of-materials:1" }
       }
     }
   }

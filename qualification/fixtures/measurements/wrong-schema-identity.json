@@ -1,0 +1,24 @@
+{
+  "$schema": "urn:oxyflut:schema:capability-traceability:4",
+  "schemaVersion": "2.1.0",
+  "candidate": "focused",
+  "environment": "macos",
+  "lockDigest": "14f8d60b817c06b4d25c8b0688d2ffb55c607d7c57eb5bea22b93c686c5b7481",
+  "meterVersion": "synthetic-meter-v1",
+  "samples": [
+    {
+      "constraintId": "CON-PERF-001",
+      "launch": 1,
+      "ordinal": 1,
+      "monotonicNs": 100,
+      "value": 0.0,
+      "unit": "ms",
+      "valid": false,
+      "exclusionReason": "physical-disconnect",
+      "harnessLog": {
+        "path": "qualification/fixtures/measurements/harness/perf-001-launch-1.log",
+        "sha256": "28ce149a8aa1e8b9fc82d3b955208995d6108a8e324977a177728aa9ec061f39"
+      }
+    }
+  ]
+}

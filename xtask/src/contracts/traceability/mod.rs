@@ -170,7 +170,7 @@ pub(crate) fn validate_workspace(root: &Path) -> Result<TraceabilityRunReport, T
     constraint_authority(root)?;
 
     let traceability = read_json(&root.join(TRACEABILITY_PATH))?;
-    validate_traceability(root, &traceability, &active, &flows)?;
+    let deferred_contract_tests = validate_traceability(root, &traceability, &active, &flows)?;
 
     let registry = read_json(&root.join(REGISTRY_PATH))?;
     registries::validate_registry(&registry).map_err(TraceabilityError::Registry)?;
@@ -182,8 +182,12 @@ pub(crate) fn validate_workspace(root: &Path) -> Result<TraceabilityRunReport, T
     Ok(TraceabilityRunReport {
         capability_count: CAPABILITY_COUNT,
         constraint_count: CONSTRAINT_COUNT,
-        contract_test_resolution: ContractTestResolution::DeferredUntilCandidateImplementation,
-        deferred_contract_tests: CAPABILITY_COUNT,
+        contract_test_resolution: if deferred_contract_tests == 0 {
+            ContractTestResolution::Resolved
+        } else {
+            ContractTestResolution::DeferredUntilCandidateImplementation
+        },
+        deferred_contract_tests,
         accessibility_generation_deferred: true,
     })
 }
@@ -217,7 +221,7 @@ fn validate_traceability(
     traceability: &Value,
     active: &SpecificationVersion,
     flows: &FlowBindings,
-) -> Result<(), TraceabilityError> {
+) -> Result<usize, TraceabilityError> {
     if string_field(traceability, "schemaVersion")? != TRACEABILITY_SCHEMA_VERSION {
         return fail("traceability-schema-version");
     }
@@ -226,6 +230,7 @@ fn validate_traceability(
     }
     let mut ids = BTreeSet::new();
     let mut tests = BTreeSet::new();
+    let mut deferred_contract_tests = 0_usize;
     for mapping in array_field(traceability, "mappings")? {
         let capability = CapabilityId::parse(string_field(mapping, "capabilityId")?)
             .map_err(|_| error("traceability-capability-id"))?;
@@ -246,12 +251,7 @@ fn validate_traceability(
         if contract_tests.len() != 1 {
             return fail("contract-test-cardinality");
         }
-        let test = ContractTestId::parse(
-            contract_tests[0]
-                .as_str()
-                .ok_or_else(|| error("contract-test-identifier"))?,
-        )
-        .map_err(|_| error("contract-test-identifier"))?;
+        let (test, physically_resolved) = validate_contract_test(root, &contract_tests[0])?;
         if test.as_str()
             != format!(
                 "contract::{}",
@@ -259,6 +259,11 @@ fn validate_traceability(
             )
         {
             return fail("contract-test-derivation");
+        }
+        if !physically_resolved {
+            deferred_contract_tests = deferred_contract_tests
+                .checked_add(1)
+                .ok_or_else(|| error("contract-test-count"))?;
         }
         if !tests.insert(test) {
             return fail("contract-test-duplicate");
@@ -270,7 +275,47 @@ fn validate_traceability(
     {
         return fail("capability-set");
     }
-    validate_required_symbol_edges(traceability)
+    validate_required_symbol_edges(traceability)?;
+    Ok(deferred_contract_tests)
+}
+
+fn validate_contract_test(
+    root: &Path,
+    value: &Value,
+) -> Result<(ContractTestId, bool), TraceabilityError> {
+    let (identifier, location) = match value {
+        Value::String(identifier) => (identifier.as_str(), None),
+        Value::Object(entry) => {
+            if entry.len() != 2 {
+                return fail("contract-test-shape");
+            }
+            let identifier = entry
+                .get("identifier")
+                .and_then(Value::as_str)
+                .ok_or_else(|| error("contract-test-identifier"))?;
+            let location = entry
+                .get("path")
+                .and_then(Value::as_str)
+                .ok_or_else(|| error("contract-test-location"))?;
+            (identifier, Some(location))
+        }
+        _ => return fail("contract-test-shape"),
+    };
+    let test = ContractTestId::parse(identifier).map_err(|_| error("contract-test-identifier"))?;
+    let Some(location) = location else {
+        return Ok((test, false));
+    };
+    let path = RepositoryPath::parse(location).map_err(|_| error("contract-test-location"))?;
+    let canonical_root = fs::canonicalize(root).map_err(|source| TraceabilityError::Io {
+        path: root.to_path_buf(),
+        source,
+    })?;
+    let resolved =
+        fs::canonicalize(root.join(path.as_str())).map_err(|_| error("contract-test-location"))?;
+    if !resolved.starts_with(canonical_root) || !resolved.is_file() {
+        return fail("contract-test-location");
+    }
+    Ok((test, true))
 }
 
 fn validate_bindings(
@@ -561,4 +606,75 @@ fn fail<T>(code: &'static str) -> Result<T, TraceabilityError> {
 
 const fn error(code: &'static str) -> TraceabilityError {
     TraceabilityError::Invariant { code }
+}
+
+#[cfg(test)]
+mod physical_location_tests {
+    use std::error::Error;
+
+    use serde_json::{Value, json};
+
+    use super::fixtures::workspace_root;
+
+    const PHYSICAL_TEST_PATH: &str =
+        "qualification/fixtures/contracts/capability-traceability/physical-contract-test.rs";
+
+    #[test]
+    fn physical_contract_test_locations_resolve_repository_files() -> Result<(), Box<dyn Error>> {
+        let root = workspace_root()?;
+        let active = super::active_specification(&root)?;
+        let flows = super::load_flow_bindings(&root)?;
+        let mut traceability = super::read_json(&root.join(super::TRACEABILITY_PATH))?;
+        let identifier = traceability
+            .pointer("/mappings/0/contractTests/0")
+            .and_then(Value::as_str)
+            .ok_or("first contract-test identifier must exist")?
+            .to_owned();
+        *traceability
+            .pointer_mut("/mappings/0/contractTests/0")
+            .ok_or("first contract-test entry must exist")? = json!({
+            "identifier": identifier,
+            "path": PHYSICAL_TEST_PATH,
+        });
+
+        let deferred = super::validate_traceability(&root, &traceability, &active, &flows)?;
+        assert_eq!(deferred, super::CAPABILITY_COUNT - 1);
+
+        *traceability
+            .pointer_mut("/mappings/0/contractTests/0/path")
+            .ok_or("physical contract-test path must exist")? =
+            json!("qualification/fixtures/contracts/capability-traceability/missing.rs");
+        assert!(matches!(
+            super::validate_traceability(&root, &traceability, &active, &flows),
+            Err(super::TraceabilityError::Invariant {
+                code: "contract-test-location"
+            })
+        ));
+        Ok(())
+    }
+
+    #[test]
+    fn physical_contract_test_entries_reject_incomplete_shapes() -> Result<(), Box<dyn Error>> {
+        let root = workspace_root()?;
+        let active = super::active_specification(&root)?;
+        let flows = super::load_flow_bindings(&root)?;
+        let mut traceability = super::read_json(&root.join(super::TRACEABILITY_PATH))?;
+        let identifier = traceability
+            .pointer("/mappings/0/contractTests/0")
+            .and_then(Value::as_str)
+            .ok_or("first contract-test identifier must exist")?
+            .to_owned();
+        *traceability
+            .pointer_mut("/mappings/0/contractTests/0")
+            .ok_or("first contract-test entry must exist")? = json!({
+            "identifier": identifier,
+        });
+        assert!(matches!(
+            super::validate_traceability(&root, &traceability, &active, &flows),
+            Err(super::TraceabilityError::Invariant {
+                code: "contract-test-shape"
+            })
+        ));
+        Ok(())
+    }
 }

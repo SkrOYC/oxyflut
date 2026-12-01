@@ -1,4 +1,5 @@
 {
+  "$schema": "urn:oxyflut:schema:raw-measurement:2",
   "schemaVersion": 1,
   "candidate": "focused",
   "environment": "macos",
