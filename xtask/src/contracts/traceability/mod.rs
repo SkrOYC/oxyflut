@@ -7,7 +7,11 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use oxyflut_qualification::hash::{Sha256Digest, hash_file, hash_reader};
+use oxyflut_qualification::baseline::{BaselineAuthority, BaselineError, CapabilityBaseline};
+use oxyflut_qualification::constitution::{
+    ConstitutionError, load_constraint_meters, load_flow_bindings,
+};
+use oxyflut_qualification::hash::{Sha256Digest, hash_reader};
 use oxyflut_qualification::identifiers::{
     AbsentEventId, CandidateId, CapabilityId, ConstraintId, ContractTestId, EnvironmentId,
     EventName, GateId, LinkTarget, RepositoryPath, SpecificationVersion,
@@ -32,21 +36,20 @@ mod validation;
 use edges::{EXPECTED_CONSTRAINTS, edge_matrix, validate_required_symbol_edges};
 use tokens::symbol_resolves;
 pub(crate) use validation::*;
-const CAPABILITIES_PATH: &str = ".constitution/prd/capabilities.md";
-const CONSTRAINTS_PATH: &str = ".constitution/prd/constraints.md";
-const FLOWS_DIRECTORY: &str = ".constitution/architecture/flows";
-const SPEC_DIRECTORY: &str = ".constitution/tech-spec";
-const TRACEABILITY_PATH: &str = ".constitution/tech-spec/contracts/capability-traceability.json";
-const PLATFORM_PATH: &str = ".constitution/tech-spec/contracts/platform-contracts.json";
-const LOCK_PATH: &str = ".constitution/tech-spec/contracts/qualification-lock.json";
-const PHASE_PATH: &str = ".constitution/tech-spec/contracts/specification-phase.json";
-const REGISTRY_PATH: &str = ".constitution/tech-spec/contracts/diagnostic-event-registry.json";
+pub(crate) type FlowBindings = BTreeMap<CapabilityId, BTreeSet<RepositoryPath>>;
+const QUALIFICATION_DIRECTORY: &str = "qualification";
+const TRACEABILITY_PATH: &str = "qualification/contracts/capability-traceability.json";
+const PLATFORM_PATH: &str = "qualification/contracts/platform-contracts.json";
+const LOCK_PATH: &str = "qualification/contracts/qualification-lock.json";
+const PHASE_PATH: &str = "qualification/contracts/specification-phase.json";
+const REGISTRY_PATH: &str = "qualification/contracts/diagnostic-event-registry.json";
 const CAPABILITY_COUNT: usize = 52;
 const CONSTRAINT_COUNT: usize = 27;
 const PLATFORM_SCHEMA_VERSION: &str = "5.0.0";
-const BASELINE_SCHEMA_VERSION: &str = "4.0.0";
+pub(crate) const BASELINE_SCHEMA_VERSION: &str = "5.0.0";
 const ACCESSIBILITY_MAP_SCHEMA: &str = "urn:oxyflut:schema:accessibility-map:5";
-const CAPABILITY_BASELINE_SCHEMA: &str = "urn:oxyflut:schema:capability-baseline:4";
+pub(crate) const CAPABILITY_BASELINE_SCHEMA: &str = "urn:oxyflut:schema:capability-baseline:5";
+const TRACEABILITY_SCHEMA_VERSION: &str = "4.0.0";
 
 /// The status of physical common candidate contract-test resolution.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -109,6 +112,12 @@ pub(crate) enum TraceabilityError {
     /// A repository-confined immutable evidence reference failed verification.
     #[error("traceability evidence reference failed")]
     Digest(#[from] DigestError),
+    /// A structured constitution input failed to load or resolve.
+    #[error("structured constitution authority failed")]
+    Constitution(#[from] ConstitutionError),
+    /// The digest-bound baseline failed the active capability or job flow invariants.
+    #[error("capability baseline structure is invalid")]
+    Baseline(#[from] BaselineError),
     /// The diagnostic registry violated its own semantic contract.
     #[error("diagnostic registry validation failed")]
     Registry(#[source] RegistryError),
@@ -143,6 +152,8 @@ impl TraceabilityError {
             Self::Io { .. }
             | Self::Json { .. }
             | Self::Hash { .. }
+            | Self::Constitution(_)
+            | Self::Baseline(_)
             | Self::Registry(_)
             | Self::SchemaRegistry(_) => None,
         }
@@ -155,22 +166,18 @@ impl TraceabilityError {
 ///
 /// Returns an error for a local input failure or any exact-set, identifier, symbol, version, or immutable-reference mismatch.
 pub(crate) fn validate_workspace(root: &Path) -> Result<TraceabilityRunReport, TraceabilityError> {
-    let (active, capabilities) = capability_baseline_authority(root)?;
-    let constraints = prd_constraints(root)?;
-    let flows = architecture_flows(root)?;
-    validate_constraint_set(&constraints)?;
+    let (active, flows) = capability_baseline_authority(root)?;
+    constraint_authority(root)?;
 
     let traceability = read_json(&root.join(TRACEABILITY_PATH))?;
-    let traceability_ids =
-        validate_traceability(root, &traceability, &active, &capabilities, &flows)?;
-    validate_capability_sets(&capabilities, &flows, Some(&traceability_ids))?;
+    validate_traceability(root, &traceability, &active, &flows)?;
 
     let registry = read_json(&root.join(REGISTRY_PATH))?;
     registries::validate_registry(&registry).map_err(TraceabilityError::Registry)?;
     let platform = read_json(&root.join(PLATFORM_PATH))?;
     validate_platform_baseline(root, &platform, &active, &registry)?;
     let lock = read_json(&root.join(LOCK_PATH))?;
-    validate_lock_baseline(root, &lock, &active, &capabilities)?;
+    validate_lock_baseline(root, &lock, &active, &flows)?;
 
     Ok(TraceabilityRunReport {
         capability_count: CAPABILITY_COUNT,
@@ -185,35 +192,35 @@ pub(crate) fn validate_workspace(root: &Path) -> Result<TraceabilityRunReport, T
 ///
 /// # Errors
 ///
-/// Returns an error when the PRD constraint table cannot be read or its identifiers are invalid.
+/// Returns an error when the structured constraints cannot be read or differ from the exact qualified gate set.
 pub(crate) fn constraint_authority(
     root: &Path,
 ) -> Result<BTreeSet<ConstraintId>, TraceabilityError> {
-    prd_constraints(root)
+    let constraints = load_constraint_meters(root)?.into_keys().collect();
+    validate_constraint_set(&constraints)?;
+    Ok(constraints)
 }
 
-/// Resolves the exact active specification and 52-capability authority for baseline validation.
+/// Resolves the exact active specification and authorized job flows for all 52 P0 capabilities.
 ///
 /// # Errors
 ///
-/// Returns an error if the PRD or architecture flow sets are missing, malformed, duplicated, or not the same exact 52-capability set.
+/// Returns an error when the active specification or the structured flow bindings are invalid.
 pub(crate) fn capability_baseline_authority(
     root: &Path,
-) -> Result<(SpecificationVersion, BTreeSet<CapabilityId>), TraceabilityError> {
-    let active = active_specification(root)?;
-    let capabilities = prd_capabilities(root)?;
-    let flows = architecture_flows(root)?;
-    validate_capability_sets(&capabilities, &flows, None)?;
-    Ok((active, capabilities))
+) -> Result<(SpecificationVersion, FlowBindings), TraceabilityError> {
+    Ok((active_specification(root)?, load_flow_bindings(root)?))
 }
 
 fn validate_traceability(
     root: &Path,
     traceability: &Value,
     active: &SpecificationVersion,
-    capabilities: &BTreeSet<CapabilityId>,
-    flows: &BTreeSet<CapabilityId>,
-) -> Result<BTreeSet<CapabilityId>, TraceabilityError> {
+    flows: &FlowBindings,
+) -> Result<(), TraceabilityError> {
+    if string_field(traceability, "schemaVersion")? != TRACEABILITY_SCHEMA_VERSION {
+        return fail("traceability-schema-version");
+    }
     if &specification_field(traceability)? != active {
         return fail("traceability-specification-version");
     }
@@ -225,13 +232,13 @@ fn validate_traceability(
         if !ids.insert(capability.clone()) {
             return fail("traceability-capability-duplicate");
         }
-        let expected_flow = format!(
-            ".constitution/architecture/flows/{}.md",
-            capability.as_str().to_ascii_lowercase()
-        );
         let flow = RepositoryPath::parse(string_field(mapping, "architectureFlow")?)
             .map_err(|_| error("traceability-flow-path"))?;
-        if flow.as_str() != expected_flow || !root.join(flow.as_str()).is_file() {
+        if !flows
+            .get(&capability)
+            .is_some_and(|authorized| authorized.contains(&flow))
+            || !root.join(flow.as_str()).is_file()
+        {
             return fail("traceability-flow-path");
         }
         validate_bindings(root, mapping, &capability)?;
@@ -259,13 +266,11 @@ fn validate_traceability(
     }
     if ids.len() != CAPABILITY_COUNT
         || tests.len() != CAPABILITY_COUNT
-        || &ids != capabilities
-        || &ids != flows
+        || ids.iter().ne(flows.keys())
     {
         return fail("capability-set");
     }
-    validate_required_symbol_edges(traceability)?;
-    Ok(ids)
+    validate_required_symbol_edges(traceability)
 }
 
 fn validate_bindings(
@@ -280,7 +285,7 @@ fn validate_bindings(
         if !contracts.insert(contract.clone()) {
             return fail("contract-binding-duplicate");
         }
-        let path = root.join(SPEC_DIRECTORY).join(contract.as_str());
+        let path = root.join(QUALIFICATION_DIRECTORY).join(contract.as_str());
         let source = read_text(&path)?;
         let symbols = array_field(binding, "symbols")?;
         if symbols.is_empty() {
@@ -314,7 +319,7 @@ fn validate_lock_baseline(
     root: &Path,
     lock: &Value,
     active: &SpecificationVersion,
-    capabilities: &BTreeSet<CapabilityId>,
+    flows: &FlowBindings,
 ) -> Result<(), TraceabilityError> {
     let reference = object_field(lock, "measurementPolicy")?.get("capabilityBaseline");
     let Some(reference) = reference else {
@@ -334,14 +339,15 @@ fn validate_lock_baseline(
     let path = RepositoryPath::parse(string_from(reference, "path")?)
         .map_err(|_| error("lock-baseline-path"))?;
     let baseline_path = root.join(path.as_str());
-    if hash_file(&baseline_path).map_err(|source| TraceabilityError::Hash {
+    let baseline_bytes = read_bytes(&baseline_path)?;
+    if hash_reader(baseline_bytes.as_slice()).map_err(|source| TraceabilityError::Hash {
         path: baseline_path.clone(),
         source,
     })? != digest_from(string_from(reference, "sha256")?, "lock-baseline-digest")?
     {
         return fail("lock-baseline-digest");
     }
-    let baseline = read_json(&baseline_path)?;
+    let baseline = parse_json(&baseline_path, &baseline_bytes)?;
     let schema_registry = schema_registry(root)?;
     validate_referenced_schema(
         &schema_registry,
@@ -353,7 +359,8 @@ fn validate_lock_baseline(
     if string_field(&baseline, "schemaVersion")? != string_from(reference, "schemaVersion")? {
         return fail("lock-baseline-schema-version");
     }
-    validate_capability_baseline(root, &baseline, active, capabilities)?;
+    validate_baseline_structure(root, &baseline_bytes, active.clone(), flows)?;
+    validate_baseline_provenance(root, &baseline)?;
     if string_field(object_value(&baseline, "provenance")?, "kind")? != "approved" {
         return fail("lock-baseline-provenance");
     }
@@ -370,22 +377,6 @@ fn validate_lock_baseline(
     resolve_evidence_object(root, declared)
 }
 
-fn validate_capability_sets(
-    capabilities: &BTreeSet<CapabilityId>,
-    flows: &BTreeSet<CapabilityId>,
-    traceability: Option<&BTreeSet<CapabilityId>>,
-) -> Result<(), TraceabilityError> {
-    if capabilities.len() != CAPABILITY_COUNT
-        || flows.len() != CAPABILITY_COUNT
-        || capabilities != flows
-        || traceability
-            .is_some_and(|items| items.len() != CAPABILITY_COUNT || items != capabilities)
-    {
-        return fail("capability-set");
-    }
-    Ok(())
-}
-
 fn validate_constraint_set(constraints: &BTreeSet<ConstraintId>) -> Result<(), TraceabilityError> {
     let expected = EXPECTED_CONSTRAINTS
         .iter()
@@ -399,70 +390,6 @@ fn validate_constraint_set(constraints: &BTreeSet<ConstraintId>) -> Result<(), T
 
 fn active_specification(root: &Path) -> Result<SpecificationVersion, TraceabilityError> {
     specification_field(&read_json(&root.join(PHASE_PATH))?)
-}
-
-fn prd_capabilities(root: &Path) -> Result<BTreeSet<CapabilityId>, TraceabilityError> {
-    let mut result = BTreeSet::new();
-    for line in read_text(&root.join(CAPABILITIES_PATH))?
-        .lines()
-        .filter(|line| line.starts_with("| P0 |"))
-    {
-        let id = line
-            .split('|')
-            .nth(2)
-            .map(str::trim)
-            .ok_or_else(|| error("prd-capability-table"))?;
-        if !result.insert(CapabilityId::parse(id).map_err(|_| error("prd-capability-id"))?) {
-            return fail("prd-capability-duplicate");
-        }
-    }
-    Ok(result)
-}
-
-fn prd_constraints(root: &Path) -> Result<BTreeSet<ConstraintId>, TraceabilityError> {
-    let mut result = BTreeSet::new();
-    for line in read_text(&root.join(CONSTRAINTS_PATH))?
-        .lines()
-        .filter(|line| line.starts_with("| CON-"))
-    {
-        let id = line
-            .split('|')
-            .nth(1)
-            .map(str::trim)
-            .ok_or_else(|| error("prd-constraint-table"))?;
-        if !result.insert(ConstraintId::parse(id).map_err(|_| error("prd-constraint-id"))?) {
-            return fail("prd-constraint-duplicate");
-        }
-    }
-    Ok(result)
-}
-
-fn architecture_flows(root: &Path) -> Result<BTreeSet<CapabilityId>, TraceabilityError> {
-    let directory = root.join(FLOWS_DIRECTORY);
-    let mut result = BTreeSet::new();
-    for entry in fs::read_dir(&directory).map_err(|source| TraceabilityError::Io {
-        path: directory.clone(),
-        source,
-    })? {
-        let entry = entry.map_err(|source| TraceabilityError::Io {
-            path: directory.clone(),
-            source,
-        })?;
-        let path = entry.path();
-        if path.extension().and_then(|item| item.to_str()) == Some("md") {
-            let stem = path
-                .file_stem()
-                .and_then(|item| item.to_str())
-                .ok_or_else(|| error("architecture-flow-name"))?;
-            if !result.insert(
-                CapabilityId::parse(&stem.to_ascii_uppercase())
-                    .map_err(|_| error("architecture-flow-name"))?,
-            ) {
-                return fail("architecture-flow-duplicate");
-            }
-        }
-    }
-    Ok(result)
 }
 
 fn resolve_evidence(root: &Path, value: &Value) -> Result<(), TraceabilityError> {
@@ -604,11 +531,18 @@ fn validate_referenced_schema(
 }
 
 fn read_json(path: &Path) -> Result<Value, TraceabilityError> {
-    serde_json::from_slice(&fs::read(path).map_err(|source| TraceabilityError::Io {
+    parse_json(path, &read_bytes(path)?)
+}
+
+fn read_bytes(path: &Path) -> Result<Vec<u8>, TraceabilityError> {
+    fs::read(path).map_err(|source| TraceabilityError::Io {
         path: path.to_path_buf(),
         source,
-    })?)
-    .map_err(|source| TraceabilityError::Json {
+    })
+}
+
+fn parse_json(path: &Path, bytes: &[u8]) -> Result<Value, TraceabilityError> {
+    serde_json::from_slice(bytes).map_err(|source| TraceabilityError::Json {
         path: path.to_path_buf(),
         source,
     })

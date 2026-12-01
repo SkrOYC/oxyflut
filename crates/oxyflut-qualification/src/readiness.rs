@@ -33,8 +33,7 @@ const WORKLOAD_FIELDS: &[&str] = &[
     "releaseFlags",
 ];
 /// The active Stage 3 external-contract lock path.
-pub const EXTERNAL_CONTRACT_LOCK_PATH: &str =
-    ".constitution/tech-spec/contracts/external-contract-lock.json";
+pub const EXTERNAL_CONTRACT_LOCK_PATH: &str = "qualification/contracts/external-contract-lock.json";
 /// The staged external-contract lock proposal path.
 pub const EXTERNAL_CONTRACT_LOCK_PROPOSAL_PATH: &str =
     "qualification/schemas/external/proposed-external-contract-lock.json";
@@ -45,7 +44,7 @@ pub const EXTERNAL_CONTRACT_LOCK_KNOWN_UNKNOWN: &str =
 const POLICY_FIELDS: &[PolicyField] = &[
     PolicyField {
         name: "rawMeasurementSchema",
-        evidence_path: Some(".constitution/tech-spec/data-models/raw-measurement.schema.json"),
+        evidence_path: Some("qualification/data-models/raw-measurement.schema.json"),
         upstream_owner: "OXY-C003",
     },
     PolicyField {
@@ -60,7 +59,7 @@ const POLICY_FIELDS: &[PolicyField] = &[
     },
     PolicyField {
         name: "platformContracts",
-        evidence_path: Some(".constitution/tech-spec/contracts/platform-contracts.json"),
+        evidence_path: Some("qualification/contracts/platform-contracts.json"),
         upstream_owner: "OXY-C004",
     },
     PolicyField {
@@ -161,19 +160,19 @@ const KNOWN_UNKNOWN_BINDINGS: &[KnownUnknownBinding] = &[
     KnownUnknownBinding {
         known_unknown: "capability-and-platform-baselines",
         required_field: "measurementPolicy.capabilityBaseline",
-        evidence_path: Some(".constitution/tech-spec/contracts/platform-contracts.json"),
+        evidence_path: Some("qualification/contracts/platform-contracts.json"),
         upstream_owner: "OXY-C002,OXY-C004",
     },
     KnownUnknownBinding {
         known_unknown: "independent-presentation-opportunity-sources",
         required_field: "measurementPolicy.platformContracts",
-        evidence_path: Some(".constitution/tech-spec/contracts/platform-contracts.json"),
+        evidence_path: Some("qualification/contracts/platform-contracts.json"),
         upstream_owner: "OXY-C004",
     },
     KnownUnknownBinding {
         known_unknown: "complete-ime-editing-geometry-and-accessibility-maps",
         required_field: "measurementPolicy.platformContracts",
-        evidence_path: Some(".constitution/tech-spec/contracts/platform-contracts.json"),
+        evidence_path: Some("qualification/contracts/platform-contracts.json"),
         upstream_owner: "OXY-C004",
     },
     KnownUnknownBinding {
@@ -856,7 +855,7 @@ mod tests {
     const CLEARED_WITHOUT_EVIDENCE: &[u8] =
         include_bytes!("../../../qualification/fixtures/readiness/cleared-without-evidence.json");
     const ACTIVE_EXTERNAL_CONTRACT_LOCK: &[u8] =
-        include_bytes!("../../../.constitution/tech-spec/contracts/external-contract-lock.json");
+        include_bytes!("../../../qualification/contracts/external-contract-lock.json");
 
     #[test]
     fn staged_input_registry_binds_every_pathless_measurement_policy_digest() {
@@ -992,7 +991,7 @@ mod tests {
         for (known_unknown, evidence_path) in [
             (
                 "capability-and-platform-baselines",
-                ".constitution/tech-spec/contracts/platform-contracts.json",
+                "qualification/contracts/platform-contracts.json",
             ),
             (
                 "scoring-anchors-and-two-assessors",

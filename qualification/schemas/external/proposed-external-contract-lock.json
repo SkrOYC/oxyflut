@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../.constitution/tech-spec/data-models/external-contract-lock.schema.json",
+  "$schema": "urn:oxyflut:schema:external-contract-lock:1",
   "schemaVersion": "1.0.0",
   "contracts": {
     "spdx-3.0.1": {

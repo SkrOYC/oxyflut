@@ -2,6 +2,8 @@
 
 /// Placeholder for candidate-neutral baseline primitives.
 pub mod baseline;
+/// Read the structured constitution inputs used by qualification.
+pub mod constitution;
 /// Placeholder for reference-environment primitives.
 pub mod environment;
 /// Canonical local immutable-evidence primitives.

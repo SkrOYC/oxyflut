@@ -3,6 +3,7 @@ use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::constitution::load_constraint_meters;
 use crate::hash::hash_file;
 use crate::identifiers::{CandidateId, ConstraintId, EnvironmentId, RepositoryPath};
 use crate::schema::SchemaRegistry;
@@ -12,8 +13,7 @@ use super::{
     RawSampleInput, TemplateParameters, compute_comparison_bounds, generate_templates,
 };
 
-const LOCK_PATH: &str = ".constitution/tech-spec/contracts/qualification-lock.json";
-const CONSTRAINTS_PATH: &str = ".constitution/prd/constraints.md";
+const LOCK_PATH: &str = "qualification/contracts/qualification-lock.json";
 const LOG_PATH: &str = "qualification/fixtures/measurements/harness/perf-001-launch-1.log";
 const SAMPLE_VALIDITY_PATH: &str = "qualification/fixtures/sample-validity/complete.synthetic.json";
 const RAW_MEASUREMENT_PATH: &str = "qualification/fixtures/measurements/complete.synthetic.json";
@@ -84,7 +84,7 @@ fn template_serializations_omit_absent_conditional_fields_and_validate_their_sch
         .raw_measurement()
         .build(vec![raw_sample(1, 1, 1, 1.0, log)?])?;
     let registry = SchemaRegistry::from_directories(&[
-        root.join(".constitution/tech-spec/data-models"),
+        root.join("qualification/data-models"),
         root.join("qualification/schemas"),
     ])?;
 
@@ -105,7 +105,7 @@ fn template_serializations_omit_absent_conditional_fields_and_validate_their_sch
 #[test]
 fn prd_meter_table_matches_the_constraints_document() -> Result<(), Box<dyn Error>> {
     let root = workspace_root()?;
-    let source = parse_prd_meter_rules(&root.join(CONSTRAINTS_PATH))?;
+    let source = parse_prd_meter_rules(&root)?;
     let table_rules = super::PRD_METER_TABLE
         .iter()
         .map(|rule| DocumentMeterRule {
@@ -399,28 +399,16 @@ enum ParsedMeterRow {
     NonScalar,
 }
 
-fn parse_prd_meter_rules(path: &Path) -> Result<ParsedPrdMeterRules, Box<dyn Error>> {
-    parse_prd_meter_rules_source(&fs::read_to_string(path)?)
-}
-
-fn parse_prd_meter_rules_source(source: &str) -> Result<ParsedPrdMeterRules, Box<dyn Error>> {
-    let mut constraints = BTreeSet::new();
+fn parse_prd_meter_rules(root: &Path) -> Result<ParsedPrdMeterRules, Box<dyn Error>> {
+    let constraints = load_constraint_meters(root)?;
     let mut comparison_rules = BTreeSet::new();
     let mut non_scalar_meters = BTreeSet::new();
-    for line in source.lines().filter(|line| line.starts_with("| CON-")) {
-        let columns = line.split('|').map(str::trim).collect::<Vec<_>>();
-        let constraint_id = *columns
-            .get(1)
-            .ok_or("constraint row must have an identifier")?;
-        let _ = ConstraintId::parse(constraint_id)?;
-        constraints.insert(constraint_id);
-        let meter = *columns.get(3).ok_or("constraint row must have a meter")?;
-        let goal = *columns.get(4).ok_or("constraint row must have a goal")?;
-        match parse_prd_meter_row(constraint_id, meter, goal)? {
+    for (constraint, definition) in &constraints {
+        match parse_prd_meter_row(constraint.as_str(), &definition.meter, &definition.goal)? {
             ParsedMeterRow::NotComparison => {}
             ParsedMeterRow::Comparison(rules) => comparison_rules.extend(rules),
             ParsedMeterRow::NonScalar => {
-                non_scalar_meters.insert(constraint_id.to_owned());
+                non_scalar_meters.insert(constraint.as_str().to_owned());
             }
         }
     }
@@ -430,7 +418,7 @@ fn parse_prd_meter_rules_source(source: &str) -> Result<ParsedPrdMeterRules, Box
             non_scalar_meters,
         })
     } else {
-        Err("constraints document must contain exactly 27 constraint rows".into())
+        Err("structured constraints must contain exactly 27 qualified constraints".into())
     }
 }
 

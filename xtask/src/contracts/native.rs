@@ -16,7 +16,7 @@ use crate::toolchain::{self, ToolchainManifest};
 mod ast;
 
 const MANIFEST_PATH: &str = "qualification/tools/native-contract-toolchain.json";
-const HEADER_PATH: &str = ".constitution/tech-spec/contracts/oxyflut-substrate.h";
+const HEADER_PATH: &str = "qualification/contracts/oxyflut-substrate.h";
 const BINDINGS_PATH: &str = "qualification/fixtures/generated-bindings/oxyflut-substrate.rs";
 const BINDINGS_DIGEST_PATH: &str =
     "qualification/fixtures/generated-bindings/oxyflut-substrate.rs.sha256";

@@ -14,7 +14,7 @@ use oxyflut_qualification::schema::{SchemaError, SchemaRegistry};
 use serde_json::Value;
 use thiserror::Error;
 
-const DATA_MODELS_DIRECTORY: &str = ".constitution/tech-spec/data-models";
+const DATA_MODELS_DIRECTORY: &str = "qualification/data-models";
 const SCHEMA_SNAPSHOTS_DIRECTORY: &str = "qualification/schemas";
 
 /// Reports an evidence-command adapter failure without exposing evidence content.

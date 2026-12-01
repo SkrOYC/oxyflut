@@ -1,25 +1,26 @@
 //! Evidence, baseline, and platform traceability validation.
 
+use oxyflut_qualification::hash::hash_file;
+
 use super::edges::REQUIRED_ACCESSIBILITY_CATEGORIES;
 use super::tokens::symbol_resolves;
 use super::*;
 
-pub(crate) fn validate_capability_baseline(
+pub(crate) fn validate_baseline_structure(
+    root: &Path,
+    bytes: &[u8],
+    active: SpecificationVersion,
+    flows: &FlowBindings,
+) -> Result<(), TraceabilityError> {
+    let authority = BaselineAuthority::new(active, flows)?;
+    CapabilityBaseline::parse_json(bytes)?.validate_structure(root, &authority)?;
+    Ok(())
+}
+
+pub(crate) fn validate_baseline_provenance(
     root: &Path,
     baseline: &Value,
-    active: &SpecificationVersion,
-    capabilities: &BTreeSet<CapabilityId>,
 ) -> Result<(), TraceabilityError> {
-    if &specification_field(baseline)? != active {
-        return fail("baseline-specification-version");
-    }
-    let baseline_ids = capability_keys(
-        object_field(baseline, "capabilities")?,
-        "baseline-capability-set",
-    )?;
-    if &baseline_ids != capabilities {
-        return fail("baseline-capability-set");
-    }
     let provenance = object_field(baseline, "provenance")?;
     match string_from(provenance, "kind")? {
         "synthetic"
@@ -144,8 +145,8 @@ pub(crate) fn validate_promotion_qualification_evidence(
     phase: &Value,
 ) -> Result<(), TraceabilityError> {
     let active = specification_field(phase)?;
-    let capabilities = prd_capabilities(root)?;
-    let constraints = prd_constraints(root)?;
+    let capabilities = load_flow_bindings(root)?.into_keys().collect();
+    let constraints = constraint_authority(root)?;
     let registry = read_json(&root.join(REGISTRY_PATH))?;
     let active_platform_path =
         RepositoryPath::parse(PLATFORM_PATH).map_err(|_| error("not-applicable-baseline-path"))?;
@@ -577,10 +578,10 @@ fn validate_accessibility_reference(
 
 fn text_layout_symbols_resolve(root: &Path) -> Result<bool, TraceabilityError> {
     let substrate_path = root
-        .join(SPEC_DIRECTORY)
+        .join(QUALIFICATION_DIRECTORY)
         .join("contracts/oxyflut-substrate.rs");
     let public_path = root
-        .join(SPEC_DIRECTORY)
+        .join(QUALIFICATION_DIRECTORY)
         .join("contracts/oxyflut-public.rs");
     let substrate = read_text(&substrate_path)?;
     let public = read_text(&public_path)?;

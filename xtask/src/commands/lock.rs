@@ -14,7 +14,7 @@ use crate::contracts as validators;
 use crate::toolchain::{self, ToolchainManifest};
 use validators::readiness::GateStatus;
 
-const LOCK_PATH: &str = ".constitution/tech-spec/contracts/qualification-lock.json";
+const LOCK_PATH: &str = "qualification/contracts/qualification-lock.json";
 const TOOLCHAIN_MANIFEST_PATH: &str = "qualification/tools/native-contract-toolchain.json";
 
 /// Validates one requested readiness gate without modifying the qualification lock.

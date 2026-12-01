@@ -11,7 +11,7 @@ use oxyflut_qualification::identifiers::{CandidateId, EnvironmentId, EventName, 
 use serde_json::Value;
 use thiserror::Error;
 
-const REGISTRY_PATH: &str = ".constitution/tech-spec/contracts/diagnostic-event-registry.json";
+const REGISTRY_PATH: &str = "qualification/contracts/diagnostic-event-registry.json";
 const REGISTRY_VERSION: &str = "2.0.0";
 const DIAGNOSTIC_EVENTS: [&str; 13] = [
     "runtime.lifecycle",

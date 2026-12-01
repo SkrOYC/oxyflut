@@ -296,6 +296,7 @@ mod tests {
         ("image", "0.25.10"),
         ("serde", "1.0.229"),
         ("serde_json", "1.0.151"),
+        ("yaml_serde", "0.10.7"),
         ("sha2", "0.11.0"),
         ("jsonschema", "0.51.0"),
         ("proptest", "1.11.0"),
@@ -555,7 +556,7 @@ mod tests {
                 let (_, expected_version) = STACK_ALLOWED_DEPENDENCIES
                     .iter()
                     .find(|(allowed_name, _)| *allowed_name == dependency)
-                    .ok_or("workspace dependency must be allowlisted by stack.md")?;
+                    .ok_or("workspace dependency must be allowlisted by the stack")?;
                 let dependency_package = lock_package(&lockfile, dependency)?
                     .ok_or("workspace dependency must have a Cargo.lock entry")?;
                 let actual_version = package_version(dependency_package)

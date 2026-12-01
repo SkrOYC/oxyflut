@@ -28,8 +28,8 @@ const MESA_DRIVER_PACKAGES: &[&str] = &["libgl1-mesa-dri", "mesa-vulkan-drivers"
 const MESA_KERNEL_DRIVERS: &[&str] = &["amdgpu", "i915", "xe", "nouveau", "radeon"];
 /// Lists the Wayland interfaces retained in the companion inventory `protocolVersion` value.
 ///
-/// An incomplete observed list remains recorded because lock v5 doesn't include `protocolVersion`.
-/// OXY-D001 must define the required interface-set completeness rule before lock adoption.
+/// The companion inventory preserves partial observations. The global v6 lock has no
+/// `protocolVersion` field. The environment-sequenced lock requires the complete Wayland floor.
 const WAYLAND_PROTOCOL_INTERFACES: &[&str] = &[
     "wl_compositor",
     "wl_shm",

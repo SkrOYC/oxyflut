@@ -1,0 +1,15 @@
+jobs:
+  - id: JOB-01
+    priority: P0
+  - id: JOB-02
+    priority: P0
+  - id: JOB-03
+    priority: P0
+  - id: JOB-04
+    priority: P0
+  - id: JOB-05
+    priority: P0
+  - id: JOB-06
+    priority: P0
+  - id: JOB-07
+    priority: P0

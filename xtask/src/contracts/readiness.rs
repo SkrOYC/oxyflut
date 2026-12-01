@@ -4,7 +4,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use oxyflut_qualification::constitution::load_flow_bindings;
 use oxyflut_qualification::hash::Sha256Digest;
+use oxyflut_qualification::identifiers::SpecificationVersion;
 use oxyflut_qualification::readiness::{
     EXTERNAL_CONTRACT_LOCK_PATH, ExternalContractLockReadinessError,
     external_contract_lock_referent_for_readiness,
@@ -15,19 +17,21 @@ use thiserror::Error;
 
 use super::digests::{self, DigestError};
 use super::schema::ContractSchemaError;
+use super::traceability::{
+    BASELINE_SCHEMA_VERSION, CAPABILITY_BASELINE_SCHEMA, TraceabilityError,
+    validate_baseline_structure,
+};
 
 #[path = "readiness_promotion.rs"]
 mod promotion;
 
-const LOCK_PATH: &str = ".constitution/tech-spec/contracts/qualification-lock.json";
-const PHASE_PATH: &str = ".constitution/tech-spec/contracts/specification-phase.json";
-const PLATFORM_CONTRACTS_PATH: &str = ".constitution/tech-spec/contracts/platform-contracts.json";
-const RAW_MEASUREMENT_SCHEMA_PATH: &str =
-    ".constitution/tech-spec/data-models/raw-measurement.schema.json";
+const LOCK_PATH: &str = "qualification/contracts/qualification-lock.json";
+const PHASE_PATH: &str = "qualification/contracts/specification-phase.json";
+const PLATFORM_CONTRACTS_PATH: &str = "qualification/contracts/platform-contracts.json";
+const RAW_MEASUREMENT_SCHEMA_PATH: &str = "qualification/data-models/raw-measurement.schema.json";
 const TOOLCHAIN_MANIFEST_PATH: &str = "qualification/tools/native-contract-toolchain.json";
-const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:5";
+const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:6";
 const PHASE_SCHEMA: &str = "urn:oxyflut:schema:specification-phase:2";
-const BASELINE_SCHEMA: &str = "urn:oxyflut:schema:capability-baseline:4";
 const PLATFORM_SCHEMA: &str = "urn:oxyflut:schema:platform-contracts:5";
 const EXTERNAL_LOCK_SCHEMA: &str = "urn:oxyflut:schema:external-contract-lock:1";
 
@@ -117,9 +121,9 @@ pub(crate) enum ReadinessError {
         /// The incorrectly claimed gate.
         gate: &'static str,
     },
-    /// A qualification evidence record failed the shared semantic validator.
-    #[error("qualification evidence semantic validation failed")]
-    Traceability(#[from] super::traceability::TraceabilityError),
+    /// A baseline or qualification evidence record failed shared semantic validation.
+    #[error("qualification traceability validation failed")]
+    Traceability(#[from] TraceabilityError),
     /// A production artifact cannot prove its required lock, candidate, and version binding.
     #[error("artifact cannot prove lock binding: {key}")]
     ArtifactCannotProveBinding {
@@ -542,14 +546,20 @@ fn validate_capability_baseline(
     let reference = reference
         .as_object()
         .ok_or_else(|| invariant("capability-baseline-reference"))?;
-    if string_from(reference, "schemaVersion")? != "4.0.0"
+    if string_from(reference, "schemaVersion")? != BASELINE_SCHEMA_VERSION
         || string_from(reference, "provenance")? != "approved"
     {
         return fail("capability-baseline-reference");
     }
     let verified = digests::verify_object_reference(root, reference)?;
-    let baseline = read_json(&verified.resolved_path)?;
-    validate_schema(registry, BASELINE_SCHEMA, &baseline, "capability-baseline")?;
+    let bytes = read_bytes(&verified.resolved_path)?;
+    let baseline = parse_json(&verified.resolved_path, &bytes)?;
+    validate_schema(
+        registry,
+        CAPABILITY_BASELINE_SCHEMA,
+        &baseline,
+        "capability-baseline",
+    )?;
     if string_field(&baseline, "schemaVersion")? != string_from(reference, "schemaVersion")?
         || string_field(&baseline, "specificationVersion")? != active_version
     {
@@ -565,6 +575,10 @@ fn validate_capability_baseline(
         return fail("capability-baseline-approval-reference");
     }
     let _ = digests::verify_value_reference(root, declared_approval)?;
+    let active = SpecificationVersion::parse(active_version)
+        .map_err(|_| invariant("capability-baseline-version"))?;
+    let flows = load_flow_bindings(root).map_err(TraceabilityError::from)?;
+    validate_baseline_structure(root, &bytes, active, &flows)?;
     Ok(())
 }
 
@@ -805,11 +819,18 @@ fn is_sha40(value: &str) -> bool {
 }
 
 fn read_json(path: &Path) -> Result<Value, ReadinessError> {
-    let bytes = fs::read(path).map_err(|source| ReadinessError::Io {
+    parse_json(path, &read_bytes(path)?)
+}
+
+fn read_bytes(path: &Path) -> Result<Vec<u8>, ReadinessError> {
+    fs::read(path).map_err(|source| ReadinessError::Io {
         path: path.to_path_buf(),
         source,
-    })?;
-    serde_json::from_slice(&bytes).map_err(|source| ReadinessError::Json {
+    })
+}
+
+fn parse_json(path: &Path, bytes: &[u8]) -> Result<Value, ReadinessError> {
+    serde_json::from_slice(bytes).map_err(|source| ReadinessError::Json {
         path: path.to_path_buf(),
         source,
     })

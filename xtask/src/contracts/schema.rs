@@ -10,8 +10,8 @@ use oxyflut_qualification::schema::{SchemaError, SchemaRegistry, ValidationIssue
 use serde_json::Value;
 use thiserror::Error;
 
-const DATA_MODELS_DIRECTORY: &str = ".constitution/tech-spec/data-models";
-const CONTRACTS_DIRECTORY: &str = ".constitution/tech-spec/contracts";
+const DATA_MODELS_DIRECTORY: &str = "qualification/data-models";
+const CONTRACTS_DIRECTORY: &str = "qualification/contracts";
 const SCHEMA_SNAPSHOTS_DIRECTORY: &str = "qualification/schemas";
 const FIXTURES_DIRECTORY: &str = "qualification/fixtures/contracts";
 const SCHEMA_FILE_SUFFIX: &str = ".schema.json";

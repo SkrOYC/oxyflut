@@ -22,8 +22,8 @@ use thiserror::Error;
 
 use super::super::{CommandError, CommandOutcome};
 
-const LOCK_PATH: &str = ".constitution/tech-spec/contracts/qualification-lock.json";
-const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:5";
+const LOCK_PATH: &str = "qualification/contracts/qualification-lock.json";
+const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:6";
 
 /// Supplies one candidate-neutral reference-environment inventory.
 pub(crate) trait PlatformSource {
@@ -319,20 +319,26 @@ fn validate_lock_environment_projection(
     let bytes = fs::read(&path).map_err(|source| EnvironmentCommandError::Io { path, source })?;
     let mut lock = serde_json::from_slice::<serde_json::Value>(&bytes)
         .map_err(EnvironmentCommandError::LockJson)?;
-    let key = match environment {
-        EnvironmentId::Macos => "macos-arm64",
-        EnvironmentId::Windows => "windows-x86_64",
-        EnvironmentId::Wayland => "wayland-linux-x86_64",
-        EnvironmentId::X11 => "x11-linux-x86_64",
-    };
     let environments = lock
         .get_mut("referenceEnvironments")
         .and_then(serde_json::Value::as_object_mut)
         .ok_or(EnvironmentCommandError::LockShape)?;
-    environments.insert(key.to_owned(), projection.clone());
+    environments.insert(
+        lock_environment_key(environment).to_owned(),
+        projection.clone(),
+    );
     let registry = crate::contracts::schema::compile_workspace(root)?;
     registry.validate(LOCK_SCHEMA, &lock)?;
     Ok(())
+}
+
+const fn lock_environment_key(environment: EnvironmentId) -> &'static str {
+    match environment {
+        EnvironmentId::Macos => "macos-arm64",
+        EnvironmentId::Windows => "windows-x86_64",
+        EnvironmentId::Wayland => "wayland-linux-x86_64",
+        EnvironmentId::X11 => "x11-linux-x86_64",
+    }
 }
 
 fn workspace_root() -> Result<PathBuf, ()> {
@@ -447,7 +453,7 @@ impl EnvironmentCommandError {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeMap, BTreeSet};
+    use std::collections::BTreeSet;
     use std::error::Error;
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -461,8 +467,9 @@ mod tests {
 
     use super::{
         EnvironmentCommandError, PlatformSource, companion_inventory_path, inspect_with_source,
-        parse_arguments, publish_artifact_pair_with, reference_environment_pin,
-        validate_operating_system, validate_reference_environment, workspace_root,
+        lock_environment_key, parse_arguments, publish_artifact_pair_with,
+        reference_environment_pin, validate_operating_system, validate_reference_environment,
+        workspace_root,
     };
     use crate::CommandOutcome;
     use crate::commands::environment::fixtures::FixturePlatformSource;
@@ -930,20 +937,49 @@ mod tests {
     }
 
     #[test]
-    fn tier_one_reference_pins_match_stack_rows() -> Result<(), Box<dyn Error>> {
+    fn tier_one_reference_pins_match_the_qualification_contracts() -> Result<(), Box<dyn Error>> {
         let root = test_workspace_root()?;
-        let rows = parse_tier_one_stack_rows(&fs::read_to_string(
-            root.join(".constitution/tech-spec/stack.md"),
+        let platform: serde_json::Value = serde_json::from_slice(&fs::read(
+            root.join("qualification/contracts/platform-contracts.json"),
         )?)?;
+        let lock: serde_json::Value =
+            serde_json::from_slice(&fs::read(root.join(super::LOCK_PATH))?)?;
+        let environments = platform["environments"]
+            .as_object()
+            .ok_or("platform contracts must declare Tier 1 environments")?;
+        let locked_environments = lock["referenceEnvironments"]
+            .as_object()
+            .ok_or("qualification lock must declare the reference environments")?;
 
-        assert_eq!(rows.len(), EnvironmentId::tier_one().len());
+        assert_eq!(environments.len(), EnvironmentId::tier_one().len());
+        assert_eq!(locked_environments.len(), EnvironmentId::tier_one().len());
         for environment in EnvironmentId::tier_one() {
-            let (architecture, operating_system) = rows
-                .get(&environment)
-                .ok_or("stack.md must contain every Tier 1 environment")?;
+            let reference = environments
+                .get(environment.as_str())
+                .and_then(|entry| entry["reference"].as_str())
+                .ok_or("platform contracts must name each Tier 1 reference")?;
+            let words: Vec<_> = reference.split_whitespace().collect();
+            let (architecture, operating_system, host, compositor) = match (environment, words.as_slice()) {
+                (EnvironmentId::Macos, ["arm64", "macOS", .., "macOS", version, "SDK"]) => {
+                    ("aarch64", format!("macos-{version}"), None, None)
+                }
+                (EnvironmentId::Windows, ["Windows", generation, version, "x86-64", ..]) => {
+                    ("x86_64", format!("windows-{generation}-{version}"), None, None)
+                }
+                (EnvironmentId::Wayland | EnvironmentId::X11, [host, "x86_64", "NixOS", version, compositor, ..]) => {
+                    ("x86_64", format!("nixos-{version}"), Some(*host), Some(*compositor))
+                }
+                _ => return Err("platform contract reference must declare its architecture and exact OS version".into()),
+            };
             let pin = reference_environment_pin(environment);
             assert_eq!(architecture, pin.architecture, "{environment:?}");
             assert_eq!(operating_system, pin.operating_system, "{environment:?}");
+            assert_eq!(host, pin.host_identity, "{environment:?}");
+            assert_eq!(compositor, pin.compositor, "{environment:?}");
+            let locked = locked_environments
+                .get(lock_environment_key(environment))
+                .ok_or("qualification lock must contain every reference environment")?;
+            assert_eq!(locked["gpuId"].as_str(), pin.gpu_id, "{environment:?}");
         }
         Ok(())
     }
@@ -1343,67 +1379,6 @@ mod tests {
             Err(EnvironmentCommandError::SourceEnvironment)
         ));
         Ok(())
-    }
-
-    fn parse_tier_one_stack_rows(
-        source: &str,
-    ) -> Result<BTreeMap<EnvironmentId, (String, String)>, &'static str> {
-        let mut rows = BTreeMap::new();
-        for line in source.lines() {
-            let columns = line.split('|').map(str::trim).collect::<Vec<_>>();
-            let environment = match columns.get(1).copied() {
-                Some("macOS") => EnvironmentId::Macos,
-                Some("Windows") => EnvironmentId::Windows,
-                Some("Wayland") => EnvironmentId::Wayland,
-                Some("X11") => EnvironmentId::X11,
-                _ => continue,
-            };
-            let configuration = *columns
-                .get(2)
-                .ok_or("Tier 1 stack row must contain a reference configuration")?;
-            let mut words = configuration.split_whitespace();
-            let architecture = match (environment, words.next()) {
-                (EnvironmentId::Macos, Some("arm64")) => "aarch64",
-                (EnvironmentId::Windows, Some("x86-64")) => "x86_64",
-                (EnvironmentId::Wayland | EnvironmentId::X11, Some("`thinkpadp14s`:")) => {
-                    match words.next() {
-                        Some("x86_64") => "x86_64",
-                        _ => return Err("Linux stack row must name the pinned architecture"),
-                    }
-                }
-                _ => return Err("Tier 1 stack row must start with a pinned architecture"),
-            };
-            let operating_system = match environment {
-                EnvironmentId::Macos => match (words.next(), words.next()) {
-                    (Some("macOS"), Some(version)) => format!("macos-{version}"),
-                    _ => return Err("macOS stack row must name an exact version"),
-                },
-                EnvironmentId::Windows => match (words.next(), words.next(), words.next()) {
-                    (Some("Windows"), Some(generation), Some(display_version)) => {
-                        format!(
-                            "windows-{generation}-{}",
-                            display_version.trim_end_matches(';')
-                        )
-                    }
-                    _ => {
-                        return Err("Windows stack row must name a generation and display version");
-                    }
-                },
-                EnvironmentId::Wayland | EnvironmentId::X11 => match (words.next(), words.next()) {
-                    (Some("NixOS"), Some(version)) => {
-                        format!("nixos-{}", version.trim_end_matches(','))
-                    }
-                    _ => return Err("Linux stack row must name a NixOS version"),
-                },
-            };
-            if rows
-                .insert(environment, (architecture.to_owned(), operating_system))
-                .is_some()
-            {
-                return Err("stack.md must contain each Tier 1 environment only once");
-            }
-        }
-        Ok(rows)
     }
 
     fn test_workspace_root() -> Result<PathBuf, Box<dyn Error>> {

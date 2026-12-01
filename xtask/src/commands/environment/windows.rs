@@ -23,7 +23,7 @@ use super::{EnvironmentCommandError, PlatformSource};
 const OUTPUT_LIMIT: usize = 16 * 1024;
 
 // These exact product identities implement the Visual Studio Build Tools 2022 17.14.39 and
-// Windows SDK 10.0.26100.8876 pins in stack.md. The package query is filtered to this set before
+// Windows SDK 10.0.26100.8876 pins in stack.yaml. The package query is filtered to this set before
 // its output is bounded.
 const WINDOWS_PACKAGE_REQUIREMENTS: &[&str] =
     &["Microsoft.VisualStudio.BuildTools", "Microsoft.WindowsSDK"];

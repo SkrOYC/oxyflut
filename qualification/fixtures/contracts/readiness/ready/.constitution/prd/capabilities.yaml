@@ -1,0 +1,276 @@
+capabilities:
+  - id: CAP-001
+    legacy_id: CAP-CMP-001
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-002
+    legacy_id: CAP-CMP-002
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-003
+    legacy_id: CAP-CMP-003
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-004
+    legacy_id: CAP-CMP-004
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-005
+    legacy_id: CAP-CMP-005
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-006
+    legacy_id: CAP-CMP-006
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-007
+    legacy_id: CAP-CMP-007
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-008
+    legacy_id: CAP-LAY-001
+    priority: P0
+    jobs:
+      - JOB-02
+  - id: CAP-009
+    legacy_id: CAP-LAY-002
+    priority: P0
+    jobs:
+      - JOB-02
+  - id: CAP-010
+    legacy_id: CAP-SCR-001
+    priority: P0
+    jobs:
+      - JOB-02
+  - id: CAP-011
+    legacy_id: CAP-SCR-002
+    priority: P0
+    jobs:
+      - JOB-02
+  - id: CAP-012
+    legacy_id: CAP-REN-001
+    priority: P0
+    jobs:
+      - JOB-02
+  - id: CAP-013
+    legacy_id: CAP-REN-002
+    priority: P0
+    jobs:
+      - JOB-02
+  - id: CAP-014
+    legacy_id: CAP-REN-003
+    priority: P0
+    jobs:
+      - JOB-02
+  - id: CAP-015
+    legacy_id: CAP-AST-001
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-016
+    legacy_id: CAP-AST-002
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-017
+    legacy_id: CAP-AST-003
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-018
+    legacy_id: CAP-AST-004
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-019
+    legacy_id: CAP-VIEW-001
+    priority: P0
+    jobs:
+      - JOB-04
+  - id: CAP-020
+    legacy_id: CAP-VIEW-002
+    priority: P0
+    jobs:
+      - JOB-04
+  - id: CAP-021
+    legacy_id: CAP-VIEW-003
+    priority: P0
+    jobs:
+      - JOB-04
+  - id: CAP-022
+    legacy_id: CAP-VIEW-004
+    priority: P0
+    jobs:
+      - JOB-04
+  - id: CAP-023
+    legacy_id: CAP-VIEW-005
+    priority: P0
+    jobs:
+      - JOB-06
+  - id: CAP-024
+    legacy_id: CAP-REC-001
+    priority: P0
+    jobs:
+      - JOB-04
+  - id: CAP-025
+    legacy_id: CAP-INP-001
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-026
+    legacy_id: CAP-INP-002
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-027
+    legacy_id: CAP-FOC-001
+    priority: P0
+    jobs:
+      - JOB-03
+  - id: CAP-028
+    legacy_id: CAP-TXT-001
+    priority: P0
+    jobs:
+      - JOB-03
+  - id: CAP-029
+    legacy_id: CAP-TXT-002
+    priority: P0
+    jobs:
+      - JOB-03
+  - id: CAP-030
+    legacy_id: CAP-TXT-003
+    priority: P0
+    jobs:
+      - JOB-03
+  - id: CAP-031
+    legacy_id: CAP-IME-001
+    priority: P0
+    jobs:
+      - JOB-03
+  - id: CAP-032
+    legacy_id: CAP-CLP-001
+    priority: P0
+    jobs:
+      - JOB-03
+  - id: CAP-033
+    legacy_id: CAP-I18N-001
+    priority: P0
+    jobs:
+      - JOB-03
+  - id: CAP-034
+    legacy_id: CAP-SEM-001
+    priority: P0
+    jobs:
+      - JOB-03
+  - id: CAP-035
+    legacy_id: CAP-SEM-002
+    priority: P0
+    jobs:
+      - JOB-03
+  - id: CAP-036
+    legacy_id: CAP-PLT-001
+    priority: P0
+    jobs:
+      - JOB-07
+  - id: CAP-037
+    legacy_id: CAP-OS-001
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-038
+    legacy_id: CAP-OS-002
+    priority: P0
+    jobs:
+      - JOB-01
+  - id: CAP-039
+    legacy_id: CAP-TST-001
+    priority: P0
+    jobs:
+      - JOB-06
+  - id: CAP-040
+    legacy_id: CAP-TST-002
+    priority: P0
+    jobs:
+      - JOB-06
+  - id: CAP-041
+    legacy_id: CAP-TST-003
+    priority: P0
+    jobs:
+      - JOB-06
+  - id: CAP-042
+    legacy_id: CAP-TST-004
+    priority: P0
+    jobs:
+      - JOB-06
+  - id: CAP-043
+    legacy_id: CAP-DST-001
+    priority: P0
+    jobs:
+      - JOB-07
+  - id: CAP-044
+    legacy_id: CAP-SEC-001
+    priority: P0
+    jobs:
+      - JOB-07
+  - id: CAP-045
+    legacy_id: CAP-DIA-001
+    priority: P0
+    jobs:
+      - JOB-05
+  - id: CAP-046
+    legacy_id: CAP-DIA-002
+    priority: P0
+    jobs:
+      - JOB-05
+  - id: CAP-047
+    legacy_id: CAP-DIA-003
+    priority: P0
+    jobs:
+      - JOB-05
+  - id: CAP-048
+    legacy_id: CAP-DIA-004
+    priority: P0
+    jobs:
+      - JOB-05
+  - id: CAP-049
+    legacy_id: CAP-SUB-001
+    priority: P0
+    jobs:
+      - JOB-07
+  - id: CAP-050
+    legacy_id: CAP-SUB-002
+    priority: P0
+    jobs:
+      - JOB-07
+  - id: CAP-051
+    legacy_id: CAP-SUB-003
+    priority: P0
+    jobs:
+      - JOB-07
+  - id: CAP-052
+    legacy_id: CAP-SUB-004
+    priority: P0
+    jobs:
+      - JOB-07
+  - id: CAP-053
+    legacy_id: CAP-PLT-002
+    priority: P1
+    jobs:
+      - JOB-01
+  - id: CAP-054
+    legacy_id: CAP-PLT-003
+    priority: P2
+    jobs:
+      - JOB-01
+  - id: CAP-055
+    legacy_id: CAP-PLT-004
+    priority: P2
+    jobs:
+      - JOB-01

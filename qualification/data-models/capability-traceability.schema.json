@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:oxyflut:schema:capability-traceability:4",
+  "title": "Oxyflut capability traceability",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "specificationVersion", "mappings"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": "4.0.0" },
+    "specificationVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "mappings": {
+      "type": "array",
+      "minItems": 52,
+      "maxItems": 52,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "capabilityId",
+          "crate",
+          "architectureFlow",
+          "bindings",
+          "contractTests"
+        ],
+        "properties": {
+          "capabilityId": {
+            "type": "string",
+            "pattern": "^CAP-[A-Z0-9]+-[0-9]{3}$"
+          },
+          "crate": { "type": "string", "pattern": "^oxyflut(?:-[a-z]+)*$" },
+          "architectureFlow": {
+            "type": "string",
+            "pattern": "^\\.constitution/architecture/flows/[a-z0-9]+(?:-[a-z0-9]+)*\\.md$"
+          },
+          "bindings": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/binding" },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "contractTests": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^contract::cap_[a-z0-9_]+$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "symbols"],
+      "properties": {
+        "contract": { "type": "string", "minLength": 1 },
+        "symbols": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

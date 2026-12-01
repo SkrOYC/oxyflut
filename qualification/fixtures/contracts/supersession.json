@@ -13,12 +13,22 @@
     {
       "name": "capability-baseline",
       "superseded": "urn:oxyflut:schema:capability-baseline:3",
-      "current": "urn:oxyflut:schema:capability-baseline:4"
+      "current": "urn:oxyflut:schema:capability-baseline:5"
+    },
+    {
+      "name": "capability-baseline",
+      "superseded": "urn:oxyflut:schema:capability-baseline:4",
+      "current": "urn:oxyflut:schema:capability-baseline:5"
     },
     {
       "name": "capability-traceability",
       "superseded": "urn:oxyflut:schema:capability-traceability:2",
-      "current": "urn:oxyflut:schema:capability-traceability:3"
+      "current": "urn:oxyflut:schema:capability-traceability:4"
+    },
+    {
+      "name": "capability-traceability",
+      "superseded": "urn:oxyflut:schema:capability-traceability:3",
+      "current": "urn:oxyflut:schema:capability-traceability:4"
     },
     {
       "name": "platform-contracts",
@@ -33,7 +43,12 @@
     {
       "name": "qualification-lock",
       "superseded": "urn:oxyflut:schema:qualification-lock:4",
-      "current": "urn:oxyflut:schema:qualification-lock:5"
+      "current": "urn:oxyflut:schema:qualification-lock:6"
+    },
+    {
+      "name": "qualification-lock",
+      "superseded": "urn:oxyflut:schema:qualification-lock:5",
+      "current": "urn:oxyflut:schema:qualification-lock:6"
     },
     {
       "name": "raw-measurement",

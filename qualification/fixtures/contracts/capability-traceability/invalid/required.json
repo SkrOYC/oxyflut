@@ -4,7 +4,7 @@
     {
       "capabilityId": "CAP-CMP-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -20,7 +20,7 @@
     {
       "capabilityId": "CAP-CMP-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -36,7 +36,7 @@
     {
       "capabilityId": "CAP-CMP-003",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -52,7 +52,7 @@
     {
       "capabilityId": "CAP-CMP-004",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -68,7 +68,7 @@
     {
       "capabilityId": "CAP-CMP-005",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -84,7 +84,7 @@
     {
       "capabilityId": "CAP-CMP-006",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -100,7 +100,7 @@
     {
       "capabilityId": "CAP-CMP-007",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -116,7 +116,7 @@
     {
       "capabilityId": "CAP-LAY-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/create-custom-controls.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -132,7 +132,7 @@
     {
       "capabilityId": "CAP-LAY-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/create-custom-controls.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -148,7 +148,7 @@
     {
       "capabilityId": "CAP-SCR-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/create-custom-controls.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -164,7 +164,7 @@
     {
       "capabilityId": "CAP-SCR-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/create-custom-controls.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -180,7 +180,7 @@
     {
       "capabilityId": "CAP-REN-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/create-custom-controls.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -196,7 +196,7 @@
     {
       "capabilityId": "CAP-REN-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/create-custom-controls.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -212,7 +212,7 @@
     {
       "capabilityId": "CAP-REN-003",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/create-custom-controls.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -228,7 +228,7 @@
     {
       "capabilityId": "CAP-AST-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -244,7 +244,7 @@
     {
       "capabilityId": "CAP-AST-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -260,7 +260,7 @@
     {
       "capabilityId": "CAP-AST-003",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -276,7 +276,7 @@
     {
       "capabilityId": "CAP-AST-004",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -292,7 +292,7 @@
     {
       "capabilityId": "CAP-VIEW-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/run-independent-windows.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -308,7 +308,7 @@
     {
       "capabilityId": "CAP-VIEW-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/run-independent-windows.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -324,7 +324,7 @@
     {
       "capabilityId": "CAP-VIEW-003",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/run-independent-windows.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -340,7 +340,7 @@
     {
       "capabilityId": "CAP-VIEW-004",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/run-independent-windows.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -356,7 +356,7 @@
     {
       "capabilityId": "CAP-VIEW-005",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/verify-interface-headlessly.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -372,7 +372,7 @@
     {
       "capabilityId": "CAP-REC-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/run-independent-windows.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -388,7 +388,7 @@
     {
       "capabilityId": "CAP-INP-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -404,7 +404,7 @@
     {
       "capabilityId": "CAP-INP-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -420,7 +420,7 @@
     {
       "capabilityId": "CAP-FOC-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -436,7 +436,7 @@
     {
       "capabilityId": "CAP-TXT-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -452,7 +452,7 @@
     {
       "capabilityId": "CAP-TXT-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -468,7 +468,7 @@
     {
       "capabilityId": "CAP-TXT-003",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -484,7 +484,7 @@
     {
       "capabilityId": "CAP-IME-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -500,7 +500,7 @@
     {
       "capabilityId": "CAP-CLP-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -516,7 +516,7 @@
     {
       "capabilityId": "CAP-I18N-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -532,7 +532,7 @@
     {
       "capabilityId": "CAP-SEM-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -548,7 +548,7 @@
     {
       "capabilityId": "CAP-SEM-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/deliver-accessible-text-editing.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -564,7 +564,7 @@
     {
       "capabilityId": "CAP-PLT-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -580,7 +580,7 @@
     {
       "capabilityId": "CAP-OS-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -596,7 +596,7 @@
     {
       "capabilityId": "CAP-OS-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/build-desktop-interface.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -612,7 +612,7 @@
     {
       "capabilityId": "CAP-TST-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/verify-interface-headlessly.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -628,7 +628,7 @@
     {
       "capabilityId": "CAP-TST-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/verify-interface-headlessly.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -644,7 +644,7 @@
     {
       "capabilityId": "CAP-TST-003",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/verify-interface-headlessly.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -660,7 +660,7 @@
     {
       "capabilityId": "CAP-TST-004",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/verify-interface-headlessly.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -676,7 +676,7 @@
     {
       "capabilityId": "CAP-DST-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -692,7 +692,7 @@
     {
       "capabilityId": "CAP-SEC-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -708,7 +708,7 @@
     {
       "capabilityId": "CAP-DIA-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/diagnose-local-failures.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -724,7 +724,7 @@
     {
       "capabilityId": "CAP-DIA-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/diagnose-local-failures.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -740,7 +740,7 @@
     {
       "capabilityId": "CAP-DIA-003",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/diagnose-local-failures.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -756,7 +756,7 @@
     {
       "capabilityId": "CAP-DIA-004",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/diagnose-local-failures.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -772,7 +772,7 @@
     {
       "capabilityId": "CAP-SUB-001",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -788,7 +788,7 @@
     {
       "capabilityId": "CAP-SUB-002",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -804,7 +804,7 @@
     {
       "capabilityId": "CAP-SUB-003",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "bindings": [
         {
           "contract": "contracts/example",
@@ -820,7 +820,7 @@
     {
       "capabilityId": "CAP-SUB-004",
       "crate": "oxyflut-qualification",
-      "architectureFlow": ".constitution/architecture/flows/cap-tst-001.md",
+      "architectureFlow": ".constitution/architecture/flows/qualify-rendering-substrate.md",
       "bindings": [
         {
           "contract": "contracts/example",
