@@ -48,4 +48,24 @@ tickets:
       - create-custom-controls
       - deliver-accessible-text-editing
     certainty: assumed
-    status: planned
+    status: done
+closeout:
+  tickets_completed: [OXY-AD001]
+  tickets_deferred: []
+  points_completed: 1
+  spec_patches: []
+  changelog_entries: []
+  candidate_terms: []
+  routed_upstream: []
+  follow_ups: []
+  settled: []
+  actuals:
+    diff_lines: 285
+    files_touched: 7
+    milestones: 1
+    review_rounds: 1
+    measured_at: 2026-12-01
+    per_ticket:
+      - id: OXY-AD001
+        diff_lines: 285
+        review_rounds: 1

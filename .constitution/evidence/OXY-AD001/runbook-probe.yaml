@@ -1,0 +1,142 @@
+ticket: OXY-AD001
+mode: runbook_probe
+recorded_at: "2026-12-01T07:27:57Z"
+base_commit: "27a004f46b69bd1ff0a45ef4641901e8352a59b1"
+implementation_commit: "19d14d0242ced45bac4d3a8afc33edfabf9b407c"
+worktree: "/home/oscar/GitHub/oxyflut/.worktrees/EPIC-AD"
+environment:
+  cargo: "cargo 1.98.0 (797e8a9bc 2026-08-05)"
+  rustc: "rustc 1.98.0 (88d9e12ae 2026-08-18)"
+  cargo_deny: "cargo-deny 0.20.2"
+input_digests_sha256:
+  Cargo.lock: "708026cf1c0f828d688b5f10ce616868c034ad1a7802b63d2b91f57bd26dbf11"
+  crates/oxyflut/Cargo.toml: "81799e57293e3339eeba7dac97960869e80569ba08f529f18fa47f2c64fb35c4"
+  crates/oxyflut-runtime/Cargo.toml: "004d6258c91801930d374ff91e892c05ddee64746e89f6cf51b0c46fb1eafd10"
+  crates/oxyflut-layout/Cargo.toml: "419175161c40da65cd292271848c7c0af927615f1e7b8f4795c1cb08ce4a821e"
+  crates/oxyflut-text/Cargo.toml: "5c6a8f219eb9ff772cdacb71c989edb7e898933ab7c78db738f1e3183b253db9"
+metadata_probe:
+  command: "cargo +1.98.0 metadata --format-version 1 --locked --offline"
+  exit_status: 0
+  stderr: ""
+  direct_dependencies:
+    - package: oxyflut-runtime
+      dependency: slotmap
+      kind: normal
+      requirement: "=1.1.1"
+      source: "registry+https://github.com/rust-lang/crates.io-index"
+      uses_default_features: false
+      features: []
+    - package: oxyflut-runtime
+      dependency: proptest
+      kind: dev
+      requirement: "=1.11.0"
+      source: "registry+https://github.com/rust-lang/crates.io-index"
+      uses_default_features: false
+      features: ["std"]
+    - package: oxyflut-layout
+      dependency: proptest
+      kind: dev
+      requirement: "=1.11.0"
+      source: "registry+https://github.com/rust-lang/crates.io-index"
+      uses_default_features: false
+      features: ["std"]
+    - package: oxyflut-text
+      dependency: unicode-segmentation
+      kind: normal
+      requirement: "=1.13.3"
+      source: "registry+https://github.com/rust-lang/crates.io-index"
+      uses_default_features: false
+      features: []
+  facade_workspace_links:
+    - dependency: oxyflut-runtime
+      requirement: "=0.1.0"
+      source: null
+      path: "crates/oxyflut-runtime"
+    - dependency: oxyflut-layout
+      requirement: "=0.1.0"
+      source: null
+      path: "crates/oxyflut-layout"
+    - dependency: oxyflut-scene
+      requirement: "=0.1.0"
+      source: null
+      path: "crates/oxyflut-scene"
+    - dependency: oxyflut-diagnostics
+      requirement: "=0.1.0"
+      source: null
+      path: "crates/oxyflut-diagnostics"
+    - dependency: oxyflut-text
+      requirement: "=0.1.0"
+      source: null
+      path: "crates/oxyflut-text"
+    - dependency: oxyflut-platform
+      requirement: "=0.1.0"
+      source: null
+      path: "crates/oxyflut-platform"
+lockfile_probe:
+  exact_packages:
+    - name: proptest
+      version: "1.11.0"
+      lockfile_occurrences: 1
+      checksum: "4b45fcc2344c680f5025fe57779faef368840d0bd1f42f216291f0dc4ace4744"
+    - name: slotmap
+      version: "1.1.1"
+      lockfile_occurrences: 1
+      checksum: "bdd58c3c93c3d278ca835519292445cb4b0d4dc59ccfdf7ceadaab3f8aeb4038"
+    - name: unicode-segmentation
+      version: "1.13.3"
+      lockfile_occurrences: 1
+      checksum: "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
+  facade_lock_dependencies:
+    - oxyflut-diagnostics
+    - oxyflut-layout
+    - oxyflut-platform
+    - oxyflut-runtime
+    - oxyflut-scene
+    - oxyflut-text
+  no_further_lockfile_edit: true
+focused_command_results:
+  - command: "cargo +1.98.0 deny check licenses bans sources"
+    exit_status: 0
+    output_excerpt: "bans ok, licenses ok, sources ok"
+  - command: "cargo +1.98.0 test -p oxyflut-runtime --all-features"
+    exit_status: 0
+    output_excerpt: "unit tests: ok (0 passed, 0 failed); doc-tests: ok (0 passed, 0 failed)"
+  - command: "cargo +1.98.0 test -p oxyflut-layout --all-features"
+    exit_status: 0
+    output_excerpt: "unit tests: ok (0 passed, 0 failed); doc-tests: ok (0 passed, 0 failed)"
+  - command: "cargo +1.98.0 test -p oxyflut-text --all-features"
+    exit_status: 0
+    output_excerpt: "unit tests: ok (0 passed, 0 failed); doc-tests: ok (0 passed, 0 failed)"
+  - command: "cargo +1.98.0 test -p oxyflut --all-features"
+    exit_status: 0
+    output_excerpt: "facade compiled with all six linked crates; unit tests: ok (0 passed, 0 failed); doc-tests: ok (0 passed, 0 failed)"
+  - command: "cargo +1.98.0 test -p xtask workspace_direct_dependencies_use_allowed_stack_pins"
+    exit_status: 0
+    output_excerpt: "tests::workspace_direct_dependencies_use_allowed_stack_pins ... ok; 1 passed, 178 filtered"
+final_gate_results:
+  - command: contracts-validate
+    exit_status: 0
+    output_excerpt: "schema, instance, exact-set, registry, digest, readiness, promotion, rust-contract, c-cpp-header, binding, symbol, and layout checks ok"
+  - command: fmt-check
+    exit_status: 0
+    output_excerpt: "cargo fmt reported no diff"
+  - command: clippy-check
+    exit_status: 0
+    output_excerpt: "Finished dev profile; no warnings"
+  - command: test-all
+    exit_status: 0
+    output_excerpt: "32 test-result groups ok, including 178 xtask unit tests passed and 0 failed"
+  - command: docs-check
+    exit_status: 0
+    output_excerpt: "All matched files use Prettier code style!"
+  - command: deny-check
+    exit_status: 0
+    output_excerpt: "bans ok, licenses ok, sources ok"
+acceptance_confirmation:
+  manifests_distinguish_dependency_roles: true
+  exact_lockfile_versions_without_substitution: true
+  six_facade_workspace_links_resolve: true
+  cargo_deny_metadata_and_crate_tests_pass_without_lockfile_edit: true
+notes:
+  - "The facade sibling links carry exact local =0.1.0 requirements because versionless path requirements are denied as wildcards by cargo-deny; the links remain source-less workspace path dependencies."
+  - "A first test-all attempt failed only because its own log was being written beneath .constitution while the lock_status_never_mutates_qualification_inputs test hashed that directory. The retry captured output outside the repository and passed without source or manifest changes; this probe records the passing run."
