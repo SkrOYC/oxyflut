@@ -13,7 +13,7 @@ The meters in this file apply to every eligible substrate candidate. Before meas
 | CON-SIZE-001 | Compressed canonical unsigned runtime payload. | Direct byte count of the reproducible release archive, excluding application assets and separate debug symbols. | At most 75 MiB. | At least 30% headroom. | More than 75 MiB on any Tier 1 environment. |
 | CON-SIZE-002 | Installed canonical unsigned runtime payload. | Sum of regular-file payload bytes from the canonical manifest. | At most 300 MiB. | At least 30% headroom. | More than 300 MiB on any Tier 1 environment. |
 
-The numeric common-case node-visit limit for CAP-LAY-001 remains a gating known unknown until the prequalification lock binds candidate and environment identities and the 48-tuple timing probe supplies schema-valid evidence under CON-PERF-001 on unblocked reference hardware.
+The numeric common-case node-visit limit for CAP-LAY-001 remains a candidate-implementation gate until the null-substrate suite passes on the Linux Wayland reference session. The readiness suite must bind its six passing corpus fixtures and reference identities to an immutable prequalification lock. Each entered candidate and environment must still pass CAP-LAY-001 and CON-PERF-001 with candidate evidence, including applicable paint-submission time. See [Layout-cap prequalification](../tech-spec/adrs/ADR-0011-environment-sequenced-readiness.md#layout-cap-prequalification).
 
 ## Rendering and recovery constraints
 

@@ -3,7 +3,7 @@
 - **Status:** Active.
 - **Total effort:** 19 points.
 - **Plane:** Qualification.
-- **Disjointness:** This epic owns `oxyflut-substrate`, `oxyflut-substrate-engine`, `native/engine-bridge`, `xtask/src/commands/candidate.rs`, and `qualification/probes/`. Epic E excludes those paths, and Epic G owns the shared application-runtime crates.
+- **Disjointness:** This epic owns `oxyflut-substrate`, `oxyflut-substrate-engine`, `native/engine-bridge`, `xtask/src/commands/candidate.rs`, `xtask/src/commands/probe.rs`, and `qualification/probes/`. Epic E excludes those paths, and Epic G owns the shared application-runtime crates.
 - **Boundary:** The integrated substrate candidate enters the frozen suite first. This epic does not produce a final selection, comparable measurement, or a focused-candidate adapter.
 
 ## Tickets
@@ -89,23 +89,25 @@ Native contract tests accept the supported ABI prefix and reject incompatible or
 - **Scope (In-Scope Files):**
   - `crates/oxyflut-substrate-engine/`
   - `qualification/probes/`
+  - `xtask/src/commands/probe.rs`
 - **Scope (Out-of-Scope Files):**
   - `crates/oxyflut-substrate/`, `native/engine-bridge/`, `crates/oxyflut-platform/`, `xtask/src/commands/candidate.rs`, every other crate, and every file owned by Epic E or Epic G (don't touch).
-- **Verification Command:** `cargo +1.98.0 run -p xtask -- probe --candidate CANDIDATE --environment ENVIRONMENT`
-- **Expected Success Output:** `exit 0` after replacing `CANDIDATE` with `integrated` and `ENVIRONMENT` with `wayland`.
+- **Verification Command:** `cargo +1.98.0 run -p xtask -- probe --candidate integrated --environment wayland --smoke present-frame`
+- **Expected Success Output:** `exit 0` after exactly one normalized presentation acknowledgment.
 - **STOP Conditions:**
   - "STOP if a public type or function would be needed that `contracts/oxyflut-public.rs` does not define; route the gap to Stage 3."
   - "STOP if the normalized Platform integration interface needs an undeclared callback, timestamp, or ownership rule; route the gap to Stage 3."
-- **Description:** Use the bridge to create a runtime, view, and presentation mechanism, submit one scene, and consume the normalized Platform integration interface from OXY-G007. Timing observations from this probe are diagnostics only. Do not record a CON-* meter value, benchmark row, eligibility result, score, or lock binding.
+- **Description:** Implement the Stage 3 `present-frame` smoke mode in `probe.rs`. Verify the Wayland candidate-implementation gate and execute the owned smoke harness. Use the bridge to create a runtime, view, and presentation mechanism. Submit one scene and consume the normalized Platform integration interface from OXY-G007. Record timing only as diagnostics. Leave the frozen full-matrix probe pending qualification harness implementation.
 - **Acceptance:**
   - **Mode:** gherkin
   - **Evidence:**
 
 ```text
 Given a ready Wayland integrated artifact and a normalized callback receiver
-When the probe creates a runtime and view and submits one scene
+When the present-frame smoke command creates a runtime and view and submits one scene
 Then the adapter receives one normalized presentation acknowledgement for that frame
 And the probe retains any timing observation as diagnostics without a meter, benchmark, eligibility, score, or lock binding
+And an unavailable Wayland gate, unsupported smoke target, or missing acknowledgement fails the command
 ```
 
 #### OXY-F005 Render surfaceless pixels through the integrated adapter
@@ -116,14 +118,14 @@ And the probe retains any timing observation as diagnostics without a meter, ben
 - **Category:** Feature-Evolution
 - **Scope (In-Scope Files):**
   - `crates/oxyflut-substrate-engine/`
-  - `qualification/probes/`
+  - `crates/oxyflut-substrate-engine/tests/surfaceless.rs`
 - **Scope (Out-of-Scope Files):**
   - `crates/oxyflut-substrate/`, `native/engine-bridge/`, `xtask/src/commands/candidate.rs`, every other crate, and every file owned by Epic E or Epic G (don't touch).
-- **Verification Command:** `cargo +1.98.0 test -p CRATE --all-features`
-- **Expected Success Output:** `exit 0` after replacing `CRATE` with `oxyflut-substrate-engine`.
+- **Verification Command:** `cargo +1.98.0 test -p oxyflut-substrate-engine --all-features --test surfaceless -- --exact renders_without_display_services`
+- **Expected Success Output:** `exit 0` and one passing `renders_without_display_services` test.
 - **STOP Conditions:**
   - "STOP if surfaceless output creates a window, contacts an interactive display service, or needs a public type absent from `contracts/oxyflut-public.rs`; route the gap to Stage 3."
-- **Description:** Implement CAP-VIEW-005 through the integrated adapter by recording and rendering one scene to owned pixels without a top-level window or interactive-display connection.
+- **Description:** Implement CAP-VIEW-005 through the integrated adapter by recording and rendering one scene to owned pixels without a top-level window or interactive-display connection. Add the `surfaceless` integration test target to exercise the adapter with a bridge that detects display-service calls.
 - **Acceptance:**
   - **Mode:** gherkin
   - **Evidence:**

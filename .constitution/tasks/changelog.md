@@ -14,16 +14,18 @@ All notable changes to the Stage 4 execution plan appear in this file.
 ### Changed
 
 - Split the readiness landings into checklist-ordered tickets, including the external-fixture, approved baseline, lock v6, provisional-selection, layout-cap, workload-schema, and final-digest dependencies.
-- Applied sequential Wayland-then-X11 candidate-adapter readiness, the one-candidate assessor rule, and per-environment lock-status commands planned for lock v6.
+- Scheduled independent Wayland and X11 capture and readiness milestones in qualification order. The integrated Wayland adapter depends on the Wayland gate.
 - Applied the Stage 3 target structure for `qualification/evidence/` and the distinct `INPUT_PATH` and `OUTPUT_PATH` baseline-publication placeholders.
-- Recomputed the active backlog to 131 points and the 43-point critical path through the equal `OXY-E006` or `OXY-E007` and `OXY-E017` or `OXY-E023` branches, `OXY-E020`, `OXY-E008`, `OXY-F003`, `OXY-F004`, and `OXY-F005`.
+- Recomputed the active backlog to 136 points and six equal 49-point critical paths through the validated layout suite, Wayland readiness, and integrated adapter smoke and surfaceless checks.
 - macOS and Windows reference hardware remain blocked, the focused substrate candidate remains conditional on the first-environment hard-gate trigger, and comparable measurement, selection evidence, and production delivery remain deferred.
 
 ### Fixed
 
-- Made `OXY-E006` capture and freeze the Linux minimum-version floors, then clear the matching two Linux minimum-version KU strings only with capture evidence.
-- Made `OXY-E024` create the eight `qualification/staged/workload/<field>.json` documents after the workload-input schema and v6 lock land.
-- Marked the D15 layout-prequalification command as a Stage 3 contract missing until `OXY-E010` lands it in both layout tickets.
+- Made `OXY-E011` migrate the active v6 lock, its consumers, fixtures, and digest bindings together. Assigned typed Linux captures and their evidence paths to `OXY-E006` and `OXY-E027`.
+- Made `OXY-E024` publish and validate the eight workload documents and referenced bytes before `OXY-G008` can use the release flags.
+- Set the layout readiness matrix to six Wayland null-substrate runs. Added the planned generation and validation entry points and the archived lock handoff to `OXY-E008`.
+- Assigned a one-frame Wayland smoke command and a surfaceless integration test to `OXY-F004` and `OXY-F005`.
+- Scheduled active-version rebinding, entered-candidate evidence and snapshot lineage checks, and the final digest freeze after the planned readiness writes.
 - Corrected consumer dependencies for lock fields, version migration, ABI artifacts, and final evidence digests.
 - Removed duplicate `OXY-E004` ownership: `OXY-E019` retains ABI regeneration, `OXY-E020` retains T6 version migration, and `OXY-E025` owns T8.6 evidence-digest freezing.
 

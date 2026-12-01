@@ -63,7 +63,7 @@ A removed key follows the OXY-G001 teardown path exactly once.
 
 - **Type:** Feature
 - **Effort:** 5
-- **Dependencies:** OXY-G001
+- **Dependencies:** OXY-E014, OXY-G001
 - **Category:** Feature-Evolution
 - **Scope (In-Scope Files):**
   - `crates/oxyflut-layout/**`
@@ -194,10 +194,11 @@ Contract tests serialize reentrant callback intake, normalize each declared even
 
 - **Type:** Feature
 - **Effort:** 3
-- **Dependencies:** OXY-E010, OXY-E015, OXY-E022, OXY-G003
+- **Dependencies:** OXY-E006, OXY-E010, OXY-E020, OXY-E022, OXY-E024, OXY-G003
 - **Category:** Perf
 - **Scope (In-Scope Files):**
   - `crates/oxyflut-layout/`
+  - `crates/oxyflut-layout/examples/layout_prequalification.rs`
   - `qualification/evidence/layout-prequalification/`
 - **Scope (Out-of-Scope Files):**
   - Candidate adapter crates, `native/engine-bridge/`, `qualification/probes/`, and every file owned by Epic F (don't touch).
@@ -206,11 +207,11 @@ Contract tests serialize reentrant callback intake, normalize each declared even
 - **STOP Conditions:**
   - "STOP if `thinkpadp14s` cannot supply the required reference-host identity or if the null-substrate evidence fails schema or lock validation; retain layoutVisitCap as a KU."
   - "STOP if the suite needs a candidate adapter or a paint-submission value for the null substrate; route the gap to Stage 3."
-- **Description:** The Stage 3 command contract is `cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock LOCK_PATH --corpus CORPUS_PATH --suite-schema SUITE_SCHEMA_PATH --suite SUITE_PATH --output RESULT_PATH`; it is missing until OXY-E010 lands it. Run the layout prequalification suite from `oxyflut-layout` with a null substrate on the Linux reference host. Store the result in `qualification/evidence/layout-prequalification/`, a subdirectory of the `qualification/evidence/` target structure in Stage 3 guidelines. Record ordinary visits, attempted ordinary visits, intrinsic queries, and application-owned layout time as substrate-independent evidence. Record paint-submission time as not applicable for the null substrate. Produce the layoutVisitCap binding input without recording a CON-* meter value, benchmark row, comparative score, or selection result.
+- **Description:** Add and run `cargo +1.98.0 run -p oxyflut-layout --release --locked --example layout_prequalification -- --lock LOCK_PATH --corpus CORPUS_PATH --suite SUITE_PATH` on `thinkpadp14s`. Archive the schema-valid v6 snapshot with frozen source, Wayland capture, and release-flag identities before running. Store the snapshot, run manifests, records, suite, and result in `qualification/evidence/layout-prequalification/`. Validate against the archive with the OXY-E010 command. Publish the binding input for OXY-E008 and leave the active lock to that ticket.
 - **Acceptance:**
   - **Mode:** runbook_probe
   - **Evidence:**
 
 ```text
-The layout-prequalification command accepts the null-substrate suite with the declared Linux reference-host identity. The emitted evidence binds the corpus, counting rules, ordinary visits, attempted ordinary visits, intrinsic queries, application-owned layout time, and not-applicable paint-submission field. Lock validation accepts the layoutVisitCap binding input and rejects an absent, mismatched, or candidate-adapter-derived substitute.
+The owned runner produces six Wayland null-substrate runs. The validator accepts their archived snapshot and recomputes the corpus counters and exact timing threshold with null paint. The resulting cap evidence resolves to the archive by path and digest and contains no candidate measurement or selection record.
 ```

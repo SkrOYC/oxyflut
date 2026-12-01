@@ -1,10 +1,12 @@
 # Epic E: Specification landings and Linux readiness
 
 - **Status:** Active.
-- **Total effort:** 80 points.
+- **Total effort:** 85 points.
 - **Plane:** Qualification.
 - **Disjointness:** This epic owns the listed qualification specifications, fixtures, evidence, lock inputs, and `xtask` files. It excludes `xtask/src/commands/candidate.rs`, `xtask/src/commands/probe.rs`, `qualification/probes/`, candidate adapter crates, and shared application-runtime crates.
 - **Boundary:** This epic lands the nonblocked reconciliation checklist rows and prepares per-environment candidate-adapter readiness. It does not collect comparative measurements, select a rendering substrate, or promote Phase 3B.
+
+Every ticket that changes the active lock also owns the affected current synthetic references and digest sidecars under `qualification/fixtures/`. Refresh those references in the same change and preserve the bytes of historical evidence and immutable snapshots. Run `contracts validate` and the affected fixture tests after each active lock write.
 
 ## Tickets
 
@@ -51,13 +53,13 @@ POLICY_FIELDS, KNOWN_UNKNOWN_BINDINGS, candidate_report_lines_are_stable_and_con
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if a physical contract-test location or typed evidence reference lacks an approved Stage 3 definition; route the gap to Stage 3."
-- **Description:** Apply T1.1 and T1.6. Add the approved traceability, promotion-evidence, raw-measurement, and environment-inventory shapes before their instances and assertions land.
+- **Description:** Apply the remaining T1.1 changes. Land the approved traceability, promotion-evidence, raw-measurement, and ingress-inventory shapes with any affected active fixtures. OXY-E011 owns the v6 lock's environment-inventory binding for T1.6.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-discover_contract_instances validates self-declared raw measurements and traceability contract-test locations. POLICY_FIELDS and LOCK_SCHEMA validate the typed environment inventory.
+discover_contract_instances validates self-declared raw measurements and traceability contract-test locations. The ingress-inventory fixture corpus passes.
 ```
 
 #### OXY-E003 Land semantic-role schemas and fixture corpora
@@ -78,7 +80,7 @@ discover_contract_instances validates self-declared raw measurements and traceab
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if the schema and fixture-directory sets cannot land together; route the gap to Stage 3."
-- **Description:** Apply T1.2 and T2.1 as one coupled schema and corpus migration. Add schema-valid and schema-invalid registry and snapshot fixtures with expected sidecars.
+- **Description:** Apply T1.2 and T2.1 as one schema and corpus migration. Add valid and invalid registry and snapshot fixtures with expected sidecars. Advance the schema count from 18 to 20.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
@@ -115,7 +117,7 @@ run_fixture_corpus accepts the semantic-role registry and snapshot directory set
 external-contracts verify accepts each expected macOS, Wayland, and X11 fixture set only when every regular fixture has a valid sidecar. The validator rejects a missing sidecar, a mismatched sibling digest, an extra fixture, a missing fixture, a noncanonical retrieval URL, or incomplete license data.
 ```
 
-#### OXY-E006 Capture Linux reference-environment projections
+#### OXY-E006 Capture the Wayland reference-environment projection
 
 - **Type:** Chore
 - **Effort:** 3
@@ -123,28 +125,36 @@ external-contracts verify accepts each expected macOS, Wayland, and X11 fixture 
 - **Category:** DX
 - **Scope (In-Scope Files):**
   - `qualification/fixtures/environments/wayland/`
-  - `qualification/fixtures/environments/x11/`
+  - `qualification/fixtures/environments/wayland-*/`
+  - `qualification/evidence/environments/wayland/`
   - `qualification/tools/native-contract-toolchain.json`
   - `.constitution/tech-spec/contracts/qualification-lock.json`
+  - `.constitution/tech-spec/data-models/qualification-lock.schema.json`
+  - `qualification/fixtures/contracts/qualification-lock/`
+  - `crates/oxyflut-qualification/src/environment.rs`
+  - `xtask/src/commands/environment/linux.rs`
+  - `xtask/src/commands/environment/linux_tests.rs`
+  - `xtask/src/commands/environment/wayland.rs`
   - `xtask/src/commands/environment/mod.rs`
+  - `xtask/src/contracts/readiness.rs`
   - `xtask/src/commands/lock.rs`
   - `xtask/src/commands/lock_tests.rs`
   - `crates/oxyflut-qualification/src/readiness.rs`
 - **Scope (Out-of-Scope Files):**
   - `qualification/fixtures/environments/macos/`, `qualification/fixtures/environments/windows/`, `xtask/src/commands/candidate.rs`, `xtask/src/commands/probe.rs`, `qualification/probes/`, candidate adapter crates, and shared application-runtime crates (don't touch).
-- **Verification Command:** `cargo +1.98.0 run -p xtask -- environment inspect --environment ENVIRONMENT --output PATH`
-- **Expected Success Output:** `exit 0` for the Wayland and X11 captures.
+- **Verification Command:** `devenv shell -- nix shell github:NixOS/nixpkgs/56c02bc00adcf003215cc4bd996d6efaf4cff188#wayland-utils --command cargo +1.98.0 run -p xtask -- environment inspect --environment wayland --output qualification/evidence/environments/wayland/projection.json`
+- **Expected Success Output:** `exit 0`, `projection.json` and `projection.inventory.json`, followed by a successful `contracts validate` check of their v6 lock binding.
 - **STOP Conditions:**
   - "STOP if a capture is not from `thinkpadp14s`, or if it lacks a Nix system-closure digest; do not substitute an Ubuntu package snapshot."
-  - "STOP if a required observed Wayland compositor, protocol, or interface version or X11 server or protocol version is absent; retain its Linux minimum-version KU rather than claim a lower floor."
+  - "STOP if a required observed Wayland compositor, protocol, or interface version is absent. Keep the Wayland minimum-version requirement open."
   - "STOP if a resolved tool lacks an exact matching record in `qualification/tools/native-contract-toolchain.json`; retain the gate as open."
-- **Description:** Apply T3.3c. Capture the Wayland and X11 projections from `thinkpadp14s`, bind `systemPackageLockDigest` from the `/run/current-system` `narHash`, and preserve the NixOS, AMD Renoir, Hyprland, Xwayland, Xvfb, and session-family-risk fields required by the technical stack. Capture each environment's `minimumVersion` once and freeze the observed version set as its floor: the Wayland compositor and advertised protocol and interface versions, and the X11 Xwayland and Xvfb server versions and X protocol version. Clear the two Linux minimum-version KU strings only with their matching capture evidence.
+- **Description:** Apply the Wayland part of T3.3c after OXY-E011 migrates the active lock. Capture typed compositor, protocol, and complete advertised interface versions on `thinkpadp14s`. Preserve the NixOS, AMD Renoir, and Hyprland identities. Record the NixOS system-closure `narHash` from `nix path-info --json /run/current-system` in the companion inventory and bind its SHA-256 as `systemPackageLockDigest`. Freeze the observed Wayland version set as `minimumVersion` after the v6 validation passes. Clear only the Wayland minimum-version requirement. Update the v6 shape, fixtures, and readers together if the collector requires additional typed fields.
 - **Acceptance:**
   - **Mode:** hitl_sil
   - **Evidence:**
 
 ```text
-Run environment inspect with environment=wayland and environment=x11 and a locked repository-relative PATH. Each accepted projection records the required reference-environment identities, Nix system-closure digest, and frozen observed minimum-version floor. The Wayland capture records its compositor and advertised protocol and interface versions. The X11 capture records its Xwayland and Xvfb server versions and X protocol version. The matching two Linux minimum-version KU strings clear only when this evidence validates. validate_lock_environment_projection rejects missing identity fields and unclassified tools.
+validate_lock_environment_projection accepts the Wayland projection and companion inventory against v6. It rejects missing, partial, or mismatched versions, invalid closure proof, and unclassified tools. The capture clears only the Wayland minimum-version requirement. The X11, macOS, and Windows requirements remain open and all readiness flags stay false.
 ```
 
 #### OXY-E007 Define and publish the approved capability baseline
@@ -175,7 +185,7 @@ Run environment inspect with environment=wayland and environment=x11 and a locke
 baseline validate accepts the approved 52-capability input and the published canonical artifact. The provenance sidecar binds the source and published digests, and lock validation rejects synthetic, unapproved, partial, or mismatched baseline references.
 ```
 
-#### OXY-E008 Set Linux candidate-adapter readiness in declared order
+#### OXY-E008 Set Wayland candidate-adapter readiness
 
 - **Type:** Chore
 - **Effort:** 3
@@ -192,18 +202,18 @@ baseline validate accepts the approved 52-capability input and the published can
   - `crates/oxyflut-qualification/src/readiness.rs`
 - **Scope (Out-of-Scope Files):**
   - `qualification/fixtures/environments/macos/`, `qualification/fixtures/environments/windows/`, `xtask/src/commands/candidate.rs`, `xtask/src/commands/probe.rs`, `qualification/probes/`, candidate adapter crates, and shared application-runtime crates (don't touch).
-- **Verification Command:** `cargo +1.98.0 run -p xtask -- lock status --gate candidate-implementation --environment ENVIRONMENT`
-- **Expected Success Output:** The Wayland command exits `0`; after the Wayland gate is ready, the X11 command exits `0`; the macOS and Windows commands exit `2`.
+- **Verification Command:** `cargo +1.98.0 run -p xtask -- lock status --gate candidate-implementation --environment wayland`
+- **Expected Success Output:** Wayland exits `0`. X11, macOS, and Windows exit `2` while their candidate-implementation gates remain open.
 - **STOP Conditions:**
-  - "STOP if a required Wayland or X11 pre-implementation input remains a KU or has a digest mismatch; do not set that environment's candidateImplementationReady."
+  - "STOP if a required Wayland pre-implementation input remains a KU or has a digest mismatch. Keep the Wayland gate open."
   - "STOP if the readiness change would claim measurementReady, a provisional selection, or a final selection."
-- **Description:** Set `candidateImplementationReady` for Wayland after complete Wayland evidence passes its gate, then set it for X11 after complete X11 evidence passes its gate. The approved baseline, workload inputs, frozen Linux minimum-version floors and projections, external fixtures, lock v6 enforcement, final active specification version, fuzz-corpus and security-patch records, and null-substrate layout-cap evidence are planned prerequisites. `scoringAnchors` and `assessors` do not gate one-candidate provisional selection; they become measurement inputs only if two substrate candidates enter qualification.
+- **Description:** Verify the resolved Wayland prerequisites, including the approved baseline, validated workload, frozen Wayland floor and projection, external fixtures, v6 policy, active specification version, fuzz corpus, security-patch record, and null-substrate result. Verify the cap against its archived lock and compare the inputs already frozen in the active lock. Verify the shared layout and runner revision. Bind that identity and the result, then set `candidateImplementationReady` for Wayland. This gate unblocks OXY-F003 independently of X11 capture and readiness.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-cargo +1.98.0 run -p xtask -- lock status --gate candidate-implementation --environment wayland exits 0 before the matching x11 command exits 0. cargo +1.98.0 run -p xtask -- lock status --gate candidate-implementation --environment macos and the matching windows command exit 2. No environment claims measurementReady or a selection.
+Wayland candidate-implementation status exits 0 with the valid bound cap evidence. X11, macOS, and Windows status exit 2. Tampered, missing, or mismatched cap evidence keeps Wayland open. Every measurement gate remains open.
 ```
 
 #### OXY-E009 Land the accessibility-map schema and corpus migration
@@ -237,7 +247,7 @@ ACCESSIBILITY_MAP_SCHEMA, run_fixture_corpus, discover_contract_instances, and v
 
 - **Type:** Feature
 - **Effort:** 5
-- **Dependencies:** OXY-E002
+- **Dependencies:** OXY-E003
 - **Category:** Feature-Evolution
 - **Scope (In-Scope Files):**
   - `.constitution/tech-spec/data-models/layout-qualification-record.schema.json` (proposed in SPK-B005, not committed)
@@ -249,54 +259,64 @@ ACCESSIBILITY_MAP_SCHEMA, run_fixture_corpus, discover_contract_instances, and v
   - `qualification/fixtures/layout-prequalification/` (proposed in SPK-B005, not committed)
   - `xtask/src/commands/layout_prequalification.rs`
   - `xtask/src/commands/mod.rs`
+  - `xtask/src/contracts/schema.rs`
 - **Scope (Out-of-Scope Files):**
   - `xtask/src/commands/candidate.rs`, `xtask/src/commands/probe.rs`, `qualification/probes/`, candidate adapter crates, and shared application-runtime crates (don't touch).
 - **Verification Command:** `cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock LOCK_PATH --corpus CORPUS_PATH --suite-schema SUITE_SCHEMA_PATH --suite SUITE_PATH --output RESULT_PATH`
 - **Expected Success Output:** `exit 0` for the valid corpus, `exit 1` for every invalid fixture, and one schema-valid suite result at `RESULT_PATH` without mutating the lock.
 - **STOP Conditions:**
   - "STOP if the null-substrate candidate shape or nullable paint-submission field lacks an approved Stage 3 schema definition; route the gap to Stage 3."
-- **Description:** Apply T1.5, T2.3, and T3.4b in one coupled landing. The Stage 3 command contract is `cargo +1.98.0 run -p xtask -- layout-prequalification validate --lock LOCK_PATH --corpus CORPUS_PATH --suite-schema SUITE_SCHEMA_PATH --suite SUITE_PATH --output RESULT_PATH`; it is missing until this ticket lands it. Create the three layout schemas, their schema corpus, and the custom validator. Include the D7 null-substrate candidate, separate ordinary and attempted ordinary visits, intrinsic queries, application-owned layout time, and paint-submission time that is not applicable for the null substrate.
+- **Description:** Apply T1.5, T2.3, T2.5, and T3.4b in one landing. Register the planned `layout-prequalification validate` command. Add the three schemas and their corpora, and advance the schema count from 20 to 23. Classify the custom fixture directory separately from schema corpora. Implement the six-tuple Wayland matrix and the null paint arithmetic in ADR-0011. Exercise the validator with a staged v6-shaped snapshot fixture before E011 migrates the active lock.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-run_fixture_corpus accepts the three layout schema corpora. layout-prequalification validate checks raw-byte digests, corpus-derived counters and outcomes, contiguous transactions, aggregate arithmetic, and complete suite identities while rejecting every invalid custom fixture.
+The schema corpus passes. The custom validator accepts the complete six-tuple reference suite and rejects a missing, duplicate, extra, failed, or mismatched tuple. It rejects unbound snapshot, source, host, flags, or schema bytes, missing frames or transactions, non-null paint, and altered aggregates or percentiles.
 ```
 
 #### OXY-E011 Migrate the qualification lock and its fixture corpus
 
 - **Type:** Feature
 - **Effort:** 5
-- **Dependencies:** OXY-E010
+- **Dependencies:** OXY-E001, OXY-E010
 - **Category:** Correctness
 - **Scope (In-Scope Files):**
+  - `.constitution/tech-spec/contracts/qualification-lock.json`
   - `.constitution/tech-spec/data-models/qualification-lock.schema.json`
   - `qualification/fixtures/contracts/qualification-lock/`
   - `qualification/fixtures/contracts/migration/qualification-lock-v5-to-v6.input.json` (proposed in SPK-B005, not committed)
   - `qualification/fixtures/contracts/migration/qualification-lock-v5-to-v6.expected.json` (proposed in SPK-B005, not committed)
   - `qualification/fixtures/contracts/supersession.json`
+  - `qualification/fixtures/readiness/`
+  - `qualification/fixtures/contracts/readiness/`
+  - `qualification/fixtures/contracts/{ci-invocation,qualification-evidence,raw-measurement}/`
+  - `qualification/fixtures/{measurements,sample-validity}/`
+  - `crates/oxyflut-qualification/src/readiness.rs`
+  - `xtask/src/contracts/{digests,readiness,readiness_tests}.rs`
   - `xtask/src/contracts/schema.rs`
+  - `xtask/src/commands/{environment/mod,lock,lock_tests}.rs`
+  - `xtask/src/toolchain/lock.rs`
 - **Scope (Out-of-Scope Files):**
   - `xtask/src/commands/candidate.rs`, `xtask/src/commands/probe.rs`, `qualification/probes/`, candidate adapter crates, and shared application-runtime crates (don't touch).
 - **Verification Command:** `cargo +1.98.0 run -p xtask -- contracts validate`
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if a lock field, migration pair, or readiness fixture lacks an approved v6 definition; route the gap to Stage 3."
-- **Description:** Apply T1.4, T2.4, and T2.5. Migrate the lock schema and its fixture corpus together, type the layout fields and declared candidate and environment sequence, retain false readiness where evidence is absent, and exclude only the custom layout-prequalification corpus from schema-directory equality.
+- **Description:** Apply T1.4, T1.6, and T2.4 in one digest-reconciled change. Migrate the active lock, schema, v5-to-v6 fixture pair, and dependent readiness, projection, schema, and tool readers together. Rebind the fixtures and sidecars that must resolve the new active lock bytes. Preserve immutable historical evidence with its original lock reference. Type the layout and inventory bindings and both declared sequences. Convert the global version requirements to per-environment requirements in both KU sets. Keep all readiness flags false and preserve unresolved inputs.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-LOCK_SCHEMA, run_fixture_corpus, validate_migration_fixture, and schema_compiles_committed_contract_instances_and_fixture_corpus accept the v6 lock corpus and reject v5 or incomplete layout-field inputs.
+contracts validate and the workspace tests accept the active v6 lock and regenerated fixtures and sidecars. run_fixture_corpus accepts schema-valid v6 fixtures and rejects v5 as an active lock, missing layout fields, and inconsistent environments. validate_migration_fixture maps the preserved v5 input to the expected v6 output with every unresolved environment still open.
 ```
 
 #### OXY-E012 Land semantic-role contracts and the registry artifact
 
 - **Type:** Feature
 - **Effort:** 3
-- **Dependencies:** OXY-E003, OXY-E009
+- **Dependencies:** OXY-E009, OXY-E011
 - **Category:** Feature-Evolution
 - **Scope (In-Scope Files):**
   - `.constitution/tech-spec/contracts/semantic-role-registry.json` (proposed in SPK-B001, not committed)
@@ -306,6 +326,7 @@ LOCK_SCHEMA, run_fixture_corpus, validate_migration_fixture, and schema_compiles
   - `.constitution/tech-spec/contracts/oxyflut-substrate.h`
   - `qualification/fixtures/external-contracts/accessibility/candidate-neutral-role-registry.json` (proposed in SPK-B001, not committed)
   - `qualification/fixtures/external-contracts/accessibility/candidate-neutral-role-registry.json.sha256` (proposed in SPK-B001, not committed)
+  - `xtask/src/contracts/schema.rs`
   - `xtask/src/contracts/traceability/edges.rs`
   - `xtask/src/contracts/traceability/validation.rs`
 - **Scope (Out-of-Scope Files):**
@@ -314,7 +335,7 @@ LOCK_SCHEMA, run_fixture_corpus, validate_migration_fixture, and schema_compiles
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if a generated symbol, registry value, or physical test location differs across the approved contracts; route the gap to Stage 3."
-- **Description:** Apply T3.1, T3.1a, and T7.1. Bind CAP-SEM to the registry, generate matching role definitions in every approved contract, and preserve the candidate-neutral registry artifact and digest outside the upstream-fixture convention.
+- **Description:** Apply T3.1, T3.1a, and T7.1. Bind CAP-SEM to the registry, generate matching role definitions in every approved contract, and preserve the candidate-neutral registry artifact and digest outside the upstream-fixture convention. Advance the committed-instance count from six to seven with the registry instance.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
@@ -389,6 +410,8 @@ The rust-contract family constructs LayoutResult with attempted_ordinary_visits 
   - `qualification/fixtures/readiness/cleared-without-evidence.json`
   - `crates/oxyflut-qualification/src/readiness.rs`
   - `xtask/src/contracts/readiness.rs`
+  - `xtask/src/contracts/readiness_tests.rs`
+  - `xtask/src/toolchain/lock.rs`
   - `xtask/src/commands/lock.rs`
   - `xtask/src/commands/lock_tests.rs`
 - **Scope (Out-of-Scope Files):**
@@ -398,13 +421,13 @@ The rust-contract family constructs LayoutResult with attempted_ordinary_visits 
 - **STOP Conditions:**
   - "STOP if a readiness rule needs an unapproved lock v6 field, fixture, or assertion; route the gap to Stage 3."
   - "STOP if a one-candidate provisional selection would require scoringAnchors or assessors at candidate-implementation readiness; apply the ADR-0011 rule instead."
-- **Description:** Apply T3.3, T3.3a, T3.3b, T3.3d, and T3.3e with D6 and D8. Bind typed policy inputs, validate v6 lock identities, classify resolved tools, and add the Stage 3 CLI contract `lock status --gate candidate-implementation --environment ENVIRONMENT` and `lock status --gate measurement --environment ENVIRONMENT`. Invoke them through `cargo +1.98.0 run -p xtask`; they are missing until this ticket lands. Require `scoringAnchors` and `assessors` at measurement readiness only when two substrate candidates have entered qualification.
+- **Description:** Complete T3.3, T3.3a, T3.3b, T3.3d, and T3.3e against the active v6 lock from OXY-E011. Bind the staged policy inputs and enforce the platform rows applicable to the requested environment and gate. Candidate-implementation status requires the applicable candidate-neutral platform rows. Candidate-dependent evidence stays required at its measurement or qualification gate. Implement per-environment status for `candidate-implementation` and `measurement`. Require `scoringAnchors` and `assessors` at measurement readiness only when two substrate candidates enter qualification.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-candidate_input_issues, measurement_input_issues, POLICY_FIELDS, KNOWN_UNKNOWN_BINDINGS, validate_documents_with_attribution, validate_lock_environment_projection, and lock_tests.rs exact sets enforce the v6 policy. Each per-environment lock-status command returns 0 when ready, 2 when valid but open, and 1 when invalid; without --environment it reports every environment and returns 2 unless every environment is ready.
+A synthetic Wayland-ready fixture remains ready with open later-environment rows and unresolved candidate-only accessibility mapping. The gates reject missing Wayland prerequisites and missing candidate evidence when it becomes applicable. Each status command returns 0 for ready, 2 for valid but open, and 1 for invalid. Without --environment it reports all environments and returns 2 if any gate is open. The active lock remains open.
 ```
 
 #### OXY-E016 Land migration notes, advisory policy, and baseline ownership
@@ -522,18 +545,23 @@ abi_seven_through_ten_fail_before_callbacks_install, validate_interface, layout 
 
 - **Type:** Chore
 - **Effort:** 3
-- **Dependencies:** OXY-E001, OXY-E002, OXY-E003, OXY-E005, OXY-E006, OXY-E007, OXY-E009, OXY-E010, OXY-E011, OXY-E012, OXY-E013, OXY-E014, OXY-E015, OXY-E016, OXY-E017, OXY-E018, OXY-E019, OXY-E023, OXY-E026
+- **Dependencies:** OXY-E001, OXY-E002, OXY-E003, OXY-E005, OXY-E006, OXY-E007, OXY-E009, OXY-E010, OXY-E011, OXY-E012, OXY-E013, OXY-E014, OXY-E015, OXY-E016, OXY-E017, OXY-E018, OXY-E019, OXY-E023, OXY-E024, OXY-E026
 - **Category:** Correctness
 - **Scope (In-Scope Files):**
   - `.constitution/tech-spec/changelog.md`
   - `.constitution/tech-spec/guidelines.md`
   - `.constitution/tech-spec/stack.md`
+  - `.constitution/tech-spec/contracts/{specification-phase,platform-contracts,capability-traceability,qualification-lock}.json`
+  - `qualification/evidence/baselines/`
+  - `qualification/fixtures/{baselines,evidence,measurements,sample-validity}/`
   - `qualification/fixtures/contracts/`
   - `qualification/fixtures/readiness/`
   - `qualification/staged/`
   - `xtask/src/contracts/digests.rs`
   - `xtask/src/contracts/readiness.rs`
+  - `xtask/src/contracts/readiness_tests.rs`
   - `xtask/src/contracts/schema.rs`
+  - `xtask/src/contracts/traceability/{fixtures,tests}.rs`
   - `xtask/src/commands/contracts.rs`
   - `xtask/src/commands/environment/mod.rs`
   - `xtask/src/commands/external_contracts.rs`
@@ -545,13 +573,13 @@ abi_seven_through_ten_fail_before_callbacks_install, validate_interface, layout 
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if the active-version inventory contains an unreviewed occurrence after the migration; reconcile it before regenerating parent digests."
-- **Description:** Apply T6.1-T6.3 after every T1-T5 landing settles. Recount the active-version inventory, migrate every active occurrence, regenerate affected parents and sidecars, update the command and stack version references, and prepend the technical-spec release record.
+- **Description:** Apply T6.1-T6.3 after the active schema, policy, workload, and fixture landings settle. Recount the active `0.15.0` inventory. Migrate the active instances, staged inputs, fixtures, and assertions to `0.16.0`. Preserve immutable historical source bytes, including migration inputs. Regenerate altered leaf bytes first, then their sidecars, referencing parents, and lock bindings in dependency order. Update the command and stack version references and record the completed migration in the technical-spec changelog.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-The active-version inventory has one reviewed value. Active-specification equality, validate_workspace, and digests::validate_workspace accept each regenerated parent and sidecar.
+The active-version inventory records 0.16.0. Historical migration inputs retain their reviewed versions and original digests. contracts validate and workspace tests accept the regenerated parents, sidecars, and fixtures.
 ```
 
 #### OXY-E021 Stage fuzz-corpus and security-patch records
@@ -597,8 +625,8 @@ POLICY_FIELDS and digests::validate_workspace accept only the canonical staged r
 - **Verification Command:** `cargo +1.98.0 run -p xtask -- contracts validate`
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
-  - "STOP if a corpus, counting-rule, or schema digest differs from the approved SPK-B005 bytes; re-freeze the complete dependent set."
-- **Description:** Apply T8.4 after OXY-E011 creates the v6 lock shape. Freeze the layout corpus and counting rules, bind the layout policy references, and retain `layoutVisitCap` as unresolved until OXY-G008 supplies the null-substrate suite evidence.
+  - "STOP if the corpus or counting-rule bytes differ from the approved SPK-B005 inputs, or if the schema digests differ from the revised schemas landed in OXY-E010."
+- **Description:** Apply T8.4 after OXY-E011 migrates the active lock. Freeze the SPK-B005 corpus and counting rules and bind their digests and the revised record, run, and suite schema digests. Keep `layoutVisitCap` unresolved until OXY-G008 supplies the null-substrate result.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
@@ -618,6 +646,7 @@ POLICY_FIELDS and digests::validate_workspace accept the canonical layout artifa
   - `.constitution/tech-spec/data-models/selection-decision.schema.json`
   - `qualification/fixtures/contracts/qualification-evidence/`
   - `qualification/fixtures/contracts/selection-decision/`
+  - `qualification/fixtures/contracts/readiness/production-3b/`
   - `xtask/src/contracts/readiness_promotion.rs`
   - `xtask/src/contracts/readiness_tests.rs`
 - **Scope (Out-of-Scope Files):**
@@ -626,20 +655,20 @@ POLICY_FIELDS and digests::validate_workspace accept the canonical layout artifa
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if a provisional record can promote Phase 3B, remove an untriggered candidate recipe, or require scores for one entered candidate; reject the record."
-- **Description:** Apply the ADR-0011 provisional-selection landing and D6. Migrate qualification evidence to record entered and not-entered environments, migrate selection decisions to record entered, untriggered, and ineligible candidates, and require assessor scores only when two candidates enter and are eligible.
+- **Description:** Apply the ADR-0011 provisional-selection landing and D6. Migrate qualification evidence to distinguish entered and not-entered environments. Require every entered row to cite its immutable measurement-ready lock snapshot. Migrate selection records to cite every entrant and require scores only when two candidates are eligible. Validate all ordered snapshots and common frozen inputs before final selection or promotion.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-Selection and qualification-evidence fixture corpora accept one entered integrated candidate and one untriggered focused candidate with a provisional state. readiness_promotion rejects premature final state, Phase 3B promotion, candidate-recipe removal, missing entered evidence, and inappropriate assessor-score requirements.
+The corpus accepts a one-eligible-candidate provisional outcome and a final outcome with valid ordered snapshots. It accepts an entered ineligible candidate only with cited evidence and requires assessor scores only for two eligible candidates. Promotion rejects premature final status, missing entered evidence, unrelated or out-of-order snapshots, and comparable-input or existing-source drift.
 ```
 
 #### OXY-E024 Define candidate-readiness workload inputs
 
 - **Type:** Feature
 - **Effort:** 3
-- **Dependencies:** OXY-E011, OXY-E026
+- **Dependencies:** OXY-E015, OXY-E026
 - **Category:** Feature-Evolution
 - **Scope (In-Scope Files):**
   - `qualification/staged/workload/referenceApplication.json`
@@ -650,7 +679,10 @@ Selection and qualification-evidence fixture corpora accept one entered integrat
   - `qualification/staged/workload/windowMatrix.json`
   - `qualification/staged/workload/cacheStates.json`
   - `qualification/staged/workload/releaseFlags.json`
+  - `qualification/staged/workload/inputs/`
   - `.constitution/tech-spec/contracts/qualification-lock.json`
+  - `crates/oxyflut-qualification/src/readiness.rs`
+  - `xtask/src/contracts/{digests,readiness,readiness_tests}.rs`
   - `xtask/src/commands/lock_tests.rs`
 - **Scope (Out-of-Scope Files):**
   - `xtask/src/commands/candidate.rs`, `xtask/src/commands/probe.rs`, `qualification/probes/`, candidate adapter crates, and shared application-runtime crates (don't touch).
@@ -658,20 +690,20 @@ Selection and qualification-evidence fixture corpora accept one entered integrat
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if a workload document violates its `workload-input` schema or its lock digest differs; reject the document."
-- **Description:** Produce the eight candidate-readiness workload documents against `workload-input.schema.json`: reference application, scenes, interaction scripts, fonts, assets, window matrix, cache states, and release flags. The lock's eight workload digests bind the SHA-256 values of these documents. Do not record a CON-* meter value, benchmark row, comparative score, or selection result.
+- **Description:** Produce and validate the eight candidate-readiness workload documents. Bind the SHA-256 of each document in the lock. Extend lock validation to verify the expected field, schema, identity, and referenced input bytes and byte count for each document. Produce the release flags before OXY-G008 freezes the layout snapshot.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-Lock validation accepts the eight digest-bound workload documents only when each passes workload-input.schema.json with its required identity. Candidate status reports an incomplete, missing, or mismatched workload input as open without producing measurement or selection evidence.
+Lock validation accepts the complete, typed, digest-bound workload. Missing inputs keep the unclaimed gate open. A mismatched digest, wrong field, malformed schema, or altered referenced byte stream rejects the asserted binding or claimed readiness.
 ```
 
 #### OXY-E025 Land the selection-citation and evidence-digest migrations
 
 - **Type:** Chore
 - **Effort:** 3
-- **Dependencies:** OXY-E020, OXY-E023
+- **Dependencies:** OXY-E020, OXY-E023, OXY-E024, OXY-E028
 - **Category:** Correctness
 - **Scope (In-Scope Files):**
   - `.constitution/tech-spec/adrs/ADR-0010-production-substrate.md`
@@ -682,6 +714,7 @@ Lock validation accepts the eight digest-bound workload documents only when each
   - `qualification/fixtures/contracts/selection-decision/`
   - `qualification/fixtures/contracts/readiness/production-3b/`
   - `xtask/src/contracts/readiness_promotion.rs`
+  - `xtask/src/contracts/readiness_tests.rs`
   - `xtask/src/contracts/digests.rs`
 - **Scope (Out-of-Scope Files):**
   - `xtask/src/commands/candidate.rs`, `xtask/src/commands/probe.rs`, `qualification/probes/`, candidate adapter crates, and shared application-runtime crates (don't touch).
@@ -689,20 +722,20 @@ Lock validation accepts the eight digest-bound workload documents only when each
 - **Expected Success Output:** `exit 0`.
 - **STOP Conditions:**
   - "STOP if transformed selection evidence, its schema, or its digest has not settled; retain the ADR citation and production-3b fixture cascade."
-- **Description:** Apply T8.5 and T8.6 after OXY-E020 completes the active-version migration and the ADR-0011 evidence-schema migration settles. Reconcile the ADR-0010 citation and production-3b fixture cascade only with transformed evidence that passes the migrated schema. Re-freeze the qualification-evidence and selection-decision parents, sidecars, and dependent lock references. This ticket does not promote Phase 3B or claim a final selection.
+- **Description:** Apply T8.5 and T8.6 after the planned Epic E active lock writes and the ADR-0011 evidence migration settle. Reconcile the ADR-0010 citation and production-readiness fixtures using validated transformed evidence. Regenerate changed derived artifacts, sidecars, parents, and active lock references in dependency order. Preserve immutable snapshot bytes and verify the lineage. Keep final selection and Phase 3B promotion pending real qualification evidence.
 - **Acceptance:**
   - **Mode:** contract_test
   - **Evidence:**
 
 ```text
-adr_cites_verified_evidence and digests::validate_workspace accept transformed evidence only when its schema, parent and sidecar digests, dependent lock reference, and citation agree. The checks reject a provisional selection, incomplete Tier 1 evidence, or an unverified transformed artifact as a Phase 3B basis.
+The validators check the transformed schema, verified lineage, active references, digests, and ADR citation together. They reject provisional selection, incomplete Tier 1 evidence, a changed snapshot, and an unrelated or drifted lock lineage as a Phase 3B basis.
 ```
 
 #### OXY-E026 Land the workload-input schema and fixture corpus
 
 - **Type:** Feature
 - **Effort:** 3
-- **Dependencies:** OXY-E003, OXY-E010
+- **Dependencies:** OXY-E012
 - **Category:** Feature-Evolution
 - **Scope (In-Scope Files):**
   - `.constitution/tech-spec/data-models/workload-input.schema.json`
@@ -721,4 +754,63 @@ adr_cites_verified_evidence and digests::validate_workspace accept transformed e
 
 ```text
 run_fixture_corpus accepts the workload-input corpus only when its valid and invalid fixtures conform to workload-input.schema.json. schema_compiles_committed_contract_instances_and_fixture_corpus pins schema_count=24 and instance_count=7.
+```
+
+#### OXY-E027 Capture the X11 reference-environment projection
+
+- **Type:** Chore
+- **Effort:** 3
+- **Dependencies:** OXY-E008
+- **Category:** DX
+- **Scope (In-Scope Files):**
+  - `.constitution/tech-spec/contracts/qualification-lock.json`
+  - `.constitution/tech-spec/data-models/qualification-lock.schema.json`
+  - `qualification/fixtures/contracts/qualification-lock/`
+  - `qualification/fixtures/environments/x11/`
+  - `qualification/fixtures/environments/x11-*/`
+  - `qualification/evidence/environments/x11/`
+  - `qualification/tools/native-contract-toolchain.json`
+  - `crates/oxyflut-qualification/src/{environment,readiness}.rs`
+  - `xtask/src/commands/environment/{linux,linux_tests,mod,x11}.rs`
+  - `xtask/src/commands/lock_tests.rs`
+  - `xtask/src/contracts/readiness.rs`
+- **Scope (Out-of-Scope Files):**
+  - Other environment captures, candidate adapter crates, and shared application-runtime crates (don't touch).
+- **Verification Command:** `devenv shell -- nix shell github:NixOS/nixpkgs/56c02bc00adcf003215cc4bd996d6efaf4cff188#xdpyinfo --command cargo +1.98.0 run -p xtask -- environment inspect --environment x11 --output qualification/evidence/environments/x11/projection.json`
+- **Expected Success Output:** `exit 0`, `projection.json` and `projection.inventory.json`, followed by a successful `contracts validate` check of the new v6 lock binding.
+- **STOP Conditions:**
+  - "STOP if either independent X server observation, the X protocol version, the system-closure proof, or the tool classification is missing or mismatched. Keep the X11 floor open."
+- **Description:** Apply the X11 part of T3.3c. Capture typed Xwayland and Xvfb server versions from their respective displays and the X protocol version on `thinkpadp14s`. Bind the exact `xdpyinfo` tool identity and the NixOS `narHash` proof. Preserve the distinction between interactive Xwayland and headless Xvfb. Freeze the verified X11 floor in the v6 lock and clear only its matching minimum-version requirement.
+- **Acceptance:**
+  - **Mode:** hitl_sil
+  - **Evidence:**
+
+```text
+validate_lock_environment_projection accepts the X11 projection and companion inventory with both server versions, protocol, system closure, and classified tools. Missing or conflicting observations keep X11 open. Wayland remains ready, and the macOS and Windows minimum-version requirements stay open.
+```
+
+#### OXY-E028 Set X11 candidate-adapter readiness
+
+- **Type:** Chore
+- **Effort:** 2
+- **Dependencies:** OXY-E027
+- **Category:** Correctness
+- **Scope (In-Scope Files):**
+  - `.constitution/tech-spec/contracts/qualification-lock.json`
+  - `qualification/fixtures/readiness/`
+  - `xtask/src/commands/lock_tests.rs`
+  - `xtask/src/contracts/readiness_tests.rs`
+- **Scope (Out-of-Scope Files):**
+  - Other environments' captures and candidate adapter crates (don't touch).
+- **Verification Command:** `cargo +1.98.0 run -p xtask -- lock status --gate candidate-implementation --environment x11`
+- **Expected Success Output:** X11 exits `0` after the Wayland gate passes. macOS and Windows exit `2`.
+- **STOP Conditions:**
+  - "STOP if any X11 readiness evidence is missing, does not match the lock, or would require claiming measurement readiness or a selection."
+- **Description:** Set `candidateImplementationReady` for X11 after the X11 inputs and shared layout-cap evidence validate. Starting X11 adapter work also requires the provisional selection from actual Wayland qualification under ADR-0011.
+- **Acceptance:**
+  - **Mode:** contract_test
+  - **Evidence:**
+
+```text
+Wayland and X11 candidate-implementation status exit 0. macOS and Windows candidate-implementation status and all measurement statuses exit 2. An incomplete X11 fixture exits 2 for X11 and leaves Wayland ready.
 ```
