@@ -55,3 +55,67 @@ tickets:
     flows: [diagnose-local-failures]
     certainty: assumed
     status: done
+closeout:
+  tickets_completed: [OXY-V005]
+  tickets_deferred: []
+  points_completed: 3
+  spec_patches: []
+  changelog_entries: []
+  candidate_terms: []
+  routed_upstream: []
+  follow_ups: []
+  code_decisions:
+    - summary: "OXY-V005 implements crate-local OxyError, runtime/view/frame ID, destination, admission, and sink types matching the pinned public contract until OXY-AC001 publishes shared reexports."
+      kind: contract_shape
+      paths:
+        - crates/oxyflut-diagnostics/src/error.rs
+        - crates/oxyflut-diagnostics/src/ids.rs
+        - crates/oxyflut-diagnostics/src/sinks/mod.rs
+      commit: 5a82b797c94868118e59bb6ea155ce68a7455fa1
+    - summary: "Scoped diagnostic IDs serialize as two lowercase zero-padded sixteen-digit hexadecimal halves: correlation scope, colon, bounded generation. Runtime, view, and frame generations are process-unique and expire without reuse."
+      kind: convention
+      paths:
+        - crates/oxyflut-diagnostics/src/ids.rs
+        - crates/oxyflut-diagnostics/src/correlation.rs
+      commit: 5a82b797c94868118e59bb6ea155ce68a7455fa1
+    - summary: "Diagnostic values are a closed scalar model containing only booleans, signed integers, and finite floating-point numbers; strings, bytes, paths, and user-content bodies are unrepresentable in records."
+      kind: contract_shape
+      paths:
+        - crates/oxyflut-diagnostics/src/registry.rs
+        - crates/oxyflut-diagnostics/src/record.rs
+      commit: 5a82b797c94868118e59bb6ea155ce68a7455fa1
+    - summary: "Registry v2.0.0 is embedded as static declarations for all thirteen events, with deterministic field ordering, exact schema versions, closed enum validation, numeric bounds, and fail-closed unknown-name handling."
+      kind: pattern
+      paths:
+        - crates/oxyflut-diagnostics/src/registry.rs
+        - crates/oxyflut-diagnostics/src/record.rs
+      commit: 5a82b797c94868118e59bb6ea155ce68a7455fa1
+    - summary: "Deterministic sampling admits the first numerator positions of every per-event denominator-sized window, and diagnostics.dropped reasons are 1 queue full, 2 sink failure or unavailable, and 3 sampled out."
+      kind: convention
+      paths:
+        - crates/oxyflut-diagnostics/src/sampling.rs
+        - crates/oxyflut-diagnostics/src/counters.rs
+        - crates/oxyflut-diagnostics/src/recorder.rs
+      commit: 5a82b797c94868118e59bb6ea155ce68a7455fa1
+    - summary: "Machine-local file sinks use explicit user authorization or enablement, canonical path checks, a bounded nonblocking record queue, newline-delimited JSON writes on a worker after locks are released, 4096-byte records, and 1 MiB active files with one rotated backup."
+      kind: pattern
+      paths:
+        - crates/oxyflut-diagnostics/src/sinks/admission.rs
+        - crates/oxyflut-diagnostics/src/sinks/file.rs
+        - crates/oxyflut-diagnostics/src/sinks/memory.rs
+      commit: 5a82b797c94868118e59bb6ea155ce68a7455fa1
+    - summary: "Engine-stamped monotonic timestamps are generated and reserved atomically inside the correlation-state lock, while file-sink failure drops are accounted before releasing the state lock that publishes failure."
+      kind: pattern
+      paths:
+        - crates/oxyflut-diagnostics/src/correlation.rs
+        - crates/oxyflut-diagnostics/src/recorder.rs
+        - crates/oxyflut-diagnostics/src/sinks/file.rs
+      commit: 9e3abd3dbe563c039fe96532c3ec29fea6275993
+  settled:
+    - record: architecture/boundaries.yaml#BND-12
+      evidence:
+        kind: repository
+        ref: crates/oxyflut-diagnostics/tests/contract.rs
+        version: 9e3abd3dbe563c039fe96532c3ec29fea6275993
+        date: 2026-12-01
+        note: "Contract tests exercise machine-local admission, bounded nonblocking loss accounting, monotonic bounded-lifetime correlation, privacy-closed scalar records, schema conformance, and all thirteen registry events."
