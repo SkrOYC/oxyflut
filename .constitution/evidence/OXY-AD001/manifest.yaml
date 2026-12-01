@@ -1,0 +1,12 @@
+owner: OXY-AD001
+mode: runbook_probe
+produced:
+  date: 2026-12-01
+  commit: e26849b0693c70e304e0e84e76f1320803b2b1aa
+  command: "cargo +1.98.0 metadata --format-version 1 --locked --offline && cargo +1.98.0 deny check licenses bans sources && cargo +1.98.0 test -p oxyflut-runtime --all-features && cargo +1.98.0 test -p oxyflut-layout --all-features && cargo +1.98.0 test -p oxyflut-text --all-features && cargo +1.98.0 test -p oxyflut --all-features && cargo +1.98.0 test -p xtask workspace_direct_dependencies_use_allowed_stack_pins && contracts-validate && fmt-check && clippy-check && test-all && docs-check && deny-check"
+  host: thinkpadp14s
+result: pass
+files:
+  - path: runbook-probe.yaml
+    role: summary
+pass_criteria: "A later run must resolve exactly one proptest 1.11.0, slotmap 1.1.1, and unicode-segmentation 1.13.3 in Cargo.lock; keep proptest dev-only with default features disabled and only the std feature enabled in oxyflut-runtime and oxyflut-layout; keep slotmap as a normal oxyflut-runtime dependency and unicode-segmentation as a normal oxyflut-text dependency; resolve all six facade links as workspace path packages; and pass cargo metadata, cargo deny, the affected crate tests, the facade test, and the xtask direct-pin test without another lockfile edit."
