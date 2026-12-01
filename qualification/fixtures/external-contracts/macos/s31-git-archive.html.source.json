@@ -4,10 +4,13 @@
   "commit": null,
   "path": "docs/git-archive",
   "retrievalUrl": "https://git-scm.com/docs/git-archive",
-  "license": "GPL-2.0-only",
+  "license": "LicenseRef-git-scm-webpage-composite-license",
+  "licenseNote": "The fixture captures a rendered git-scm webpage as evidence. The git-scm site states that the base site/design and imported reference-manual content are separately licensed, so the webpage capture does not have one canonical SPDX license identity.",
+  "licenseUrl": "https://git-scm.com/site",
   "licenseSource": {
-    "repository": "https://github.com/git/git",
-    "path": "COPYING"
+    "repository": "https://github.com/git/git-scm.com",
+    "path": "content/site/_index.html",
+    "commit": "caed5aae66bec2f15a3ad2afa14afa5ced97f88f"
   },
   "version": null,
   "sha256": "4adc59f156b9b9f05b55558f800214c61087054ed126dcfd76bf007806b9716f"

@@ -341,6 +341,52 @@ fn incomplete_platform_fixture_license_data_is_rejected() -> Result<(), Box<dyn 
 }
 
 #[test]
+fn git_scm_webpage_captures_use_a_truthful_composite_license_ref() -> Result<(), Box<dyn Error>> {
+    let root = workspace_root().map_err(|_| "xtask must remain below the workspace root")?;
+    for file_name in ["s31-git-archive.html", "s32-git-archive.html"] {
+        let sidecar = read_json(&root.join(format!(
+            "qualification/fixtures/external-contracts/macos/{file_name}.source.json"
+        )))?;
+        assert_eq!(
+            sidecar.get("license").and_then(serde_json::Value::as_str),
+            Some("LicenseRef-git-scm-webpage-composite-license")
+        );
+        assert_eq!(
+            sidecar
+                .get("licenseUrl")
+                .and_then(serde_json::Value::as_str),
+            Some("https://git-scm.com/site")
+        );
+        assert!(
+            sidecar
+                .get("licenseNote")
+                .and_then(serde_json::Value::as_str)
+                .is_some_and(|note| note.contains("separately licensed")),
+            "{file_name} must explain why no single SPDX license identity is claimed"
+        );
+        assert_eq!(
+            sidecar
+                .pointer("/licenseSource/repository")
+                .and_then(serde_json::Value::as_str),
+            Some("https://github.com/git/git-scm.com")
+        );
+        assert_eq!(
+            sidecar
+                .pointer("/licenseSource/path")
+                .and_then(serde_json::Value::as_str),
+            Some("content/site/_index.html")
+        );
+        assert_eq!(
+            sidecar
+                .pointer("/licenseSource/commit")
+                .and_then(serde_json::Value::as_str),
+            Some("caed5aae66bec2f15a3ad2afa14afa5ced97f88f")
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn dsse_pae_matches_the_pinned_protocol_example() -> Result<(), Box<dyn Error>> {
     let pae = dsse_pae(b"http://example.com/HelloWorld", b"hello world")?;
     assert_eq!(
