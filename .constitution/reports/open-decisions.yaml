@@ -114,3 +114,29 @@ decisions:
       date: 2026-12-01
       in: EPIC-E
     proposed_by: EPIC-E @ 6403bc3
+  - id: OD-05
+    question: "Can a bounded runtime-controller and build-graph patch to Oxyflut's Flutter 3.47.0 pin produce a Dart-free Linux x64 engine while retaining Flutter's shell, animator, and rasterizer?"
+    blocks: [OXY-Z003]
+    options:
+      - name: Proceed with a bounded engine fork
+        pros:
+          - Retains Flutter's frame pipeline and gives the integrated bridge a concrete build boundary.
+        cons:
+          - Requires ownership of a patch series and verification across upstream upgrades.
+      - name: Revisit the integrated-engine boundary
+        pros:
+          - Allows Stage 3 to reconsider the maintenance cost if retaining the engine requires a broader rewrite.
+        cons:
+          - Defers the integrated bridge while the technical design is revisited.
+    recommendation: Proceed with a bounded engine fork
+    closure: spike
+    spike: SPK-OXY-OD005
+    status: closed
+    asked:
+      date: 2026-12-02
+      in: ".constitution/reports/2026-12-02-interview-techspec.md"
+    ruling:
+      ref: SPK-OXY-OD005
+      date: 2026-12-02
+      chosen: Proceed with a bounded engine fork
+      summary: "The patched Linux x64 engine passed link-input and binary inspection, then reached the injected controller's first frame callback through Flutter's shell and animator and tore down cleanly. Stage 3 owns the maintained patch boundary and its handoff to Epic Z."

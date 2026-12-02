@@ -1,0 +1,7 @@
+# TechSpec interview for the integrated Flutter engine fork
+
+On 2026-12-02, the project owner chose a scratch feasibility proof to address Epic F’s Stage 3 handoff. The proof has a three-point budget and uses Oxyflut’s pinned Flutter 3.47.0 source on `thinkpadp14s`. It seeks an integrated Linux x64 artifact that retains Flutter’s shell, animator, and rasterizer, starts with a native controller, and reaches a headless frame callback without Dart runtime code linked into the artifact.
+
+Starling’s prior work gives the spike a controller-injection and build-graph design to evaluate. Its implementation is based on Flutter 3.38.6, and its published Dart-free binary check concerns Windows. Epic F’s result remains the evidence for the behavior of Oxyflut’s unpatched pin. [Starling controller change](https://github.com/starling-build/starling-engine/commit/9441985810454e1664b9c018192a9c21fe90084d) · [Starling Dart removal](https://github.com/starling-build/starling-engine/commit/082739678cf39a7d73afb2fea23010f2f87f97e8) · [Epic F spike](../spikes/SPK-OXY-F001.md)
+
+OD-05 tracks the fork boundary. The owner chose the scratch proof over scheduling a durable prerequisite epic or making the Stage 3 ruling from source evidence alone. The authorized scope covers the isolated experiment and its decision evidence. Candidate implementation still requires the Wayland readiness gate, and final substrate selection remains under OD-01. [Open decisions](open-decisions.yaml) · [Stage 3 handoff](2026-12-02-reconciliation.yaml)
