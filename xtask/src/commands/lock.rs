@@ -62,7 +62,7 @@ fn report_candidate_implementation_gate(root: &Path) -> CommandOutcome {
         println!("{}", invalid_status_line(&failure));
         return invalid_outcome();
     }
-    match validators::readiness::validate_workspace(root) {
+    match validators::readiness::validate_candidate_workspace(root) {
         Ok(_)
         | Err(validators::readiness::ReadinessValidationError::Readiness(
             validators::readiness::ReadinessError::Invariant {

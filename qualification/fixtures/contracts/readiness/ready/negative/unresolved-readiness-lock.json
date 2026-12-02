@@ -25,7 +25,7 @@
   },
   "gatingKnownUnknowns": [],
   "measurementPolicy": {
-    "assessors": "0000000000000000000000000000000000000000000000000000000000000000",
+    "assessors": "9bb6626c01a442ab7341761b641e0f9d7fb16515c419c2ff3393613ea4b91ab6",
     "capabilityBaseline": {
       "approvalEvidence": {
         "path": "evidence/approval.txt",
@@ -37,7 +37,7 @@
       "sha256": "4a91d0705981f37487a8a11c959152226d74f77e869038c0ade390e5dc4359a6"
     },
     "externalContractLock": "52e8ff32f22d34ad7a15151d1f119361c03f61d3e2bcc33e5f8a47b5ac36d83e",
-    "fuzzCorpora": "0000000000000000000000000000000000000000000000000000000000000000",
+    "fuzzCorpora": "1aaaaba63dde920a24bbd755f964876b1547c0c8af105b69d0b9ad6aa7729f89",
     "layoutPrequalificationIdentities": {
       "waylandNullSubstrateSnapshot": {
         "driverVersion": "driver",
@@ -64,9 +64,9 @@
     "layoutVisitCountingRules": "f0ba0e77d360b34ac7ba306d46ab7a8b9118b9ceb6676845ff919e32d19e0d60",
     "platformContracts": "2b14e6405fddaa63daededec5b4a54e54bd224b584494e4ed5593295b5fa2884",
     "rawMeasurementSchema": "d0d0ce241a6969bdbfc48aad7ed27ac10633ba3bee0a41614acd79ef09c6d747",
-    "sampleValidityRules": "0000000000000000000000000000000000000000000000000000000000000000",
-    "scoringAnchors": "0000000000000000000000000000000000000000000000000000000000000000",
-    "securityPatchRehearsal": "0000000000000000000000000000000000000000000000000000000000000000"
+    "sampleValidityRules": "53462bd5023dfec25fdedfa3737300e587bea0ba118248d91e488430fed2ef59",
+    "scoringAnchors": "8fb85d108d4c636c9de4122fb63d003726c3412a9394f1711ee6317e94b36524",
+    "securityPatchRehearsal": "a8e778a921912f19353f3136ca0df5399771b5fd9b7209bfb9b5a5ee1425ade3"
   },
   "preImplementationKnownUnknowns": [
     "unresolved-readiness"

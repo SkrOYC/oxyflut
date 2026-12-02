@@ -91,6 +91,115 @@ fn complete_synthetic_workspace_returns_exit_zero_through_the_command_path()
 }
 
 #[test]
+fn candidate_status_requires_verified_capture_contents_before_measurement()
+-> Result<(), Box<dyn Error>> {
+    if skip_on_unsupported_host()? {
+        return Ok(());
+    }
+    let root = complete_fixture_root()?;
+    let lock_path = root.join(super::LOCK_PATH);
+    let mut lock = read_json(&lock_path)?;
+    for key in [
+        "wayland-linux-x86_64",
+        "x11-linux-x86_64",
+        "macos-arm64",
+        "windows-x86_64",
+    ] {
+        *lock
+            .pointer_mut(&format!("/referenceEnvironments/{key}/measurementReady"))
+            .ok_or("reference environment must declare measurement readiness")? =
+            Value::Bool(false);
+    }
+    write_json(&lock_path, &lock)?;
+    assert_eq!(
+        run_at_root(&root, "candidate-implementation"),
+        CommandOutcome::Success
+    );
+
+    let inventory_path = root.join("evidence/wayland.inventory.json");
+    let mut inventory = read_json(&inventory_path)?;
+    *inventory
+        .pointer_mut("/driverVersion/value")
+        .ok_or("inventory must observe a driver version")? =
+        serde_json::json!("conflicting-driver");
+    write_json(&inventory_path, &inventory)?;
+    let binding = lock
+        .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/inventory")
+        .ok_or("Wayland must bind the inventory")?;
+    *binding
+        .get_mut("sha256")
+        .ok_or("inventory must declare a digest")? =
+        serde_json::json!(hash_file(&inventory_path)?.to_string());
+    write_json(&lock_path, &lock)?;
+    assert!(super::super::contracts::first_pre_implementation_input_failure(&root).is_none());
+    assert!(matches!(
+        run_at_root(&root, "candidate-implementation"),
+        CommandOutcome::Failed(_)
+    ));
+
+    for binding in ["projection", "inventory"] {
+        *lock
+            .pointer_mut(&format!(
+                "/referenceEnvironments/wayland-linux-x86_64/{binding}"
+            ))
+            .ok_or("Wayland must declare both capture bindings")? =
+            serde_json::json!({"path": null, "sha256": null});
+    }
+    write_json(&lock_path, &lock)?;
+    assert!(matches!(
+        run_at_root(&root, "candidate-implementation"),
+        CommandOutcome::Failed(_)
+    ));
+    fs::remove_dir_all(root)?;
+    Ok(())
+}
+
+#[test]
+fn comparative_input_bytes_are_required_only_for_two_entrant_measurement()
+-> Result<(), Box<dyn Error>> {
+    if skip_on_unsupported_host()? {
+        return Ok(());
+    }
+    let root = complete_fixture_root()?;
+    let lock_path = root.join(super::LOCK_PATH);
+    let one_entrant = read_json(&lock_path)?;
+    let mut two_entrants = one_entrant.clone();
+    *two_entrants
+        .pointer_mut("/qualificationSequence/enteredCandidates")
+        .ok_or("complete lock must declare entered candidates")? =
+        serde_json::json!(["integrated", "focused"]);
+    write_json(&lock_path, &two_entrants)?;
+    assert_eq!(run_at_root(&root, "measurement"), CommandOutcome::Success);
+
+    for field in ["scoringAnchors", "assessors"] {
+        write_json(&lock_path, &two_entrants)?;
+        let path = StagedInputRegistry::measurement_policy_path(field)
+            .ok_or("comparative input must register its canonical path")?;
+        let path = root.join(path);
+        let bytes = fs::read(&path)?;
+        fs::write(&path, b"changed comparative input")?;
+        assert!(
+            matches!(run_at_root(&root, "measurement"), CommandOutcome::Failed(_)),
+            "{field}"
+        );
+        fs::remove_file(&path)?;
+        assert!(
+            matches!(run_at_root(&root, "measurement"), CommandOutcome::Failed(_)),
+            "{field}"
+        );
+        assert_eq!(
+            run_at_root(&root, "candidate-implementation"),
+            CommandOutcome::Success
+        );
+        write_json(&lock_path, &one_entrant)?;
+        assert_eq!(run_at_root(&root, "measurement"), CommandOutcome::Success);
+        fs::write(path, bytes)?;
+    }
+    fs::remove_dir_all(root)?;
+    Ok(())
+}
+
+#[test]
 fn mismatched_staged_input_digest_returns_exit_one() -> Result<(), Box<dyn Error>> {
     if skip_on_unsupported_host()? {
         return Ok(());
@@ -323,6 +432,8 @@ fn candidate_report_lines_are_stable_and_content_free() -> Result<(), Box<dyn Er
     for line in [
         "blocking: field-path=preImplementationKnownUnknowns.capability-and-platform-baselines kind=ku evidence-path=qualification/contracts/platform-contracts.json upstream-owner=Stage 3",
         "blocking: field-path=preImplementationKnownUnknowns.fuzz-corpora kind=ku evidence-path=qualification/staged/fuzz-corpora.json upstream-owner=Stage 3",
+        "blocking: field-path=preImplementationKnownUnknowns.layout-visit-cap kind=ku upstream-owner=OXY-Q001 (Wayland reference host thinkpadp14s)",
+        "blocking: field-path=measurementPolicy.layoutVisitCap kind=null upstream-owner=OXY-Q001 (Wayland reference host thinkpadp14s)",
         "blocking: field-path=preImplementationKnownUnknowns.security-patch-rehearsal kind=ku evidence-path=qualification/staged/security-patch-rehearsal.json upstream-owner=Stage 3",
     ] {
         assert!(lines.iter().any(|actual| actual == line), "{line}");

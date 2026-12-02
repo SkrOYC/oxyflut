@@ -11,7 +11,8 @@ use oxyflut_qualification::identifiers::{RepositoryPath, SpecificationVersion};
 use oxyflut_qualification::readiness::{
     EXTERNAL_CONTRACT_LOCK_PATH, ExternalContractLockReadinessError, QUALIFICATION_CANDIDATE_ORDER,
     QUALIFICATION_ENVIRONMENT_ORDER, SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN,
-    external_contract_lock_referent_for_readiness, layout_prequalification_identities_complete,
+    StagedInputRegistry, external_contract_lock_referent_for_readiness,
+    layout_prequalification_identities_complete,
 };
 use oxyflut_qualification::schema::{SchemaError, SchemaRegistry};
 use serde_json::{Map, Value, json};
@@ -36,6 +37,10 @@ const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:7";
 const PHASE_SCHEMA: &str = "urn:oxyflut:schema:specification-phase:2";
 const PLATFORM_SCHEMA: &str = "urn:oxyflut:schema:platform-contracts:5";
 const EXTERNAL_LOCK_SCHEMA: &str = "urn:oxyflut:schema:external-contract-lock:1";
+const COMPARATIVE_INPUTS: [(&str, &str); 2] = [
+    ("scoringAnchors", "two-entrant-scoring-anchors"),
+    ("assessors", "two-entrant-assessors"),
+];
 const INVENTORY_VALUE_FIELDS: [&str; 12] = [
     "operatingSystem",
     "minimumVersion",
@@ -201,6 +206,26 @@ impl ReadinessValidationError {
 ///
 /// Returns a typed readiness or promotion error for an invalid lock claim, a malformed local input, a missing or mismatched immutable reference, or unresolved production promotion.
 pub(crate) fn validate_workspace(root: &Path) -> Result<ReadinessReport, ReadinessValidationError> {
+    validate_workspace_for(root, ValidationScope::Full)
+}
+
+/// Verifies the lock for candidate status without requiring comparative measurement input files.
+pub(crate) fn validate_candidate_workspace(
+    root: &Path,
+) -> Result<ReadinessReport, ReadinessValidationError> {
+    validate_workspace_for(root, ValidationScope::CandidateImplementation)
+}
+
+#[derive(Clone, Copy)]
+enum ValidationScope {
+    Full,
+    CandidateImplementation,
+}
+
+fn validate_workspace_for(
+    root: &Path,
+    scope: ValidationScope,
+) -> Result<ReadinessReport, ReadinessValidationError> {
     let registry =
         super::schema::compile_workspace(root).map_err(ReadinessError::SchemaRegistry)?;
     let lock_path = root.join(LOCK_PATH);
@@ -209,7 +234,7 @@ pub(crate) fn validate_workspace(root: &Path) -> Result<ReadinessReport, Readine
     let phase = read_json(&phase_path)?;
     validate_schema(&registry, LOCK_SCHEMA, &lock, "qualification-lock")?;
     validate_schema(&registry, PHASE_SCHEMA, &phase, "specification-phase")?;
-    validate_documents_with_attribution(root, &lock, &phase, &registry)
+    validate_documents_with_attribution(root, &lock, &phase, &registry, scope)
 }
 
 /// Validates a readiness fixture after resolving its manifest-relative Rustup paths.
@@ -242,7 +267,7 @@ pub(crate) fn validate_fixture_workspace(
     let phase = read_json(&phase_path)?;
     validate_schema(&registry, LOCK_SCHEMA, &lock, "qualification-lock")?;
     validate_schema(&registry, PHASE_SCHEMA, &phase, "specification-phase")?;
-    validate_documents_with_attribution(root, &lock, &phase, &registry)
+    validate_documents_with_attribution(root, &lock, &phase, &registry, ValidationScope::Full)
 }
 
 #[cfg(test)]
@@ -252,7 +277,7 @@ pub(crate) fn validate_documents(
     phase: &Value,
     registry: &SchemaRegistry,
 ) -> Result<ReadinessReport, ReadinessError> {
-    validate_documents_with_attribution(root, lock, phase, registry)
+    validate_documents_with_attribution(root, lock, phase, registry, ValidationScope::Full)
         .map_err(ReadinessValidationError::into_readiness_error)
 }
 
@@ -261,6 +286,7 @@ fn validate_documents_with_attribution(
     lock: &Value,
     phase: &Value,
     registry: &SchemaRegistry,
+    scope: ValidationScope,
 ) -> Result<ReadinessReport, ReadinessValidationError> {
     let active_version = string_field(phase, "specificationVersion")?;
     let entered_candidates = validate_entered_candidates(lock)?;
@@ -302,6 +328,17 @@ fn validate_documents_with_attribution(
         }
         append_unique_issues(&mut candidate_issues, environment_candidate_issues);
         append_unique_issues(&mut measurement_issues, environment_measurement_issues);
+    }
+
+    if matches!(scope, ValidationScope::Full) && entered_candidates.len() == 2 {
+        let policy = object_field(lock, "measurementPolicy")?;
+        for (field, _) in COMPARATIVE_INPUTS {
+            if let Some(digest) = policy.get(field).and_then(Value::as_str) {
+                let path = staged_policy_path(field)?;
+                let _ =
+                    digests::verify_reference(root, path, digest).map_err(ReadinessError::from)?;
+            }
+        }
     }
 
     let candidate_claimed = all_environments_claim(lock, "candidateImplementationReady")?;
@@ -440,89 +477,102 @@ fn validate_environment_inventory_bindings(
     root: &Path,
     lock: &Value,
 ) -> Result<(), ReadinessError> {
-    let environments = object_field(lock, "referenceEnvironments")?;
     for (short, key) in ordered_environments() {
-        let environment = object_value(environments, key)?
+        validate_environment_inventory_binding(root, lock, short, key)?;
+    }
+    Ok(())
+}
+
+fn validate_environment_inventory_binding(
+    root: &Path,
+    lock: &Value,
+    short: &str,
+    key: &str,
+) -> Result<(), ReadinessError> {
+    let environment = object_value(object_field(lock, "referenceEnvironments")?, key)?
+        .as_object()
+        .ok_or_else(|| invariant("reference-environment"))?;
+    let candidate_claimed = environment_flag(lock, key, "candidateImplementationReady")?;
+    for binding_name in ["projection", "inventory"] {
+        let binding = object_value(environment, binding_name)?
             .as_object()
-            .ok_or_else(|| invariant("reference-environment"))?;
-        for binding_name in ["projection", "inventory"] {
-            let binding = object_value(environment, binding_name)?
-                .as_object()
-                .ok_or_else(|| invariant("environment-artifact-binding"))?;
-            let path = binding
-                .get("path")
-                .ok_or_else(|| invariant("environment-artifact-binding"))?;
-            let digest = binding
-                .get("sha256")
-                .ok_or_else(|| invariant("environment-artifact-binding"))?;
-            match (path, digest) {
-                (Value::Null, Value::Null) => {}
-                (Value::String(path), Value::String(digest)) => {
-                    if binding_name == "inventory" {
-                        let projection_path = environment
-                            .get("projection")
-                            .and_then(Value::as_object)
-                            .and_then(|projection| projection.get("path"))
-                            .and_then(Value::as_str)
-                            .ok_or_else(|| invariant("environment-inventory-name"))?;
-                        if companion_inventory_path(projection_path) != *path {
-                            return fail("environment-inventory-name");
-                        }
-                    }
-                    let verified = digests::verify_reference(root, path, digest)?;
-                    let artifact = read_json(&verified.resolved_path)?;
-                    if binding_name == "projection" {
-                        for field in [
-                            "operatingSystem",
-                            "minimumVersion",
-                            "hardwareId",
-                            "gpuId",
-                            "driverVersion",
-                            "systemPackageLockDigest",
-                        ] {
-                            if artifact.get(field) != environment.get(field) {
-                                return fail("environment-projection-binding");
-                            }
-                        }
-                    } else {
-                        if artifact.get("environment").and_then(Value::as_str) != Some(short) {
-                            return fail("environment-inventory-binding");
-                        }
-                        if !validate_environment_inventory_document(short, &artifact) {
-                            return fail("environment-inventory-document");
-                        }
-                        let projection = object_value(environment, "projection")?
-                            .as_object()
-                            .ok_or_else(|| invariant("environment-artifact-binding"))?;
-                        let artifact_projection = artifact
-                            .get("lockProjection")
-                            .and_then(Value::as_object)
-                            .ok_or_else(|| invariant("environment-inventory-binding"))?;
-                        if artifact_projection.get("path") != projection.get("path")
-                            || artifact_projection.get("sha256") != projection.get("sha256")
-                        {
-                            return fail("environment-inventory-binding");
-                        }
-                        let (Some(projection_path), Some(projection_digest)) = (
-                            projection.get("path").and_then(Value::as_str),
-                            projection.get("sha256").and_then(Value::as_str),
-                        ) else {
-                            return fail("environment-inventory-binding");
-                        };
-                        let verified_projection =
-                            digests::verify_reference(root, projection_path, projection_digest)?;
-                        let projection_document = read_json(&verified_projection.resolved_path)?;
-                        if !inventory_matches_projection_and_lock(
-                            &artifact,
-                            &projection_document,
-                            environment,
-                        ) {
-                            return fail("environment-inventory-projection");
-                        }
+            .ok_or_else(|| invariant("environment-artifact-binding"))?;
+        let path = binding
+            .get("path")
+            .ok_or_else(|| invariant("environment-artifact-binding"))?;
+        let digest = binding
+            .get("sha256")
+            .ok_or_else(|| invariant("environment-artifact-binding"))?;
+        match (path, digest) {
+            (Value::Null, Value::Null) if candidate_claimed => {
+                return fail("candidate-environment-capture-binding");
+            }
+            (Value::Null, Value::Null) => {}
+            (Value::String(path), Value::String(digest)) => {
+                if binding_name == "inventory" {
+                    let projection_path = environment
+                        .get("projection")
+                        .and_then(Value::as_object)
+                        .and_then(|projection| projection.get("path"))
+                        .and_then(Value::as_str)
+                        .ok_or_else(|| invariant("environment-inventory-name"))?;
+                    if companion_inventory_path(projection_path) != *path {
+                        return fail("environment-inventory-name");
                     }
                 }
-                _ => return fail("environment-artifact-binding-pair"),
+                let verified = digests::verify_reference(root, path, digest)?;
+                let artifact = read_json(&verified.resolved_path)?;
+                if binding_name == "projection" {
+                    for field in [
+                        "operatingSystem",
+                        "minimumVersion",
+                        "hardwareId",
+                        "gpuId",
+                        "driverVersion",
+                        "systemPackageLockDigest",
+                    ] {
+                        if artifact.get(field) != environment.get(field) {
+                            return fail("environment-projection-binding");
+                        }
+                    }
+                } else {
+                    if artifact.get("environment").and_then(Value::as_str) != Some(short) {
+                        return fail("environment-inventory-binding");
+                    }
+                    if !validate_environment_inventory_document(short, &artifact) {
+                        return fail("environment-inventory-document");
+                    }
+                    let projection = object_value(environment, "projection")?
+                        .as_object()
+                        .ok_or_else(|| invariant("environment-artifact-binding"))?;
+                    let artifact_projection = artifact
+                        .get("lockProjection")
+                        .and_then(Value::as_object)
+                        .ok_or_else(|| invariant("environment-inventory-binding"))?;
+                    if artifact_projection.get("path") != projection.get("path")
+                        || artifact_projection.get("sha256") != projection.get("sha256")
+                    {
+                        return fail("environment-inventory-binding");
+                    }
+                    let (Some(projection_path), Some(projection_digest)) = (
+                        projection.get("path").and_then(Value::as_str),
+                        projection.get("sha256").and_then(Value::as_str),
+                    ) else {
+                        return fail("environment-inventory-binding");
+                    };
+                    let verified_projection =
+                        digests::verify_reference(root, projection_path, projection_digest)?;
+                    let projection_document = read_json(&verified_projection.resolved_path)?;
+                    if !inventory_matches_projection_and_lock(
+                        &artifact,
+                        &projection_document,
+                        environment,
+                    ) {
+                        return fail("environment-inventory-projection");
+                    }
+                }
             }
+            _ => return fail("environment-artifact-binding-pair"),
         }
     }
     Ok(())
@@ -714,7 +764,7 @@ fn system_package_lock_valid(value: Option<&Value>) -> bool {
         return false;
     }
     match digest.and_then(inventory_observed_value) {
-        Some(expected) => system_package_digest_matches(expected, &records),
+        Some(expected) => !records.is_empty() && system_package_digest_matches(expected, &records),
         None => {
             records.is_empty()
                 || records
@@ -801,6 +851,9 @@ pub(crate) fn candidate_input_issues_for_environment(
     registry: &SchemaRegistry,
     environment: &'static str,
 ) -> Result<Vec<String>, ReadinessError> {
+    let key = oxyflut_qualification::readiness::qualification_lock_environment_key(environment)
+        .ok_or_else(|| invariant("reference-environment"))?;
+    validate_environment_inventory_binding(root, lock, environment, key)?;
     candidate_input_issues_scoped(root, lock, active_version, registry, environment)
 }
 
@@ -914,7 +967,14 @@ fn candidate_input_issues_scoped(
         "fuzzCorpora",
         "securityPatchRehearsal",
     ] {
-        require_digest_or_issue(policy, field, "measurement-policy-input", &mut issues)?;
+        require_bound_digest_or_issue(
+            root,
+            policy,
+            field,
+            staged_policy_path(field)?,
+            "measurement-policy-input",
+            &mut issues,
+        )?;
     }
     for (field, path, issue) in [
         (
@@ -1092,13 +1152,9 @@ fn measurement_input_issues(
     let two_entered = entered_candidates.len() == 2;
     let policy = object_field(lock, "measurementPolicy")?;
     if two_entered {
-        require_digest_or_issue(
-            policy,
-            "scoringAnchors",
-            "two-entrant-scoring-anchors",
-            &mut issues,
-        )?;
-        require_digest_or_issue(policy, "assessors", "two-entrant-assessors", &mut issues)?;
+        for (field, issue) in COMPARATIVE_INPUTS {
+            require_digest_or_issue(policy, field, issue, &mut issues)?;
+        }
     }
 
     let mut gating = string_array_field(lock, "gatingKnownUnknowns")?;
@@ -1384,6 +1440,11 @@ fn validate_schema(
     registry
         .validate(identity, value)
         .map_err(|source| ReadinessError::Schema { family, source })
+}
+
+fn staged_policy_path(field: &str) -> Result<&'static str, ReadinessError> {
+    StagedInputRegistry::measurement_policy_path(field)
+        .ok_or_else(|| invariant("staged-policy-path"))
 }
 
 fn require_bound_digest_or_issue(

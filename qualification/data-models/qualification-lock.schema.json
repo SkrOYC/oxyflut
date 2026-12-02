@@ -829,9 +829,15 @@
           "minLength": 1,
           "type": "string"
         },
+        "inventory": {
+          "$ref": "#/$defs/evidenceReference"
+        },
         "minimumVersion": {
           "minLength": 1,
           "type": "string"
+        },
+        "projection": {
+          "$ref": "#/$defs/evidenceReference"
         },
         "systemPackageLockDigest": {
           "$ref": "#/$defs/sha256"
