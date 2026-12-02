@@ -1,0 +1,61 @@
+id: AE
+name: Maintained Dart-free Flutter engine
+kind: foundation
+priority: 23
+capabilities: [CAP-036, CAP-049]
+depends_on: [F, Q]
+scope:
+  paths: [native/engine-bridge/flutter-engine]
+  tech_spec_patchable: []
+estimated_diff_lines: 2400
+estimate_source: planned
+tickets:
+  - id: OXY-AE001
+    title: Reproduce the pinned patched Flutter source
+    type: Feature
+    effort: 2
+    depends_on: []
+    scope:
+      in:
+        - native/engine-bridge/flutter-engine/patches
+        - native/engine-bridge/flutter-engine/prepare.zsh
+        - native/engine-bridge/flutter-engine/series.json
+        - native/engine-bridge/flutter-engine/verify.zsh
+    verification:
+      command: zsh native/engine-bridge/flutter-engine/verify.zsh source
+      expected: "`exit 0` with matching source identities from two clean replays and recorded mismatch rejections."
+    stop_conditions:
+      - "STOP if the Wayland candidate-implementation gate has not passed. Resume after EPIC-Q supplies the verified readiness result."
+      - "STOP if replay requires a different upstream parent, a change to the source manifest contract, or a different qualification identity. Route the discrepancy to Stage 3."
+    description: "Use ADR-0012 and SPK-OXY-OD005 to land the ordered patch series, manifest, and locked source preparation command. Reconstruct the immutable Flutter commit in a fresh checkout and expose that command for the engine and integrated bridge builds."
+    acceptance:
+      mode: runbook_probe
+      evidence: Two independent clean replays produce the same expected tree and commit. A wrong parent, modified patch, wrong expected tree, or wrong expected commit fails before any build starts. The successful checkout is clean and can be archived by its verified commit.
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned
+  - id: OXY-AE002
+    title: Prove the maintained native engine builds and drives a headless frame
+    type: Feature
+    effort: 5
+    depends_on: [OXY-AE001]
+    scope:
+      in: [native/engine-bridge/flutter-engine]
+      out:
+        - crates/oxyflut-substrate-engine
+        - qualification/contracts
+        - qualification/probes
+        - xtask/src/commands/candidate.rs
+    verification:
+      command: zsh native/engine-bridge/flutter-engine/verify.zsh engine
+      expected: "`exit 0` with a verified Dart-free Linux x64 artifact and a headless UI-runner frame callback followed by clean teardown."
+    stop_conditions:
+      - "STOP if the Wayland candidate-implementation gate has not passed. Resume after EPIC-Q supplies the verified readiness result."
+      - "STOP if retaining Flutter’s shell, animator, and rasterizer requires a change to the C ABI or the runtime ownership boundary. Route the discrepancy to Stage 3."
+    description: "Build the maintained Linux x64 engine from the verified replay. Retain Flutter’s native frame pipeline, implement the language-neutral controller seam, and check the effective Dart-free target and link closure. Drive a headless frame through the retained shell and controller. Provide the private native target and verified inputs that Epic Z consumes."
+    acceptance:
+      mode: runbook_probe
+      evidence: The engine build records the verified source, effective GN arguments, tools, and artifact identity. The dependency graph, link inputs, and stripped and unstripped binary inspection show Dart runtime code is absent. The headless probe requests a frame and observes the injected controller callback on the UI task runner, then exits cleanly within its timeout. The test entry stays outside the exported bridge ABI. Replaying the finalized manifest still passes the source verification command.
+    flows: [qualify-rendering-substrate]
+    certainty: assumed
+    status: planned

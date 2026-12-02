@@ -1,0 +1,8 @@
+artifact_path: native/engine-bridge/flutter-engine/series.json
+surface: data-model
+flows: [qualify-rendering-substrate]
+boundaries: [BND-11]
+pinned: true
+certainty: assumed
+assumption: The maintained patch series can replay cleanly on the pinned Flutter engine parent.
+settles_when: Two clean checkouts reproduce the manifest tree and commit, and replay rejects source and digest mismatches.

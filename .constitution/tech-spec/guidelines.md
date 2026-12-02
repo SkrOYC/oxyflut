@@ -132,6 +132,16 @@ verification_commands:
     exists: false
     owner: "OXY-J010"
   - name: "build"
+    label: "Verify the integrated Flutter patch series source"
+    command: "zsh native/engine-bridge/flutter-engine/verify.zsh source"
+    exists: false
+    owner: "OXY-AE001"
+  - name: "build"
+    label: "Build and exercise the Dart-free Flutter engine"
+    command: "zsh native/engine-bridge/flutter-engine/verify.zsh engine"
+    exists: false
+    owner: "OXY-AE002"
+  - name: "build"
     label: "Build the locked integrated candidate with Dart disabled"
     command: "cargo +1.98.0 run -p xtask -- candidate build --candidate integrated --locked --dart-disabled"
     exists: false
@@ -253,6 +263,9 @@ layout:
   - path: "native/engine-bridge"
     purpose: "Integrated native bridge and ABI projection"
     exists: true
+  - path: "native/engine-bridge/flutter-engine"
+    purpose: "Pinned Flutter patch series, source preparation, and Dart-free engine verification"
+    exists: false
   - path: "platform/linux"
     purpose: "Wayland and X11 reference integration and support"
     exists: true
@@ -365,7 +378,9 @@ The workspace's intended direct-use `smallvec` pin is `=1.15.1` with default fea
 
 Pin Flutter framework 3.47.0 at `4cf24164269a5ebf0c16a028a00727d0e77bbb05` and engine revision `5f77625673248ee5846fbcaf5d3e1a3878386fd7`. Use the framework's `bin/internal/engine.version` and dependency lock to resolve Clang, GN, Ninja, sysroot, and engine dependencies. Record all resolved tool digests and generated build configuration in the qualification lock. Reject unrecorded substitutions. Rehearse both upgrade transitions across Flutter 3.41.0, 3.44.0, and 3.47.0. Retain the results under research or spikes. [Pinned framework engine revision](https://github.com/flutter/flutter/blob/4cf24164269a5ebf0c16a028a00727d0e77bbb05/bin/internal/engine.version)
 
-The integrated fork replaces the application runtime using a language-neutral runtime controller. Starling is an example of this. A documented feasibility spike can link unused Dart components for diagnosis. Every scored, measured, packaged, or distributed variant must set `flutter_enable_dart=false` and pass binary inspection for forbidden imports and strings. Normalize inherited platform and timing callbacks through the integrated C contract before applying product state changes. [Integrated build feasibility spike](../spikes/SPK-OXY-F001.md)
+Maintain the Flutter patch series and source manifest under `native/engine-bridge/flutter-engine/`. Replay the series against the pinned engine parent and verify the resulting Git tree and commit before building. The engine verification command checks the pinned Linux x64 build and the headless controller path. The candidate build reuses the source preparation command and audits its own linked artifact. [Integrated Flutter patch series](adrs/ADR-0012-integrated-flutter-patch-series.md)
+
+Rust owns the application runtime. The retained Flutter engine uses a language-neutral runtime controller and supports only `flutter_enable_dart=false` for maintained builds. Use stock Flutter for diagnostic comparisons that require Dart. For every scored, measured, packaged, or distributed variant, verify the actual link inputs and inspect the resulting binary for Dart runtime imports, symbols, and strings. Normalize inherited platform and timing callbacks through the integrated C contract before applying product state changes. [Dart-free engine proof](../spikes/SPK-OXY-OD005.md)
 
 Use standalone SDK artifacts from the pinned engine revision for the conditional focused adapter. Pin the `impeller.h` Git blob `440f83aac6580495e488ba350e6d5cbbb32e2f11` and record the `darwin-arm64`, `linux-x64`, and `windows-x64` artifact hashes and sizes in the qualification lock. Rust owns the focused platform integration, view coordination, asset decoding, and recovery policy. Use the same public and substrate Rust contracts, evidence schemas, and capability corpus for every entrant. [Standalone SDK interface](https://github.com/flutter/flutter/tree/4cf24164269a5ebf0c16a028a00727d0e77bbb05/engine/src/flutter/impeller/toolkit/interop)
 

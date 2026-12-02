@@ -1,4 +1,13 @@
 entries:
+  - version: v0.18.0
+    date: 2026-12-02
+    by: stage
+    upstream:
+      prd: v2.0.0
+      architecture: v2.0.0
+    added:
+      - Define the in-tree Flutter patch series and reproducible engine commit in ADR-0012.
+      - Specify Dart-free as the supported maintained engine configuration and declare the source replay and native engine verification commands.
   - version: v0.17.2
     date: 2026-12-01
     upstream:

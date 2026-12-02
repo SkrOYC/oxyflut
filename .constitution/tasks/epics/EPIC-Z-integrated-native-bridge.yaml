@@ -3,7 +3,7 @@ name: Integrated native bridge
 kind: product
 priority: 23
 capabilities: [CAP-036, CAP-049]
-depends_on: [F, I, Q, "Y"]
+depends_on: [F, I, Q, "Y", AE]
 scope:
   paths:
     - Cargo.lock
@@ -29,6 +29,7 @@ tickets:
         - xtask/Cargo.toml
         - xtask/src/commands/candidate.rs
       out:
+        - native/engine-bridge/flutter-engine
         - crates/oxyflut
         - crates/oxyflut-assets
         - crates/oxyflut-diagnostics
@@ -49,11 +50,14 @@ tickets:
       expected: "`exit 0` and a Dart-disabled integrated-candidate artifact."
     stop_conditions:
       - "STOP if Wayland candidateImplementationReady is not true; do not build candidate-adapter work."
+      - "STOP if the verified engine source or native target from EPIC-AE is unavailable or fails ADR-0012 identity checks."
       - "STOP if OxySubstrateGetApi negotiation requires an ABI change or an API-table entry absent from `qualification/contracts/oxyflut-substrate.h`; route the gap to Stage 3."
-    description: "Export `OxySubstrateGetApi` from a runtime-controller skeleton that validates the negotiated ABI prefix and returns a stub API table. Generate the C-header Rust `sys` bindings in the bridge, validate them against the committed golden, and implement the locked Dart-disabled `candidate build` command using the boundary identified by SPK-OXY-F001. If the integrated bridge and candidate build command's approved dependencies require a manifest change, resolve it with this ticket's Cargo.lock update. Preserve unrelated pins and run the workspace dependency-policy checks."
+    description: "Export `OxySubstrateGetApi` from a runtime-controller skeleton that validates the negotiated ABI prefix and returns a stub API table. Generate the C-header Rust `sys` bindings in the bridge and validate them against the committed golden. Implement the locked Dart-disabled `candidate build` command using the engine preparation command and private native target from EPIC-AE under ADR-0012. If the bridge or build command requires approved manifest changes, resolve the corresponding Cargo.lock update here. Preserve unrelated pins and run the workspace dependency-policy checks."
     acceptance:
       mode: contract_test
-      evidence: Native contract tests accept the supported ABI prefix and reject incompatible or undersized prefixes before state exists. The generated bridge sys bindings match the committed golden. The bridge exports OxySubstrateGetApi and returns a complete stub table with declared status values. candidate build creates the Dart-disabled integrated artifact only after the Wayland candidate-implementation gate passes.
+      evidence: Native contract tests accept the supported ABI prefix and reject incompatible or undersized prefixes before state exists. The generated bridge sys bindings match the committed golden. The bridge exports OxySubstrateGetApi and returns a complete stub table with declared status values. The locked candidate build verifies the engine input from EPIC-AE, checks Wayland candidate-implementation readiness, and audits its own linked Dart-free artifact.
+    replaces:
+      - "EPIC-F#follow-up:65464fa4f76d"
     flows: [qualify-rendering-substrate]
     certainty: assumed
     status: planned

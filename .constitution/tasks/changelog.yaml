@@ -1,4 +1,16 @@
 entries:
+  - version: v0.7.0
+    date: 2026-12-02
+    by: stage
+    upstream:
+      prd: v2.0.0
+      architecture: v2.0.0
+      tech-spec: v0.18.0
+    added:
+      - Add EPIC-AE to own source replay and the maintained Linux x64 Dart-free engine proof after Wayland implementation readiness.
+    changed:
+      - Require EPIC-Z to consume the verified native engine from EPIC-AE and audit its own linked bridge artifact.
+      - Forecast EPIC-AE against the scratch patch and seven prior planned epics, whose actual-to-estimate ratio was 2.45, with 471 authored diff lines and zero recorded review rounds per point.
   - version: v0.6.3
     date: 2026-12-02
     changed:
