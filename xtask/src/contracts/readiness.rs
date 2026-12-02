@@ -209,7 +209,7 @@ pub(crate) fn validate_workspace(root: &Path) -> Result<ReadinessReport, Readine
     validate_workspace_for(root, ValidationScope::Full)
 }
 
-/// Verifies the lock for candidate status without requiring comparative measurement input files.
+/// Verifies the lock for candidate status, including comparative inputs used by claimed measurement.
 pub(crate) fn validate_candidate_workspace(
     root: &Path,
 ) -> Result<ReadinessReport, ReadinessValidationError> {
@@ -297,6 +297,7 @@ fn validate_documents_with_attribution(
 
     let mut candidate_issues = Vec::new();
     let mut measurement_issues = Vec::new();
+    let mut verify_comparative_inputs = matches!(scope, ValidationScope::Full);
     for (environment, key) in ordered_environments() {
         let environment_candidate_issues =
             candidate_input_issues_scoped(root, lock, active_version, registry, environment)?;
@@ -318,19 +319,19 @@ fn validate_documents_with_attribution(
             &environment_candidate_issues,
             &entered_candidates,
         )?;
-        if environment_flag(lock, key, "measurementReady")?
-            && !environment_measurement_issues.is_empty()
-        {
+        let environment_measurement_claimed = environment_flag(lock, key, "measurementReady")?;
+        if environment_measurement_claimed && !environment_measurement_issues.is_empty() {
             return Err(ReadinessError::InvalidClaim {
                 gate: "measurement",
             }
             .into());
         }
+        verify_comparative_inputs |= environment_measurement_claimed;
         append_unique_issues(&mut candidate_issues, environment_candidate_issues);
         append_unique_issues(&mut measurement_issues, environment_measurement_issues);
     }
 
-    if matches!(scope, ValidationScope::Full) && entered_candidates.len() == 2 {
+    if verify_comparative_inputs && entered_candidates.len() == 2 {
         let policy = object_field(lock, "measurementPolicy")?;
         for (field, _) in COMPARATIVE_INPUTS {
             if let Some(digest) = policy.get(field).and_then(Value::as_str) {
