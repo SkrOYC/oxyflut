@@ -1,0 +1,70 @@
+{
+  "architecture": {
+    "status": "observed",
+    "value": "arm64"
+  },
+  "compilerIdentity": {
+    "status": "observed",
+    "value": "synthetic-compiler-1.0"
+  },
+  "compositor": {
+    "status": "observed",
+    "value": "synthetic-macos-compositor"
+  },
+  "driverVersion": {
+    "status": "observed",
+    "value": "driver"
+  },
+  "environment": "macos",
+  "gpuId": {
+    "status": "observed",
+    "value": "gpu"
+  },
+  "hardwareId": {
+    "status": "observed",
+    "value": "hardware"
+  },
+  "lockProjection": {
+    "path": "evidence/macos.json",
+    "sha256": "ad2480ad23866fbbbde4152ea1611adfa859f94822d2bd17cbf1aed80252280f"
+  },
+  "minimumVersion": {
+    "status": "observed",
+    "value": "1.0"
+  },
+  "operatingSystem": {
+    "status": "observed",
+    "value": "macos-26.5"
+  },
+  "protocolVersion": {
+    "status": "observed",
+    "value": "native-1.0"
+  },
+  "rustToolchain": {
+    "status": "observed",
+    "value": "rust-1.98.0"
+  },
+  "sdkIdentity": {
+    "status": "observed",
+    "value": "synthetic-macos-sdk"
+  },
+  "session": {
+    "status": "observed",
+    "value": "macos"
+  },
+  "systemPackageLock": {
+    "digest": {
+      "status": "observed",
+      "value": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
+    },
+    "packages": [
+      {
+        "name": "synthetic-package",
+        "version": {
+          "status": "observed",
+          "value": "1.0"
+        }
+      }
+    ]
+  }
+}

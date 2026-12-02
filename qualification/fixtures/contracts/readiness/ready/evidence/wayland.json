@@ -1,0 +1,8 @@
+{
+  "driverVersion": "driver",
+  "gpuId": "gpu",
+  "hardwareId": "hardware",
+  "minimumVersion": "1.0",
+  "operatingSystem": "Ubuntu 26.04 LTS Wayland session",
+  "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
+}

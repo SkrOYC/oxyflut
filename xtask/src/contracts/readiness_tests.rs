@@ -4,7 +4,12 @@ use std::path::{Path, PathBuf};
 
 use oxyflut_qualification::baseline::BaselineError;
 use oxyflut_qualification::constitution::accepted_adr_body;
-use oxyflut_qualification::hash::hash_file;
+use oxyflut_qualification::environment::{
+    EnvironmentFields, EnvironmentInventory, InventoryValue, MissingReason, SystemPackage,
+    SystemPackageLock,
+};
+use oxyflut_qualification::hash::{Sha256Digest, hash_file};
+use oxyflut_qualification::identifiers::{EnvironmentId, RepositoryPath};
 use serde_json::{Value, json};
 
 use super::super::{digests::DigestError, schema, traceability};
@@ -819,5 +824,357 @@ fn copy_directory(source: &Path, destination: &Path) -> Result<(), Box<dyn Error
             fs::copy(entry.path(), destination_path)?;
         }
     }
+    Ok(())
+}
+
+#[test]
+fn one_entrant_measurement_neither_requires_nor_fabricates_focused_scoring_evidence()
+-> Result<(), Box<dyn Error>> {
+    if skip_on_unsupported_host()? {
+        return Ok(());
+    }
+    let root = temporary_fixture_root("one-entrant-measurement");
+    copy_directory(&ready_fixture_root()?, &root)?;
+    let registry = schema::compile_workspace(&workspace_root()?)?;
+    let platform_path = root.join(super::PLATFORM_CONTRACTS_PATH);
+    let mut platform = read_json(&platform_path)?;
+    let focused_map = platform
+        .pointer_mut("/environments/wayland/accessibilityMaps/focused")
+        .and_then(Value::as_object_mut)
+        .ok_or("platform fixture must contain the focused Wayland accessibility map")?;
+    focused_map.insert("status".to_owned(), json!("ku-gating"));
+    focused_map.insert("path".to_owned(), Value::Null);
+    focused_map.insert("sha256".to_owned(), Value::Null);
+    let wayland = platform
+        .pointer_mut("/environments/wayland")
+        .and_then(Value::as_object_mut)
+        .ok_or("platform fixture must contain Wayland")?;
+    wayland.insert("status".to_owned(), json!("ku-gating"));
+    wayland.insert(
+        "openQuestions".to_owned(),
+        json!(["candidate-specific accessibility evidence"]),
+    );
+    fs::write(&platform_path, serde_json::to_string_pretty(&platform)?)?;
+
+    let mut lock = read_json(&root.join(super::LOCK_PATH))?;
+    *lock
+        .pointer_mut("/measurementPolicy/platformContracts")
+        .ok_or("lock must bind platform contracts")? =
+        json!(hash_file(&platform_path)?.to_string());
+    *lock
+        .pointer_mut("/measurementPolicy/scoringAnchors")
+        .ok_or("lock must contain scoring anchors")? = Value::Null;
+    *lock
+        .pointer_mut("/measurementPolicy/assessors")
+        .ok_or("lock must contain assessors")? = Value::Null;
+    *lock
+        .pointer_mut("/sourcePins/oxyflutAdapter/status")
+        .ok_or("lock must contain the adapter pin status")? = json!("ku-gating");
+    *lock
+        .pointer_mut("/sourcePins/oxyflutAdapter/commit")
+        .ok_or("lock must contain the adapter pin commit")? = Value::Null;
+
+    registry.validate(super::LOCK_SCHEMA, &lock)?;
+    let report = validate_documents(
+        &root,
+        &lock,
+        &read_json(&root.join(super::PHASE_PATH))?,
+        &registry,
+    )?;
+    fs::remove_dir_all(&root)?;
+    assert_eq!(report.candidate_implementation, GateStatus::Ready);
+    assert_eq!(report.measurement, GateStatus::Ready);
+    Ok(())
+}
+
+#[test]
+fn two_entrant_measurement_rejects_a_missing_scoring_or_assessor_digest()
+-> Result<(), Box<dyn Error>> {
+    let root = ready_fixture_root()?;
+    let registry = schema::compile_workspace(&workspace_root()?)?;
+    let phase = read_json(&root.join(super::PHASE_PATH))?;
+    for field in ["scoringAnchors", "assessors"] {
+        let mut lock = read_json(&root.join(super::LOCK_PATH))?;
+        *lock
+            .pointer_mut(&format!("/measurementPolicy/{field}"))
+            .ok_or("ready lock must contain scoring inputs")? = Value::Null;
+        assert!(registry.validate(super::LOCK_SCHEMA, &lock).is_err());
+        assert!(matches!(
+            validate_documents(&root, &lock, &phase, &registry),
+            Err(ReadinessError::InvalidClaim {
+                gate: "measurement"
+            })
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn partial_wayland_claims_validate_independently_and_reject_unresolved_inventory()
+-> Result<(), Box<dyn Error>> {
+    if skip_on_unsupported_host()? {
+        return Ok(());
+    }
+    let root = temporary_fixture_root("partial-wayland");
+    copy_directory(&ready_fixture_root()?, &root)?;
+    let registry = schema::compile_workspace(&workspace_root()?)?;
+    let phase = read_json(&root.join(super::PHASE_PATH))?;
+    let mut lock = read_json(&root.join(super::LOCK_PATH))?;
+    for key in ["x11-linux-x86_64", "macos-arm64", "windows-x86_64"] {
+        let environment = lock
+            .pointer_mut(&format!("/referenceEnvironments/{key}"))
+            .and_then(Value::as_object_mut)
+            .ok_or("ready lock must contain every environment")?;
+        environment.insert("candidateImplementationReady".to_owned(), json!(false));
+        environment.insert("measurementReady".to_owned(), json!(false));
+        for field in [
+            "minimumVersion",
+            "hardwareId",
+            "gpuId",
+            "driverVersion",
+            "systemPackageLockDigest",
+        ] {
+            environment.insert(field.to_owned(), Value::Null);
+        }
+        for binding in ["projection", "inventory"] {
+            environment.insert(binding.to_owned(), json!({"path": null, "sha256": null}));
+        }
+    }
+
+    let wayland_issues = super::candidate_input_issues_for_environment(
+        &root, &lock, "0.15.0", &registry, "wayland",
+    )?;
+    let x11_issues =
+        super::candidate_input_issues_for_environment(&root, &lock, "0.15.0", &registry, "x11")?;
+    assert!(wayland_issues.is_empty(), "{wayland_issues:?}");
+    assert!(!x11_issues.is_empty());
+    let report = validate_documents(&root, &lock, &phase, &registry)?;
+    assert!(matches!(
+        report.candidate_implementation,
+        GateStatus::Open(_)
+    ));
+    assert!(matches!(report.measurement, GateStatus::Open(_)));
+
+    for field in ["path", "sha256"] {
+        lock.pointer_mut(&format!(
+            "/referenceEnvironments/wayland-linux-x86_64/inventory/{field}"
+        ))
+        .ok_or("Wayland must bind an inventory")?
+        .take();
+    }
+    assert!(matches!(
+        validate_documents(&root, &lock, &phase, &registry),
+        Err(ReadinessError::InvalidClaim {
+            gate: "measurement"
+        })
+    ));
+    fs::remove_dir_all(&root)?;
+    Ok(())
+}
+
+#[test]
+fn candidate_neutral_wayland_admission_does_not_admit_candidate_specific_open_maps()
+-> Result<(), Box<dyn Error>> {
+    if skip_on_unsupported_host()? {
+        return Ok(());
+    }
+    let root = temporary_fixture_root("candidate-specific-platform");
+    copy_directory(&ready_fixture_root()?, &root)?;
+    let registry = schema::compile_workspace(&workspace_root()?)?;
+    let phase = read_json(&root.join(super::PHASE_PATH))?;
+    let platform_path = root.join(super::PLATFORM_CONTRACTS_PATH);
+    let mut platform = read_json(&platform_path)?;
+    let integrated_map = platform
+        .pointer_mut("/environments/wayland/accessibilityMaps/integrated")
+        .and_then(Value::as_object_mut)
+        .ok_or("platform fixture must contain the integrated Wayland accessibility map")?;
+    integrated_map.insert("status".to_owned(), json!("ku-gating"));
+    integrated_map.insert("path".to_owned(), Value::Null);
+    integrated_map.insert("sha256".to_owned(), Value::Null);
+    let wayland = platform
+        .pointer_mut("/environments/wayland")
+        .and_then(Value::as_object_mut)
+        .ok_or("platform fixture must contain Wayland")?;
+    wayland.insert("status".to_owned(), json!("ku-gating"));
+    wayland.insert(
+        "openQuestions".to_owned(),
+        json!(["candidate-specific accessibility evidence"]),
+    );
+    fs::write(&platform_path, serde_json::to_string_pretty(&platform)?)?;
+
+    let mut lock = read_json(&root.join(super::LOCK_PATH))?;
+    *lock
+        .pointer_mut("/measurementPolicy/platformContracts")
+        .ok_or("lock must bind platform contracts")? =
+        json!(hash_file(&platform_path)?.to_string());
+    let wayland_issues = super::candidate_input_issues_for_environment(
+        &root, &lock, "0.15.0", &registry, "wayland",
+    )?;
+    assert!(wayland_issues.is_empty(), "{wayland_issues:?}");
+    assert!(matches!(
+        validate_documents(&root, &lock, &phase, &registry),
+        Err(ReadinessError::InvalidClaim {
+            gate: "measurement"
+        })
+    ));
+    fs::remove_dir_all(&root)?;
+    Ok(())
+}
+
+#[test]
+fn inventory_companions_require_the_projection_name_and_complete_wayland_interfaces()
+-> Result<(), Box<dyn Error>> {
+    let registry = schema::compile_workspace(&workspace_root()?)?;
+    for name in [
+        "partial-protocol",
+        "absent-protocol",
+        "wrong-companion-name",
+    ] {
+        let root = temporary_fixture_root(name);
+        copy_directory(&ready_fixture_root()?, &root)?;
+        let phase = read_json(&root.join(super::PHASE_PATH))?;
+        let mut lock = read_json(&root.join(super::LOCK_PATH))?;
+        let inventory_path = root.join("evidence/wayland.inventory.json");
+        if name == "wrong-companion-name" {
+            let wrong_path = root.join("evidence/wayland-inventory.json");
+            fs::copy(&inventory_path, &wrong_path)?;
+            *lock
+                .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/inventory/path")
+                .ok_or("Wayland must bind an inventory path")? =
+                json!("evidence/wayland-inventory.json");
+        } else {
+            let mut inventory = read_json(&inventory_path)?;
+            if name == "partial-protocol" {
+                *inventory
+                    .pointer_mut("/protocolVersion/value")
+                    .ok_or("protocol observation must contain a value")? =
+                    json!("wayland-wl_compositor-6-wl_shm-1");
+            } else {
+                *inventory
+                    .get_mut("protocolVersion")
+                    .ok_or("inventory must contain protocolVersion")? =
+                    json!({"status":"missing","reason":"source-unavailable"});
+            }
+            fs::write(&inventory_path, serde_json::to_string_pretty(&inventory)?)?;
+            *lock
+                .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/inventory/sha256")
+                .ok_or("Wayland must bind an inventory digest")? =
+                json!(hash_file(&inventory_path)?.to_string());
+        }
+        let result = validate_documents(&root, &lock, &phase, &registry);
+        fs::remove_dir_all(&root)?;
+        let expected = if name == "wrong-companion-name" {
+            "environment-inventory-name"
+        } else {
+            "environment-inventory-document"
+        };
+        assert!(
+            matches!(result, Err(ReadinessError::Invariant { code }) if code == expected),
+            "{name}: {result:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn producer_inventory_value_matches_the_private_lock_reader_contract() -> Result<(), Box<dyn Error>>
+{
+    let observed = |value: &str| InventoryValue::observed(value.to_owned());
+    let system_package_lock = SystemPackageLock::from_records(vec![SystemPackage::new(
+        "synthetic-package".to_owned(),
+        "1.0".to_owned(),
+    )?])?;
+    let inventory = EnvironmentInventory::new(
+        EnvironmentId::Wayland,
+        EnvironmentFields {
+            operating_system: observed("nixos-26.11")?,
+            minimum_version: InventoryValue::missing(MissingReason::NotDeclaredByLock),
+            architecture: observed("x86_64")?,
+            hardware_id: observed("hardware")?,
+            gpu_id: observed("gpu")?,
+            driver_version: observed("driver")?,
+            compiler_identity: observed("compiler")?,
+            sdk_identity: observed("sdk")?,
+            rust_toolchain: observed("rust-1.98.0")?,
+            compositor: observed("Hyprland")?,
+            session: observed("wayland")?,
+            protocol_version: observed(
+                "wayland-wl_compositor-6-wl_shm-1-wl_seat-9-wl_output-4-xdg_wm_base-6-zwp_linux_dmabuf_v1-5-wp_viewporter-1-wp_fractional_scale_manager_v1-1",
+            )?,
+            system_package_lock,
+        },
+    )?;
+    let projection_path = RepositoryPath::parse("evidence/wayland.json")?;
+    let projection_sha256: Sha256Digest =
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".parse()?;
+    let artifact = inventory.inventory_value(&projection_path, &projection_sha256);
+
+    assert!(super::validate_environment_inventory_document(
+        "wayland", &artifact
+    ));
+    assert!(!super::validate_environment_inventory_document(
+        "x11", &artifact
+    ));
+
+    let mut wrong_digest = artifact.clone();
+    *wrong_digest
+        .pointer_mut("/systemPackageLock/digest/value")
+        .ok_or("producer inventory must contain a package digest")? = json!("0".repeat(64));
+    assert!(!super::validate_environment_inventory_document(
+        "wayland",
+        &wrong_digest
+    ));
+
+    let mut partial_package = artifact.clone();
+    *partial_package
+        .pointer_mut("/systemPackageLock/packages/0/version")
+        .ok_or("producer inventory must contain a package version")? =
+        json!({"status":"missing","reason":"not-installed"});
+    assert!(!super::validate_environment_inventory_document(
+        "wayland",
+        &partial_package
+    ));
+
+    let mut missing_package = artifact;
+    *missing_package
+        .pointer_mut("/systemPackageLock/packages/0/version")
+        .ok_or("producer inventory must contain a package version")? =
+        json!({"status":"missing","reason":"not-installed"});
+    *missing_package
+        .pointer_mut("/systemPackageLock/digest")
+        .ok_or("producer inventory must contain a package digest")? =
+        json!({"status":"missing","reason":"not-installed"});
+    assert!(super::validate_environment_inventory_document(
+        "wayland",
+        &missing_package
+    ));
+    Ok(())
+}
+
+#[test]
+fn schema_wayland_required_interfaces_match_the_lock_reader_floor() -> Result<(), Box<dyn Error>> {
+    let schema = read_json(
+        &workspace_root()?.join("qualification/data-models/qualification-lock.schema.json"),
+    )?;
+    let patterns = schema
+        .pointer(
+            "/$defs/interfaceSetCompleteness/then/properties/protocolVersion/properties/value/allOf",
+        )
+        .and_then(Value::as_array)
+        .ok_or("qualification lock schema must contain interfaceSetCompleteness")?;
+    let interfaces = patterns
+        .iter()
+        .filter_map(|pattern| {
+            pattern
+                .get("pattern")
+                .and_then(Value::as_str)?
+                .strip_prefix("(^|-)")?
+                .strip_suffix("-[0-9]+")
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        interfaces,
+        super::SCHEMA_WAYLAND_REQUIRED_INTERFACES.to_vec()
+    );
     Ok(())
 }

@@ -72,30 +72,6 @@
       ],
       "type": "object"
     },
-    "candidateEnvironmentIdentities": {
-      "additionalProperties": false,
-      "properties": {
-        "macos": {
-          "$ref": "#/$defs/layoutPrequalificationIdentity"
-        },
-        "wayland": {
-          "$ref": "#/$defs/layoutPrequalificationIdentity"
-        },
-        "windows": {
-          "$ref": "#/$defs/layoutPrequalificationIdentity"
-        },
-        "x11": {
-          "$ref": "#/$defs/layoutPrequalificationIdentity"
-        }
-      },
-      "required": [
-        "macos",
-        "windows",
-        "wayland",
-        "x11"
-      ],
-      "type": "object"
-    },
     "digestOrNull": {
       "pattern": "^[0-9a-f]{64}$",
       "type": [
@@ -169,7 +145,7 @@
           ]
         },
         "inventory": {
-          "$ref": "#/$defs/environmentArtifactBinding"
+          "$ref": "#/$defs/environmentInventoryBinding"
         },
         "measurementReady": {
           "type": "boolean"
@@ -254,6 +230,134 @@
       ],
       "type": "object"
     },
+    "environmentInventory": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "$ref": "#/$defs/interfaceSetCompleteness"
+        }
+      ],
+      "properties": {
+        "architecture": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "compilerIdentity": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "compositor": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "driverVersion": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "environment": {
+          "enum": [
+            "macos",
+            "windows",
+            "wayland",
+            "x11"
+          ]
+        },
+        "gpuId": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "hardwareId": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "lockProjection": {
+          "$ref": "#/$defs/evidenceReference"
+        },
+        "minimumVersion": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "operatingSystem": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "rustToolchain": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "sdkIdentity": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "session": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "systemPackageLock": {
+          "$ref": "#/$defs/systemPackageLockInventory"
+        }
+      },
+      "required": [
+        "environment",
+        "lockProjection",
+        "operatingSystem",
+        "minimumVersion",
+        "architecture",
+        "hardwareId",
+        "gpuId",
+        "driverVersion",
+        "compilerIdentity",
+        "sdkIdentity",
+        "rustToolchain",
+        "compositor",
+        "session",
+        "protocolVersion",
+        "systemPackageLock"
+      ],
+      "type": "object"
+    },
+    "environmentInventoryBinding": {
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "path": {
+              "type": "null"
+            },
+            "sha256": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "properties": {
+            "path": {
+              "pattern": "(^|/)[^/]+\\.inventory\\.json$",
+              "type": "string"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      ],
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "type": "object"
+    },
     "evidenceReference": {
       "additionalProperties": false,
       "properties": {
@@ -271,19 +375,155 @@
       ],
       "type": "object"
     },
-    "layoutPrequalificationIdentities": {
+    "interfaceSetCompleteness": {
+      "if": {
+        "properties": {
+          "environment": {
+            "const": "wayland"
+          }
+        },
+        "required": [
+          "environment"
+        ]
+      },
+      "then": {
+        "properties": {
+          "protocolVersion": {
+            "properties": {
+              "status": {
+                "const": "observed"
+              },
+              "value": {
+                "allOf": [
+                  {
+                    "pattern": "^wayland-"
+                  },
+                  {
+                    "pattern": "(^|-)wl_compositor-[0-9]+"
+                  },
+                  {
+                    "pattern": "(^|-)wl_shm-[0-9]+"
+                  },
+                  {
+                    "pattern": "(^|-)wl_seat-[0-9]+"
+                  },
+                  {
+                    "pattern": "(^|-)wl_output-[0-9]+"
+                  },
+                  {
+                    "pattern": "(^|-)xdg_wm_base-[0-9]+"
+                  },
+                  {
+                    "pattern": "(^|-)zwp_linux_dmabuf_v1-[0-9]+"
+                  },
+                  {
+                    "pattern": "(^|-)wp_viewporter-[0-9]+"
+                  },
+                  {
+                    "pattern": "(^|-)wp_fractional_scale_manager_v1-[0-9]+"
+                  }
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "value"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "protocolVersion"
+        ]
+      }
+    },
+    "inventoryValue": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "const": "observed"
+            },
+            "value": {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9.+_:=/~-]+$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "enum": [
+                "not-declared-by-lock",
+                "manual-capture",
+                "unavailable-on-host",
+                "source-unavailable",
+                "unsupported-by-source",
+                "not-active-session",
+                "not-installed",
+                "inventory-exceeds-bound",
+                "ambiguous-source"
+              ]
+            },
+            "status": {
+              "const": "missing"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "layoutArtifactDigests": {
       "additionalProperties": false,
       "properties": {
-        "focused": {
-          "$ref": "#/$defs/candidateEnvironmentIdentities"
+        "layoutPrequalificationRunSchema": {
+          "$ref": "#/$defs/sha256"
         },
-        "integrated": {
-          "$ref": "#/$defs/candidateEnvironmentIdentities"
+        "layoutPrequalificationSuiteSchema": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutQualificationRecordSchema": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutVisitCorpus": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutVisitCountingRules": {
+          "$ref": "#/$defs/sha256"
         }
       },
       "required": [
-        "focused",
-        "integrated"
+        "layoutVisitCorpus",
+        "layoutQualificationRecordSchema",
+        "layoutPrequalificationRunSchema",
+        "layoutPrequalificationSuiteSchema",
+        "layoutVisitCountingRules"
+      ],
+      "type": "object"
+    },
+    "layoutPrequalificationIdentities": {
+      "additionalProperties": false,
+      "properties": {
+        "waylandNullSubstrateSnapshot": {
+          "$ref": "#/$defs/waylandNullSubstrateSnapshot"
+        }
+      },
+      "required": [
+        "waylandNullSubstrateSnapshot"
       ],
       "type": "object"
     },
@@ -297,21 +537,93 @@
         }
       ]
     },
-    "layoutPrequalificationIdentity": {
-      "additionalProperties": false,
-      "properties": {
-        "artifactSha256": {
-          "$ref": "#/$defs/sha256"
-        },
-        "revision": {
-          "$ref": "#/$defs/sha40"
+    "measurementClaim": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "sourcePins": {
+                "properties": {
+                  "oxyflutAdapter": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "status": {
+                            "const": "kk"
+                          }
+                        },
+                        "required": [
+                          "status"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "commit": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "commit"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "oxyflutAdapter"
+                ]
+              }
+            },
+            "required": [
+              "sourcePins"
+            ]
+          },
+          "then": {
+            "properties": {
+              "measurementPolicy": {
+                "$ref": "#/$defs/resolvedMeasurementPolicy"
+              },
+              "sourcePins": {
+                "$ref": "#/$defs/resolvedSourcePins"
+              }
+            }
+          }
         }
-      },
-      "required": [
-        "revision",
-        "artifactSha256"
       ],
-      "type": "object"
+      "properties": {
+        "candidateArtifacts": {
+          "properties": {
+            "darwin-arm64": {
+              "$ref": "#/$defs/resolvedArtifact"
+            },
+            "linux-x64": {
+              "$ref": "#/$defs/resolvedArtifact"
+            },
+            "windows-x64": {
+              "$ref": "#/$defs/resolvedArtifact"
+            }
+          },
+          "type": "object"
+        },
+        "measurementPolicy": {
+          "$ref": "#/$defs/resolvedCandidateMeasurementPolicy"
+        },
+        "resolvedTools": {
+          "minItems": 1,
+          "type": "array"
+        },
+        "sourcePins": {
+          "properties": {
+            "integratedFork": {
+              "$ref": "#/$defs/resolvedCommit"
+            }
+          },
+          "type": "object"
+        },
+        "workload": {
+          "$ref": "#/$defs/resolvedWorkload"
+        }
+      }
     },
     "measurementPolicy": {
       "additionalProperties": false,
@@ -610,6 +922,45 @@
       "pattern": "^[0-9a-f]{40}$",
       "type": "string"
     },
+    "systemPackageInventory": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9.+_:=/~-]+$",
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/inventoryValue"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "type": "object"
+    },
+    "systemPackageLockInventory": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/inventoryValue"
+        },
+        "packages": {
+          "items": {
+            "$ref": "#/$defs/systemPackageInventory"
+          },
+          "maxItems": 64,
+          "type": "array"
+        }
+      },
+      "required": [
+        "digest",
+        "packages"
+      ],
+      "type": "object"
+    },
     "tool": {
       "additionalProperties": false,
       "properties": {
@@ -689,6 +1040,49 @@
       "required": [
         "version",
         "commit"
+      ],
+      "type": "object"
+    },
+    "waylandNullSubstrateSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "driverVersion": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "gpuId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "hardwareId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "hostSystemClosureSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutArtifactDigests": {
+          "$ref": "#/$defs/layoutArtifactDigests"
+        },
+        "layoutReleaseFlagsSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "layoutRevision": {
+          "$ref": "#/$defs/sha40"
+        },
+        "runnerRevision": {
+          "$ref": "#/$defs/sha40"
+        }
+      },
+      "required": [
+        "layoutRevision",
+        "runnerRevision",
+        "hostSystemClosureSha256",
+        "hardwareId",
+        "gpuId",
+        "driverVersion",
+        "layoutReleaseFlagsSha256",
+        "layoutArtifactDigests"
       ],
       "type": "object"
     },
@@ -1267,35 +1661,7 @@
         ]
       },
       "then": {
-        "properties": {
-          "candidateArtifacts": {
-            "properties": {
-              "darwin-arm64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              },
-              "linux-x64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              },
-              "windows-x64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              }
-            },
-            "type": "object"
-          },
-          "measurementPolicy": {
-            "$ref": "#/$defs/resolvedMeasurementPolicy"
-          },
-          "resolvedTools": {
-            "minItems": 1,
-            "type": "array"
-          },
-          "sourcePins": {
-            "$ref": "#/$defs/resolvedSourcePins"
-          },
-          "workload": {
-            "$ref": "#/$defs/resolvedWorkload"
-          }
-        }
+        "$ref": "#/$defs/measurementClaim"
       }
     },
     {
@@ -1324,35 +1690,7 @@
         ]
       },
       "then": {
-        "properties": {
-          "candidateArtifacts": {
-            "properties": {
-              "darwin-arm64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              },
-              "linux-x64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              },
-              "windows-x64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              }
-            },
-            "type": "object"
-          },
-          "measurementPolicy": {
-            "$ref": "#/$defs/resolvedMeasurementPolicy"
-          },
-          "resolvedTools": {
-            "minItems": 1,
-            "type": "array"
-          },
-          "sourcePins": {
-            "$ref": "#/$defs/resolvedSourcePins"
-          },
-          "workload": {
-            "$ref": "#/$defs/resolvedWorkload"
-          }
-        }
+        "$ref": "#/$defs/measurementClaim"
       }
     },
     {
@@ -1381,35 +1719,7 @@
         ]
       },
       "then": {
-        "properties": {
-          "candidateArtifacts": {
-            "properties": {
-              "darwin-arm64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              },
-              "linux-x64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              },
-              "windows-x64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              }
-            },
-            "type": "object"
-          },
-          "measurementPolicy": {
-            "$ref": "#/$defs/resolvedMeasurementPolicy"
-          },
-          "resolvedTools": {
-            "minItems": 1,
-            "type": "array"
-          },
-          "sourcePins": {
-            "$ref": "#/$defs/resolvedSourcePins"
-          },
-          "workload": {
-            "$ref": "#/$defs/resolvedWorkload"
-          }
-        }
+        "$ref": "#/$defs/measurementClaim"
       }
     },
     {
@@ -1438,35 +1748,7 @@
         ]
       },
       "then": {
-        "properties": {
-          "candidateArtifacts": {
-            "properties": {
-              "darwin-arm64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              },
-              "linux-x64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              },
-              "windows-x64": {
-                "$ref": "#/$defs/resolvedArtifact"
-              }
-            },
-            "type": "object"
-          },
-          "measurementPolicy": {
-            "$ref": "#/$defs/resolvedMeasurementPolicy"
-          },
-          "resolvedTools": {
-            "minItems": 1,
-            "type": "array"
-          },
-          "sourcePins": {
-            "$ref": "#/$defs/resolvedSourcePins"
-          },
-          "workload": {
-            "$ref": "#/$defs/resolvedWorkload"
-          }
-        }
+        "$ref": "#/$defs/measurementClaim"
       }
     }
   ],

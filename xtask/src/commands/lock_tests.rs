@@ -63,7 +63,6 @@ fn committed_candidate_gate_is_valid_but_open_with_the_exact_ku_set() -> Result<
             "raw-measurement-and-sample-validity-contracts",
             "reference-application-scenes-scripts-fonts-assets-windows-cache-and-flags",
             "resolved-tool-digests",
-            "scoring-anchors-and-two-assessors",
             "security-patch-rehearsal",
             "wayland-hardware-gpu-driver-and-system-package-locks",
             "wayland-minimum-platform-and-protocol-versions",
@@ -286,7 +285,6 @@ fn cleared_ku_without_evidence_remains_open_with_the_exact_remaining_ku_set()
             "macos-minimum-platform-and-protocol-versions",
             "raw-measurement-and-sample-validity-contracts",
             "reference-application-scenes-scripts-fonts-assets-windows-cache-and-flags",
-            "scoring-anchors-and-two-assessors",
             "security-patch-rehearsal",
             "wayland-hardware-gpu-driver-and-system-package-locks",
             "wayland-minimum-platform-and-protocol-versions",
@@ -324,7 +322,6 @@ fn candidate_report_lines_are_stable_and_content_free() -> Result<(), Box<dyn Er
     }));
     for line in [
         "blocking: field-path=preImplementationKnownUnknowns.capability-and-platform-baselines kind=ku evidence-path=qualification/contracts/platform-contracts.json upstream-owner=Stage 3",
-        "blocking: field-path=preImplementationKnownUnknowns.scoring-anchors-and-two-assessors kind=ku evidence-path=qualification/staged/scoring-anchors.json upstream-owner=Assessor 2",
         "blocking: field-path=preImplementationKnownUnknowns.fuzz-corpora kind=ku evidence-path=qualification/staged/fuzz-corpora.json upstream-owner=Stage 3",
         "blocking: field-path=preImplementationKnownUnknowns.security-patch-rehearsal kind=ku evidence-path=qualification/staged/security-patch-rehearsal.json upstream-owner=Stage 3",
     ] {
@@ -646,10 +643,22 @@ fn complete_fixture_root() -> Result<PathBuf, Box<dyn Error>> {
             "qualification/data-models/layout-prequalification-suite.schema.json",
         ),
     ] {
+        let digest = hash_file(&root.join(path))?.to_string();
         *policy
             .get_mut(field)
             .ok_or("complete policy must contain every staged input")? =
-            Value::String(hash_file(&root.join(path))?.to_string());
+            Value::String(digest.clone());
+        if let Some(digests) = policy
+            .get_mut("layoutPrequalificationIdentities")
+            .and_then(Value::as_object_mut)
+            .and_then(|identities| identities.get_mut("waylandNullSubstrateSnapshot"))
+            .and_then(Value::as_object_mut)
+            .and_then(|snapshot| snapshot.get_mut("layoutArtifactDigests"))
+            .and_then(Value::as_object_mut)
+            .and_then(|digests| digests.get_mut(field))
+        {
+            *digests = Value::String(digest);
+        }
     }
     write_json(&root.join(super::LOCK_PATH), &lock)?;
     Ok(root)

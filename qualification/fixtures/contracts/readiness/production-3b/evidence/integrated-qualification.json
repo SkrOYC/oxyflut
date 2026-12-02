@@ -8,7 +8,7 @@
     "candidateCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "adapterCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
   },
-  "lockDigest": "1b477824113ff36299db2fa21c2aab71356234e29fc200440bb5c72edbb88e60",
+  "lockDigest": "f1956d35ab9e3270412bb45a4da200796a0cc56d88a6b2c04507681032055088",
   "environmentResults": {
     "macos": {
       "CAP-CMP-001": {

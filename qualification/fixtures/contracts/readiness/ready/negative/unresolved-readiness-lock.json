@@ -39,41 +39,21 @@
     "externalContractLock": "52e8ff32f22d34ad7a15151d1f119361c03f61d3e2bcc33e5f8a47b5ac36d83e",
     "fuzzCorpora": "0000000000000000000000000000000000000000000000000000000000000000",
     "layoutPrequalificationIdentities": {
-      "focused": {
-        "macos": {
-          "artifactSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-          "revision": "7777777777777777777777777777777777777777"
+      "waylandNullSubstrateSnapshot": {
+        "driverVersion": "driver",
+        "gpuId": "gpu",
+        "hardwareId": "hardware",
+        "hostSystemClosureSha256": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad",
+        "layoutArtifactDigests": {
+          "layoutPrequalificationRunSchema": "61e568843e73d95da3e018d7fb42c3dc4524ac1ed199efff6e84b902ad277deb",
+          "layoutPrequalificationSuiteSchema": "61e568843e73d95da3e018d7fb42c3dc4524ac1ed199efff6e84b902ad277deb",
+          "layoutQualificationRecordSchema": "61e568843e73d95da3e018d7fb42c3dc4524ac1ed199efff6e84b902ad277deb",
+          "layoutVisitCorpus": "6907af08d9814abf097c0368701331471e0d411a35695ad6e0d6fad713c60094",
+          "layoutVisitCountingRules": "f0ba0e77d360b34ac7ba306d46ab7a8b9118b9ceb6676845ff919e32d19e0d60"
         },
-        "wayland": {
-          "artifactSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
-          "revision": "5555555555555555555555555555555555555555"
-        },
-        "windows": {
-          "artifactSha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
-          "revision": "8888888888888888888888888888888888888888"
-        },
-        "x11": {
-          "artifactSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-          "revision": "6666666666666666666666666666666666666666"
-        }
-      },
-      "integrated": {
-        "macos": {
-          "artifactSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-          "revision": "3333333333333333333333333333333333333333"
-        },
-        "wayland": {
-          "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          "revision": "1111111111111111111111111111111111111111"
-        },
-        "windows": {
-          "artifactSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-          "revision": "4444444444444444444444444444444444444444"
-        },
-        "x11": {
-          "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-          "revision": "2222222222222222222222222222222222222222"
-        }
+        "layoutReleaseFlagsSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "layoutRevision": "1111111111111111111111111111111111111111",
+        "runnerRevision": "5555555555555555555555555555555555555555"
       }
     },
     "layoutPrequalificationRunSchema": "61e568843e73d95da3e018d7fb42c3dc4524ac1ed199efff6e84b902ad277deb",
@@ -110,17 +90,17 @@
       "gpuId": "gpu",
       "hardwareId": "hardware",
       "inventory": {
-        "path": null,
-        "sha256": null
+        "path": "evidence/macos.inventory.json",
+        "sha256": "19c0a5409345cc90bc53a27d678d04b68c5b248509f1aeba2a662c7b0966813c"
       },
       "measurementReady": true,
       "minimumVersion": "1.0",
       "operatingSystem": "macOS with Xcode 26.6 build 17F113 and macOS 26.5 SDK",
       "projection": {
-        "path": null,
-        "sha256": null
+        "path": "evidence/macos.json",
+        "sha256": "ad2480ad23866fbbbde4152ea1611adfa859f94822d2bd17cbf1aed80252280f"
       },
-      "systemPackageLockDigest": "0000000000000000000000000000000000000000000000000000000000000000"
+      "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
     },
     "wayland-linux-x86_64": {
       "candidateImplementationReady": true,
@@ -128,17 +108,17 @@
       "gpuId": "gpu",
       "hardwareId": "hardware",
       "inventory": {
-        "path": null,
-        "sha256": null
+        "path": "evidence/wayland.inventory.json",
+        "sha256": "469773c94acfede5db7d5884b67c5720244acf77a332df5e6816f77d43269cdd"
       },
       "measurementReady": true,
       "minimumVersion": "1.0",
       "operatingSystem": "Ubuntu 26.04 LTS Wayland session",
       "projection": {
-        "path": null,
-        "sha256": null
+        "path": "evidence/wayland.json",
+        "sha256": "64633ee327533bb5688a8a2883e151b935c568429563ca40af6190dbcf32e4e1"
       },
-      "systemPackageLockDigest": "0000000000000000000000000000000000000000000000000000000000000000"
+      "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
     },
     "windows-x86_64": {
       "candidateImplementationReady": true,
@@ -146,17 +126,17 @@
       "gpuId": "gpu",
       "hardwareId": "hardware",
       "inventory": {
-        "path": null,
-        "sha256": null
+        "path": "evidence/windows.inventory.json",
+        "sha256": "c5c6de2b1f7e4c11312d3e9fc0c91589dfec2ec24ca3d8b73a6ece7518754ed0"
       },
       "measurementReady": true,
       "minimumVersion": "1.0",
       "operatingSystem": "Windows 11 25H2 with Visual Studio Build Tools 2022 17.14.39 and Windows SDK 10.0.26100.8876",
       "projection": {
-        "path": null,
-        "sha256": null
+        "path": "evidence/windows.json",
+        "sha256": "88d2dae883b1a65f2221e9f5faac760811af0ffdf0ef3f1a61a2cea7ad46e55c"
       },
-      "systemPackageLockDigest": "0000000000000000000000000000000000000000000000000000000000000000"
+      "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
     },
     "x11-linux-x86_64": {
       "candidateImplementationReady": true,
@@ -164,17 +144,17 @@
       "gpuId": "gpu",
       "hardwareId": "hardware",
       "inventory": {
-        "path": null,
-        "sha256": null
+        "path": "evidence/x11.inventory.json",
+        "sha256": "489e11a2ab465e1dbd311c98bd62345852d497f18971cfd5b6029882b953ecf9"
       },
       "measurementReady": true,
       "minimumVersion": "1.0",
       "operatingSystem": "Ubuntu 26.04 LTS X11 session",
       "projection": {
-        "path": null,
-        "sha256": null
+        "path": "evidence/x11.json",
+        "sha256": "c2bcd7e6dde3f27d8389a73a917ee0cf0ce4a897bcf80c0c8d6884f2b79cb6f0"
       },
-      "systemPackageLockDigest": "0000000000000000000000000000000000000000000000000000000000000000"
+      "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
     }
   },
   "resolvedTools": [

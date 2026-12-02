@@ -1,61 +1,61 @@
 {
-  "schemaVersion": "2.0.0",
-  "specificationVersion": "1.0.0",
-  "phase": "production-3b",
-  "productionReady": true,
-  "permittedStage4Scopes": [
-    "qualification",
-    "production"
-  ],
-  "requiredSuccessor": "none",
   "blockers": [],
   "candidateStates": {
     "focused": "selected",
     "integrated": "removed"
   },
-  "requiredProductionVersion": ">=1.0.0",
+  "permittedStage4Scopes": [
+    "qualification",
+    "production"
+  ],
+  "phase": "production-3b",
+  "productionReady": true,
   "promotionEvidence": {
-    "qualificationLockDigest": "1b477824113ff36299db2fa21c2aab71356234e29fc200440bb5c72edbb88e60",
-    "selectedCandidate": "focused",
-    "selectionDecision": {
-      "path": "evidence/selection-decision.json",
-      "sha256": "893f07677e4521835246cb4ce9b916605b5ed65c191783bf5147c6b3886636d4"
-    },
-    "selectedCandidateQualification": {
-      "path": "evidence/selected-qualification.json",
-      "sha256": "a894069a0a6179ed5b61b487414ad27dbd4b6e2add34fcb5350f61f21ca2a114"
-    },
-    "layoutQualification": {
-      "path": "evidence/layoutQualification.txt",
-      "sha256": "14fd383035a3791b1d0c0b65cf32157bc2ce2e07ee88398f4fc1eb2fac0d4f8f"
-    },
     "acceptedAdr0010": {
       "path": "adrs/tampered-ADR-0010-production-substrate.md",
-      "sha256": "ed81e8a47469ce75112b7ddc11c7e407a510473092d5c9c3719f24d5a2036948"
-    },
-    "finalContractSet": {
-      "path": "evidence/finalContractSet.txt",
-      "sha256": "80438aa1cd1f9bd86aa58ad95db6ec4dd140afd4ba7c3bfa37c9495a33bfaffd"
-    },
-    "targetMatrix": {
-      "path": "evidence/targetMatrix.txt",
-      "sha256": "19acde8d87d03436fb5c0e5caaa70e3e31a812ce1e35d456dd929e678f52f1de"
+      "sha256": "38f68f9bff8bc952f27b240068dacfa2ab6331281576e911b80e52fd76ebcc34"
     },
     "allTier1Results": {
       "path": "evidence/all-tier1-results.json",
-      "sha256": "a894069a0a6179ed5b61b487414ad27dbd4b6e2add34fcb5350f61f21ca2a114"
-    },
-    "losingCandidateRemoval": {
-      "path": "evidence/losingCandidateRemoval.txt",
-      "sha256": "eda84e96dfa02bc73aa1e974b8bef8c2c82950ccb70979233e4a7bb24b5d328b"
+      "sha256": "a1f34fd7280a50641ba0b73f9348022463d808d90376ac30172453837415de94"
     },
     "billOfMaterials": {
       "path": "evidence/billOfMaterials.txt",
       "sha256": "89957b758c2e9dca76a0d667256733af8f26fec1f2561499f4ff602cfe1d926d"
     },
+    "finalContractSet": {
+      "path": "evidence/finalContractSet.txt",
+      "sha256": "80438aa1cd1f9bd86aa58ad95db6ec4dd140afd4ba7c3bfa37c9495a33bfaffd"
+    },
+    "layoutQualification": {
+      "path": "evidence/layoutQualification.txt",
+      "sha256": "14fd383035a3791b1d0c0b65cf32157bc2ce2e07ee88398f4fc1eb2fac0d4f8f"
+    },
+    "losingCandidateRemoval": {
+      "path": "evidence/losingCandidateRemoval.txt",
+      "sha256": "eda84e96dfa02bc73aa1e974b8bef8c2c82950ccb70979233e4a7bb24b5d328b"
+    },
+    "qualificationLockDigest": "f1956d35ab9e3270412bb45a4da200796a0cc56d88a6b2c04507681032055088",
     "releaseQualification": {
       "path": "evidence/release-qualification.json",
       "sha256": "c3a1469acc6626addacfb8fd0f022adc50d60e8e1964f597f43bd137fd453d6b"
+    },
+    "selectedCandidate": "focused",
+    "selectedCandidateQualification": {
+      "path": "evidence/selected-qualification.json",
+      "sha256": "a1f34fd7280a50641ba0b73f9348022463d808d90376ac30172453837415de94"
+    },
+    "selectionDecision": {
+      "path": "evidence/selection-decision.json",
+      "sha256": "d41e16eab21f6c2a23a3978e1009045586ae8742090b9bc91ba030ebe919f02d"
+    },
+    "targetMatrix": {
+      "path": "evidence/targetMatrix.txt",
+      "sha256": "19acde8d87d03436fb5c0e5caaa70e3e31a812ce1e35d456dd929e678f52f1de"
     }
-  }
+  },
+  "requiredProductionVersion": ">=1.0.0",
+  "requiredSuccessor": "none",
+  "schemaVersion": "2.0.0",
+  "specificationVersion": "1.0.0"
 }

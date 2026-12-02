@@ -1,0 +1,70 @@
+{
+  "architecture": {
+    "status": "observed",
+    "value": "x86_64"
+  },
+  "compilerIdentity": {
+    "status": "observed",
+    "value": "synthetic-compiler-1.0"
+  },
+  "compositor": {
+    "status": "observed",
+    "value": "synthetic-wayland-compositor"
+  },
+  "driverVersion": {
+    "status": "observed",
+    "value": "driver"
+  },
+  "environment": "wayland",
+  "gpuId": {
+    "status": "observed",
+    "value": "gpu"
+  },
+  "hardwareId": {
+    "status": "observed",
+    "value": "hardware"
+  },
+  "lockProjection": {
+    "path": "evidence/wayland.json",
+    "sha256": "64633ee327533bb5688a8a2883e151b935c568429563ca40af6190dbcf32e4e1"
+  },
+  "minimumVersion": {
+    "status": "observed",
+    "value": "1.0"
+  },
+  "operatingSystem": {
+    "status": "observed",
+    "value": "ubuntu-26.04-wayland"
+  },
+  "protocolVersion": {
+    "status": "observed",
+    "value": "wayland-wl_compositor-6-wl_shm-1-wl_seat-9-wl_output-4-xdg_wm_base-6-zwp_linux_dmabuf_v1-5-wp_viewporter-1-wp_fractional_scale_manager_v1-1"
+  },
+  "rustToolchain": {
+    "status": "observed",
+    "value": "rust-1.98.0"
+  },
+  "sdkIdentity": {
+    "status": "observed",
+    "value": "synthetic-wayland-sdk"
+  },
+  "session": {
+    "status": "observed",
+    "value": "wayland"
+  },
+  "systemPackageLock": {
+    "digest": {
+      "status": "observed",
+      "value": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
+    },
+    "packages": [
+      {
+        "name": "synthetic-package",
+        "version": {
+          "status": "observed",
+          "value": "1.0"
+        }
+      }
+    ]
+  }
+}

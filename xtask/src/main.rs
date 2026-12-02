@@ -370,6 +370,62 @@ mod tests {
             )?
             .is_empty();
 
+        let fixture_root = root.join("qualification/fixtures/contracts/readiness/ready");
+        let mut partial_wayland: serde_json::Value = serde_json::from_slice(&fs::read(
+            fixture_root.join("qualification/contracts/qualification-lock.json"),
+        )?)?;
+        for key in ["x11-linux-x86_64", "macos-arm64", "windows-x86_64"] {
+            let environment = partial_wayland
+                .pointer_mut(&format!("/referenceEnvironments/{key}"))
+                .and_then(serde_json::Value::as_object_mut)
+                .ok_or("ready fixture must contain every environment")?;
+            environment.insert(
+                "candidateImplementationReady".to_owned(),
+                serde_json::json!(false),
+            );
+            environment.insert("measurementReady".to_owned(), serde_json::json!(false));
+            for field in [
+                "minimumVersion",
+                "hardwareId",
+                "gpuId",
+                "driverVersion",
+                "systemPackageLockDigest",
+            ] {
+                environment.insert(field.to_owned(), serde_json::Value::Null);
+            }
+        }
+        let fixture_phase: serde_json::Value = serde_json::from_slice(&fs::read(
+            fixture_root.join("qualification/contracts/specification-phase.json"),
+        )?)?;
+        let fixture_version = fixture_phase
+            .get("specificationVersion")
+            .and_then(serde_json::Value::as_str)
+            .ok_or("ready fixture phase must declare an active version")?;
+        assert!(
+            candidate_input_issues_for_environment(
+                &fixture_root,
+                &partial_wayland,
+                fixture_version,
+                &registry,
+                "wayland",
+            )?
+            .is_empty(),
+            "the synthetic partial Wayland gate must admit integrated work independently"
+        );
+        for environment in ["x11", "macos", "windows"] {
+            assert!(
+                !candidate_input_issues_for_environment(
+                    &fixture_root,
+                    &partial_wayland,
+                    fixture_version,
+                    &registry,
+                    environment,
+                )?
+                .is_empty(),
+                "the partial Wayland gate must not admit {environment}"
+            );
+        }
+
         // Focused entry and individual host implementations remain closed until their own
         // sequenced admission evidence exists. A verified Wayland gate independently admits the
         // integrated engine and common bridge; it does not admit the focused scaffold or other hosts.
