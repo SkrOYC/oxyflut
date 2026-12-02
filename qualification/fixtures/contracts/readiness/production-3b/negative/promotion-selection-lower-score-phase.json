@@ -15,15 +15,15 @@
   },
   "requiredProductionVersion": ">=1.0.0",
   "promotionEvidence": {
-    "qualificationLockDigest": "1b477824113ff36299db2fa21c2aab71356234e29fc200440bb5c72edbb88e60",
+    "qualificationLockDigest": "f1956d35ab9e3270412bb45a4da200796a0cc56d88a6b2c04507681032055088",
     "selectedCandidate": "integrated",
     "selectionDecision": {
       "path": "negative/fabricated-selection-decision.json",
-      "sha256": "9039162156ebb26f34697da261488826e301ec0210c84ac0758e0d8e6c42eb46"
+      "sha256": "70078a6de8bea04c48e50e0d79be373c1ff0eb535e16104219d2e348d8440d28"
     },
     "selectedCandidateQualification": {
       "path": "evidence/eligible-integrated-qualification.json",
-      "sha256": "d1b1487695fcdbbc44c185d029b2e74892487f1924c61266dc4a6af8efc0c7b9"
+      "sha256": "38a751906b8dd49edef446b524956ca0106a9646b9782a2c7f4fd7946674cbea"
     },
     "layoutQualification": {
       "path": "evidence/layoutQualification.txt",
@@ -31,7 +31,7 @@
     },
     "acceptedAdr0010": {
       "path": ".constitution/tech-spec/adrs/ADR-0010-production-substrate.md",
-      "sha256": "ed81e8a47469ce75112b7ddc11c7e407a510473092d5c9c3719f24d5a2036948"
+      "sha256": "41aaf6cb4d87528b9115615fda6de3f5e40c8d507610f4b38dfe71c9b80166da"
     },
     "finalContractSet": {
       "path": "evidence/finalContractSet.txt",
@@ -43,7 +43,7 @@
     },
     "allTier1Results": {
       "path": "evidence/all-tier1-results.json",
-      "sha256": "a894069a0a6179ed5b61b487414ad27dbd4b6e2add34fcb5350f61f21ca2a114"
+      "sha256": "a1f34fd7280a50641ba0b73f9348022463d808d90376ac30172453837415de94"
     },
     "losingCandidateRemoval": {
       "path": "evidence/losingCandidateRemoval.txt",

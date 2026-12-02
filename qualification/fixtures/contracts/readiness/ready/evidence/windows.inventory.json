@@ -1,0 +1,70 @@
+{
+  "architecture": {
+    "status": "observed",
+    "value": "x86_64"
+  },
+  "compilerIdentity": {
+    "status": "observed",
+    "value": "synthetic-compiler-1.0"
+  },
+  "compositor": {
+    "status": "observed",
+    "value": "synthetic-windows-compositor"
+  },
+  "driverVersion": {
+    "status": "observed",
+    "value": "driver"
+  },
+  "environment": "windows",
+  "gpuId": {
+    "status": "observed",
+    "value": "gpu"
+  },
+  "hardwareId": {
+    "status": "observed",
+    "value": "hardware"
+  },
+  "lockProjection": {
+    "path": "evidence/windows.json",
+    "sha256": "88d2dae883b1a65f2221e9f5faac760811af0ffdf0ef3f1a61a2cea7ad46e55c"
+  },
+  "minimumVersion": {
+    "status": "observed",
+    "value": "1.0"
+  },
+  "operatingSystem": {
+    "status": "observed",
+    "value": "windows-11-25h2"
+  },
+  "protocolVersion": {
+    "status": "observed",
+    "value": "win32-1.0"
+  },
+  "rustToolchain": {
+    "status": "observed",
+    "value": "rust-1.98.0"
+  },
+  "sdkIdentity": {
+    "status": "observed",
+    "value": "synthetic-windows-sdk"
+  },
+  "session": {
+    "status": "observed",
+    "value": "windows"
+  },
+  "systemPackageLock": {
+    "digest": {
+      "status": "observed",
+      "value": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
+    },
+    "packages": [
+      {
+        "name": "synthetic-package",
+        "version": {
+          "status": "observed",
+          "value": "1.0"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "architecture": {
+    "status": "observed",
+    "value": "x86_64"
+  },
+  "compilerIdentity": {
+    "status": "observed",
+    "value": "synthetic-compiler-1.0"
+  },
+  "compositor": {
+    "status": "observed",
+    "value": "synthetic-x11-compositor"
+  },
+  "driverVersion": {
+    "status": "observed",
+    "value": "driver"
+  },
+  "environment": "x11",
+  "gpuId": {
+    "status": "observed",
+    "value": "gpu"
+  },
+  "hardwareId": {
+    "status": "observed",
+    "value": "hardware"
+  },
+  "lockProjection": {
+    "path": "evidence/x11.json",
+    "sha256": "c2bcd7e6dde3f27d8389a73a917ee0cf0ce4a897bcf80c0c8d6884f2b79cb6f0"
+  },
+  "minimumVersion": {
+    "status": "observed",
+    "value": "1.0"
+  },
+  "operatingSystem": {
+    "status": "observed",
+    "value": "ubuntu-26.04-x11"
+  },
+  "protocolVersion": {
+    "status": "observed",
+    "value": "x11-1.0"
+  },
+  "rustToolchain": {
+    "status": "observed",
+    "value": "rust-1.98.0"
+  },
+  "sdkIdentity": {
+    "status": "observed",
+    "value": "synthetic-x11-sdk"
+  },
+  "session": {
+    "status": "observed",
+    "value": "x11"
+  },
+  "systemPackageLock": {
+    "digest": {
+      "status": "observed",
+      "value": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
+    },
+    "packages": [
+      {
+        "name": "synthetic-package",
+        "version": {
+          "status": "observed",
+          "value": "1.0"
+        }
+      }
+    ]
+  }
+}

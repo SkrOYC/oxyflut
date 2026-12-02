@@ -5,14 +5,16 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use oxyflut_qualification::constitution::load_flow_bindings;
-use oxyflut_qualification::hash::Sha256Digest;
-use oxyflut_qualification::identifiers::SpecificationVersion;
+use oxyflut_qualification::evidence::canonical_json_bytes;
+use oxyflut_qualification::hash::{Sha256Digest, hash_reader};
+use oxyflut_qualification::identifiers::{RepositoryPath, SpecificationVersion};
 use oxyflut_qualification::readiness::{
     EXTERNAL_CONTRACT_LOCK_PATH, ExternalContractLockReadinessError,
-    external_contract_lock_referent_for_readiness,
+    SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN, external_contract_lock_referent_for_readiness,
+    layout_prequalification_identities_complete,
 };
 use oxyflut_qualification::schema::{SchemaError, SchemaRegistry};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use thiserror::Error;
 
 use super::digests::{self, DigestError};
@@ -34,6 +36,41 @@ const LOCK_SCHEMA: &str = "urn:oxyflut:schema:qualification-lock:7";
 const PHASE_SCHEMA: &str = "urn:oxyflut:schema:specification-phase:2";
 const PLATFORM_SCHEMA: &str = "urn:oxyflut:schema:platform-contracts:5";
 const EXTERNAL_LOCK_SCHEMA: &str = "urn:oxyflut:schema:external-contract-lock:1";
+const INVENTORY_VALUE_FIELDS: [&str; 12] = [
+    "operatingSystem",
+    "minimumVersion",
+    "architecture",
+    "hardwareId",
+    "gpuId",
+    "driverVersion",
+    "compilerIdentity",
+    "sdkIdentity",
+    "rustToolchain",
+    "compositor",
+    "session",
+    "protocolVersion",
+];
+const INVENTORY_MISSING_REASONS: [&str; 9] = [
+    "not-declared-by-lock",
+    "manual-capture",
+    "unavailable-on-host",
+    "source-unavailable",
+    "unsupported-by-source",
+    "not-active-session",
+    "not-installed",
+    "inventory-exceeds-bound",
+    "ambiguous-source",
+];
+const SCHEMA_WAYLAND_REQUIRED_INTERFACES: [&str; 8] = [
+    "wl_compositor",
+    "wl_shm",
+    "wl_seat",
+    "wl_output",
+    "xdg_wm_base",
+    "zwp_linux_dmabuf_v1",
+    "wp_viewporter",
+    "wp_fractional_scale_manager_v1",
+];
 
 /// The validation state of one readiness gate.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -230,28 +267,48 @@ fn validate_documents_with_attribution(
     validate_environment_sequence_prefix(lock, "measurementReady")?;
     validate_measurement_implies_candidate(lock)?;
     validate_environment_inventory_bindings(root, lock)?;
-    let candidate_issues = candidate_input_issues(root, lock, active_version, registry)?;
-    let candidate_claimed = all_environments_claim(lock, "candidateImplementationReady")?;
-    if candidate_claimed && !candidate_issues.is_empty() {
-        return Err(ReadinessError::InvalidClaim {
-            gate: "candidate-implementation",
+
+    let mut candidate_issues = Vec::new();
+    let mut measurement_issues = Vec::new();
+    for (environment, key) in ordered_environments() {
+        let environment_candidate_issues =
+            candidate_input_issues_scoped(root, lock, active_version, registry, environment)?;
+        let environment_candidate_claimed =
+            environment_flag(lock, key, "candidateImplementationReady")?;
+        if environment_candidate_claimed && !environment_candidate_issues.is_empty() {
+            return Err(ReadinessError::InvalidClaim {
+                gate: "candidate-implementation",
+            }
+            .into());
         }
-        .into());
+        let environment_measurement_issues = measurement_input_issues(
+            root,
+            lock,
+            active_version,
+            registry,
+            environment,
+            environment_candidate_claimed,
+            &environment_candidate_issues,
+        )?;
+        if environment_flag(lock, key, "measurementReady")?
+            && !environment_measurement_issues.is_empty()
+        {
+            return Err(ReadinessError::InvalidClaim {
+                gate: "measurement",
+            }
+            .into());
+        }
+        append_unique_issues(&mut candidate_issues, environment_candidate_issues);
+        append_unique_issues(&mut measurement_issues, environment_measurement_issues);
     }
+
+    let candidate_claimed = all_environments_claim(lock, "candidateImplementationReady")?;
     let candidate_implementation = gate_status(
         candidate_claimed,
         "candidate-implementation-ready-not-claimed",
         candidate_issues,
     );
-
-    let measurement_issues = measurement_input_issues(lock, candidate_claimed)?;
     let measurement_claimed = all_environments_claim(lock, "measurementReady")?;
-    if measurement_claimed && !measurement_issues.is_empty() {
-        return Err(ReadinessError::InvalidClaim {
-            gate: "measurement",
-        }
-        .into());
-    }
     let measurement = gate_status(
         measurement_claimed,
         "measurement-ready-not-claimed",
@@ -353,6 +410,17 @@ fn validate_environment_inventory_bindings(
             match (path, digest) {
                 (Value::Null, Value::Null) => {}
                 (Value::String(path), Value::String(digest)) => {
+                    if binding_name == "inventory" {
+                        let projection_path = environment
+                            .get("projection")
+                            .and_then(Value::as_object)
+                            .and_then(|projection| projection.get("path"))
+                            .and_then(Value::as_str)
+                            .ok_or_else(|| invariant("environment-inventory-name"))?;
+                        if companion_inventory_path(projection_path) != *path {
+                            return fail("environment-inventory-name");
+                        }
+                    }
                     let verified = digests::verify_reference(root, path, digest)?;
                     let artifact = read_json(&verified.resolved_path)?;
                     if binding_name == "projection" {
@@ -371,6 +439,9 @@ fn validate_environment_inventory_bindings(
                     } else {
                         if artifact.get("environment").and_then(Value::as_str) != Some(short) {
                             return fail("environment-inventory-binding");
+                        }
+                        if !validate_environment_inventory_document(short, &artifact) {
+                            return fail("environment-inventory-document");
                         }
                         let projection = object_value(environment, "projection")?
                             .as_object()
@@ -393,13 +464,216 @@ fn validate_environment_inventory_bindings(
     Ok(())
 }
 
+fn companion_inventory_path(projection_path: &str) -> String {
+    let stem = projection_path
+        .strip_suffix(".json")
+        .unwrap_or(projection_path);
+    format!("{stem}.inventory.json")
+}
+
+fn validate_environment_inventory_document(environment: &str, artifact: &Value) -> bool {
+    let Some(object) = artifact.as_object() else {
+        return false;
+    };
+    if object.len() != INVENTORY_VALUE_FIELDS.len() + 3
+        || object.get("environment").and_then(Value::as_str) != Some(environment)
+        || INVENTORY_VALUE_FIELDS
+            .iter()
+            .any(|field| !inventory_value_valid(object.get(*field)))
+        || !object.contains_key("lockProjection")
+        || !object.contains_key("systemPackageLock")
+    {
+        return false;
+    }
+    if !inventory_projection_valid(object.get("lockProjection"))
+        || !system_package_lock_valid(object.get("systemPackageLock"))
+    {
+        return false;
+    }
+    environment != "wayland"
+        || object
+            .get("protocolVersion")
+            .and_then(inventory_observed_value)
+            .is_some_and(wayland_protocol_has_schema_required_interfaces)
+}
+
+fn inventory_projection_valid(value: Option<&Value>) -> bool {
+    let Some(object) = value.and_then(Value::as_object) else {
+        return false;
+    };
+    object.len() == 2
+        && object
+            .get("path")
+            .and_then(Value::as_str)
+            .is_some_and(|path| RepositoryPath::parse(path).is_ok())
+        && object
+            .get("sha256")
+            .and_then(Value::as_str)
+            .is_some_and(|digest| digest.parse::<Sha256Digest>().is_ok())
+}
+
+fn inventory_value_valid(value: Option<&Value>) -> bool {
+    let Some(object) = value.and_then(Value::as_object) else {
+        return false;
+    };
+    if object.len() != 2 {
+        return false;
+    }
+    match object.get("status").and_then(Value::as_str) {
+        Some("observed") => object
+            .get("value")
+            .and_then(Value::as_str)
+            .is_some_and(valid_inventory_observed_value),
+        Some("missing") => object
+            .get("reason")
+            .and_then(Value::as_str)
+            .is_some_and(|reason| INVENTORY_MISSING_REASONS.contains(&reason)),
+        Some(_) | None => false,
+    }
+}
+
+fn valid_inventory_observed_value(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 256
+        && value.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric()
+                || matches!(byte, b'.' | b'-' | b'_' | b':' | b'+' | b'=' | b'/' | b'~')
+        })
+}
+
+fn inventory_observed_value(value: &Value) -> Option<&str> {
+    let object = value.as_object()?;
+    (object.get("status").and_then(Value::as_str) == Some("observed"))
+        .then(|| object.get("value").and_then(Value::as_str))?
+}
+
+fn inventory_missing_reason(value: &Value) -> Option<&str> {
+    let object = value.as_object()?;
+    (object.get("status").and_then(Value::as_str) == Some("missing"))
+        .then(|| object.get("reason").and_then(Value::as_str))?
+}
+
+fn system_package_lock_valid(value: Option<&Value>) -> bool {
+    let Some(object) = value.and_then(Value::as_object) else {
+        return false;
+    };
+    if object.len() != 2 {
+        return false;
+    }
+    let digest = object.get("digest");
+    if !inventory_value_valid(digest) {
+        return false;
+    }
+    let Some(packages) = object.get("packages").and_then(Value::as_array) else {
+        return false;
+    };
+    if packages.len() > 64 {
+        return false;
+    }
+    let mut records = Vec::with_capacity(packages.len());
+    for package in packages {
+        let Some(package) = package.as_object() else {
+            return false;
+        };
+        if package.len() != 2 {
+            return false;
+        }
+        let Some(name) = package.get("name").and_then(Value::as_str) else {
+            return false;
+        };
+        if !valid_inventory_observed_value(name) {
+            return false;
+        }
+        let version = package.get("version");
+        if !inventory_value_valid(version) {
+            return false;
+        }
+        let Some(version) = version else {
+            return false;
+        };
+        records.push((name, version));
+    }
+    let mut names = records.iter().map(|(name, _)| *name).collect::<Vec<_>>();
+    names.sort_unstable();
+    if names.windows(2).any(|pair| pair[0] == pair[1]) {
+        return false;
+    }
+    match digest.and_then(inventory_observed_value) {
+        Some(expected) => system_package_digest_matches(expected, &records),
+        None => {
+            records.is_empty()
+                || records
+                    .iter()
+                    .any(|(_, version)| inventory_missing_reason(version).is_some())
+        }
+    }
+}
+
+fn system_package_digest_matches(expected: &str, records: &[(&str, &Value)]) -> bool {
+    let Some(canonical_records) = records
+        .iter()
+        .map(|(name, version)| {
+            inventory_observed_value(version)
+                .map(|version| json!({"name": name, "version": version}))
+        })
+        .collect::<Option<Vec<_>>>()
+    else {
+        return false;
+    };
+    let Ok(bytes) = canonical_json_bytes(&Value::Array(canonical_records)) else {
+        return false;
+    };
+    hash_reader(io::Cursor::new(bytes)).is_ok_and(|digest| digest.to_string() == expected)
+}
+
+fn wayland_protocol_has_schema_required_interfaces(value: &str) -> bool {
+    let Some(serialized) = value.strip_prefix("wayland-") else {
+        return false;
+    };
+    if serialized.is_empty() {
+        return false;
+    }
+    let segments = serialized.split('-').collect::<Vec<_>>();
+    let (pairs, remainder) = segments.as_chunks::<2>();
+    if !remainder.is_empty() {
+        return false;
+    }
+    let mut interfaces = Vec::with_capacity(pairs.len());
+    for pair in pairs {
+        let interface = pair[0];
+        let version = pair[1];
+        if interface.is_empty()
+            || version.is_empty()
+            || !version.bytes().all(|byte| byte.is_ascii_digit())
+            || interfaces.iter().any(|(seen, _)| seen == &interface)
+        {
+            return false;
+        }
+        interfaces.push((interface, version));
+    }
+    SCHEMA_WAYLAND_REQUIRED_INTERFACES.iter().all(|required| {
+        interfaces
+            .iter()
+            .any(|(interface, _)| interface == required)
+    })
+}
+
+#[cfg(test)]
 fn candidate_input_issues(
     root: &Path,
     lock: &Value,
     active_version: &str,
     registry: &SchemaRegistry,
 ) -> Result<Vec<String>, ReadinessError> {
-    candidate_input_issues_scoped(root, lock, active_version, registry, None)
+    let mut issues = Vec::new();
+    for (environment, _) in ordered_environments() {
+        append_unique_issues(
+            &mut issues,
+            candidate_input_issues_scoped(root, lock, active_version, registry, environment)?,
+        );
+    }
+    sort_and_deduplicate(&mut issues);
+    Ok(issues)
 }
 
 // The per-environment scope exists for the workspace source-admission test. Production
@@ -412,7 +686,7 @@ pub(crate) fn candidate_input_issues_for_environment(
     registry: &SchemaRegistry,
     environment: &'static str,
 ) -> Result<Vec<String>, ReadinessError> {
-    candidate_input_issues_scoped(root, lock, active_version, registry, Some(environment))
+    candidate_input_issues_scoped(root, lock, active_version, registry, environment)
 }
 
 fn candidate_input_issues_scoped(
@@ -420,21 +694,20 @@ fn candidate_input_issues_scoped(
     lock: &Value,
     active_version: &str,
     registry: &SchemaRegistry,
-    scope: Option<&'static str>,
+    scope: &'static str,
 ) -> Result<Vec<String>, ReadinessError> {
     let mut issues = string_array_field(lock, "preImplementationKnownUnknowns")?;
-    if let Some(environment) = scope {
-        issues.retain(|issue| {
-            !ordered_environments().into_iter().any(|(other, _)| {
-                other != environment
+    issues.retain(|issue| {
+        issue != SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN
+            && !ordered_environments().into_iter().any(|(other, _)| {
+                other != scope
                     && (issue
                         .starts_with(&format!("{other}-minimum-platform-and-protocol-versions"))
                         || issue.starts_with(&format!(
                             "{other}-hardware-gpu-driver-and-system-package-locks"
                         )))
             })
-        });
-    }
+    });
     let source_pins = object_field(lock, "sourcePins")?;
     let engine_commit = string_field(object_value(source_pins, "flutterEngine")?, "commit")?;
     let artifacts = object_field(lock, "candidateArtifacts")?;
@@ -465,7 +738,7 @@ fn candidate_input_issues_scoped(
 
     let environments = object_field(lock, "referenceEnvironments")?;
     for (short, key) in ordered_environments() {
-        if scope.is_some_and(|selected| selected != short) {
+        if scope != short {
             continue;
         }
         let environment = object_value(environments, key)?
@@ -475,14 +748,14 @@ fn candidate_input_issues_scoped(
             require_nonempty_string_or_issue(
                 environment,
                 field,
-                "reference-environment-identity",
+                &format!("{short}-reference-environment-identity"),
                 &mut issues,
             )?;
         }
         require_digest_or_issue(
             environment,
             "systemPackageLockDigest",
-            "reference-environment-package-lock",
+            &format!("{short}-reference-environment-package-lock"),
             &mut issues,
         )?;
     }
@@ -558,7 +831,15 @@ fn candidate_input_issues_scoped(
     require_positive_integer_or_issue(policy, "layoutVisitCap", "layout-visit-cap", &mut issues)?;
     require_layout_identities_or_issue(policy, &mut issues)?;
     validate_capability_baseline(root, policy, active_version, registry, &mut issues)?;
-    validate_platform_contracts_scoped(root, policy, active_version, registry, &mut issues, scope)?;
+    validate_platform_contracts_scoped(
+        root,
+        policy,
+        active_version,
+        registry,
+        &mut issues,
+        scope,
+        None,
+    )?;
 
     let tools = array_field(lock, "resolvedTools")?;
     if tools.is_empty() {
@@ -593,30 +874,8 @@ fn require_layout_identities_or_issue(
         issues.push("layout-prequalification-identities".to_owned());
         return Ok(());
     }
-    let matrix = value
-        .as_object()
-        .ok_or_else(|| invariant("layout-prequalification-identities"))?;
-    for candidate in ["integrated", "focused"] {
-        let environments = object_value(matrix, candidate)?
-            .as_object()
-            .ok_or_else(|| invariant("layout-prequalification-identities"))?;
-        for environment in ["wayland", "x11", "macos", "windows"] {
-            let identity = object_value(environments, environment)?
-                .as_object()
-                .ok_or_else(|| invariant("layout-prequalification-identities"))?;
-            let revision_valid = identity
-                .get("revision")
-                .and_then(Value::as_str)
-                .is_some_and(is_sha40);
-            let artifact_valid = identity
-                .get("artifactSha256")
-                .and_then(Value::as_str)
-                .is_some_and(is_sha256);
-            if !revision_valid || !artifact_valid {
-                issues.push("layout-prequalification-identities".to_owned());
-                return Ok(());
-            }
-        }
+    if !layout_prequalification_identities_complete(policy) {
+        issues.push("layout-prequalification-identities".to_owned());
     }
     Ok(())
 }
@@ -627,7 +886,8 @@ fn validate_platform_contracts_scoped(
     active_version: &str,
     registry: &SchemaRegistry,
     issues: &mut Vec<String>,
-    scope: Option<&str>,
+    scope: &str,
+    measurement_candidates: Option<&[&str]>,
 ) -> Result<(), ReadinessError> {
     let Some(digest) = policy.get("platformContracts") else {
         return fail("platform-contracts");
@@ -640,28 +900,34 @@ fn validate_platform_contracts_scoped(
         .as_str()
         .ok_or_else(|| invariant("platform-contracts"))?;
     let verified = digests::verify_reference(root, PLATFORM_CONTRACTS_PATH, digest)?;
-    let mut value = read_json(&verified.resolved_path)?;
+    let value = read_json(&verified.resolved_path)?;
     validate_schema(registry, PLATFORM_SCHEMA, &value, "platform-contracts")?;
     if string_field(&value, "specificationVersion")? != active_version {
         return fail("platform-contracts-specification-version");
     }
-    if let Some(environment) = scope {
-        let environments = object_field(&value, "environments")?;
-        let Some(selected) = environments.get(environment).cloned() else {
-            return fail("platform-environment");
-        };
-        value
-            .get_mut("environments")
-            .and_then(Value::as_object_mut)
-            .ok_or_else(|| invariant("platform-environment"))?
-            .clear();
-        value
-            .get_mut("environments")
-            .and_then(Value::as_object_mut)
-            .ok_or_else(|| invariant("platform-environment"))?
-            .insert(environment.to_owned(), selected);
+    let environments = object_field(&value, "environments")?;
+    let Some(mut selected) = environments.get(scope).cloned() else {
+        return fail("platform-environment");
+    };
+    let selected_object = selected
+        .as_object_mut()
+        .ok_or_else(|| invariant("platform-environment"))?;
+    selected_object.remove("status");
+    selected_object.remove("openQuestions");
+    if let Some(candidates) = measurement_candidates {
+        for field in ["accessibilityMaps", "allocations"] {
+            if let Some(rows) = selected_object
+                .get_mut(field)
+                .and_then(Value::as_object_mut)
+            {
+                rows.retain(|candidate, _| candidates.contains(&candidate.as_str()));
+            }
+        }
+    } else {
+        selected_object.remove("accessibilityMaps");
+        selected_object.remove("allocations");
     }
-    validate_platform_value(root, &value, issues)?;
+    validate_platform_value(root, &selected, issues)?;
     Ok(())
 }
 
@@ -679,24 +945,103 @@ fn verify_resolved_tools(root: &Path, tools: &[Value]) -> Result<(), ReadinessEr
 }
 
 fn measurement_input_issues(
+    root: &Path,
     lock: &Value,
+    active_version: &str,
+    registry: &SchemaRegistry,
+    environment: &'static str,
     candidate_claimed: bool,
+    candidate_issues: &[String],
 ) -> Result<Vec<String>, ReadinessError> {
     let mut issues = Vec::new();
-    if !candidate_claimed {
-        issues.push("candidate-implementation-ready-not-claimed".to_owned());
+    if !candidate_claimed || !candidate_issues.is_empty() {
+        issues.push(format!(
+            "{environment}-measurement-before-candidate-implementation"
+        ));
     }
+
     let source_pins = object_field(lock, "sourcePins")?;
-    for field in ["integratedFork", "oxyflutAdapter"] {
-        let pin = object_value(source_pins, field)?;
-        if string_field(pin, "status")? != "kk" || !sha40_field(pin, "commit")? {
-            issues.push("final-candidate-source-identity".to_owned());
+    let integrated = object_value(source_pins, "integratedFork")?;
+    let focused = object_value(source_pins, "oxyflutAdapter")?;
+    let focused_entered = source_pin_entered(focused);
+    if !source_pin_complete(integrated) || (focused_entered && !source_pin_complete(focused)) {
+        issues.push("final-candidate-source-identity".to_owned());
+    }
+
+    let policy = object_field(lock, "measurementPolicy")?;
+    if focused_entered {
+        require_digest_or_issue(
+            policy,
+            "scoringAnchors",
+            "two-entrant-scoring-anchors",
+            &mut issues,
+        )?;
+        require_digest_or_issue(policy, "assessors", "two-entrant-assessors", &mut issues)?;
+    }
+
+    let mut gating = string_array_field(lock, "gatingKnownUnknowns")?;
+    gating.retain(|issue| {
+        (focused_entered
+            || (issue != SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN
+                && issue != "oxyflut-adapter-commit"))
+            && !ordered_environments().into_iter().any(|(other, _)| {
+                other != environment
+                    && (issue
+                        .starts_with(&format!("{other}-minimum-platform-and-protocol-versions"))
+                        || issue.starts_with(&format!(
+                            "{other}-hardware-gpu-driver-and-system-package-locks"
+                        )))
+            })
+    });
+    issues.extend(gating);
+
+    let key = ordered_environments()
+        .into_iter()
+        .find_map(|(short, key)| (short == environment).then_some(key))
+        .ok_or_else(|| invariant("reference-environment"))?;
+    let environment_value = object_value(object_field(lock, "referenceEnvironments")?, key)?
+        .as_object()
+        .ok_or_else(|| invariant("reference-environment"))?;
+    for binding_name in ["projection", "inventory"] {
+        let binding = object_value(environment_value, binding_name)?;
+        if binding
+            .get("path")
+            .and_then(Value::as_str)
+            .is_none_or(str::is_empty)
+        {
+            issues.push(format!("{environment}-environment-inventory"));
         }
     }
-    let gating = string_array_field(lock, "gatingKnownUnknowns")?;
-    issues.extend(gating);
+
+    let mut entered_candidates = vec!["integrated"];
+    if focused_entered {
+        entered_candidates.push("focused");
+    }
+    validate_platform_contracts_scoped(
+        root,
+        policy,
+        active_version,
+        registry,
+        &mut issues,
+        environment,
+        Some(&entered_candidates),
+    )?;
+
     sort_and_deduplicate(&mut issues);
     Ok(issues)
+}
+
+fn source_pin_entered(pin: &Value) -> bool {
+    pin.get("status").and_then(Value::as_str) == Some("kk")
+        || pin.get("commit").and_then(Value::as_str).is_some()
+}
+
+fn source_pin_complete(pin: &Value) -> bool {
+    pin.get("status").and_then(Value::as_str) == Some("kk")
+        && pin
+            .get("commit")
+            .and_then(Value::as_str)
+            .is_some_and(is_sha40)
 }
 
 fn validate_external_contract_lock(
@@ -880,10 +1225,8 @@ fn is_platform_environment_container(value: &Map<String, Value>) -> bool {
         "minimumVersion",
         "protocols",
         "ime",
-        "accessibilityMaps",
         "timing",
         "recoveryBaseline",
-        "allocations",
         "openQuestions",
     ]
     .iter()
@@ -1020,6 +1363,14 @@ fn gate_status(claimed: bool, not_claimed: &str, mut issues: Vec<String>) -> Gat
     }
 }
 
+fn append_unique_issues(target: &mut Vec<String>, issues: Vec<String>) {
+    for issue in issues {
+        if !target.contains(&issue) {
+            target.push(issue);
+        }
+    }
+}
+
 fn sort_and_deduplicate(values: &mut Vec<String>) {
     values.sort_unstable();
     values.dedup();
@@ -1032,22 +1383,8 @@ fn same_reference(first: &Value, second: &Value) -> Result<bool, ReadinessError>
     )
 }
 
-fn sha40_field(value: &Value, field: &str) -> Result<bool, ReadinessError> {
-    let Some(value) = value.get(field) else {
-        return fail("source-identity");
-    };
-    Ok(value.as_str().is_some_and(is_sha40))
-}
-
 fn is_sha40(value: &str) -> bool {
     value.len() == 40
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
-}
-
-fn is_sha256(value: &str) -> bool {
-    value.len() == 64
         && value
             .bytes()
             .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))

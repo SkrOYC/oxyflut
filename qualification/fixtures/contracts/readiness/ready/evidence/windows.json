@@ -1,0 +1,8 @@
+{
+  "driverVersion": "driver",
+  "gpuId": "gpu",
+  "hardwareId": "hardware",
+  "minimumVersion": "1.0",
+  "operatingSystem": "Windows 11 25H2 with Visual Studio Build Tools 2022 17.14.39 and Windows SDK 10.0.26100.8876",
+  "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
+}

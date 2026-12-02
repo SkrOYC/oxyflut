@@ -38,6 +38,95 @@ pub const EXTERNAL_CONTRACT_LOCK_PROPOSAL_PATH: &str =
 /// The known unknown that independently gates use of the staged external-contract proposal.
 pub const EXTERNAL_CONTRACT_LOCK_KNOWN_UNKNOWN: &str =
     "external-distribution-schema-snapshots-and-verifiers";
+/// The scoring-input known unknown that applies only after both candidates have entered measurement.
+pub const SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN: &str =
+    "scoring-anchors-and-two-assessors";
+/// The five layout artifact digest fields repeated in the frozen null-substrate snapshot identity.
+pub const LAYOUT_ARTIFACT_DIGEST_FIELDS: [&str; 5] = [
+    "layoutVisitCorpus",
+    "layoutQualificationRecordSchema",
+    "layoutPrequalificationRunSchema",
+    "layoutPrequalificationSuiteSchema",
+    "layoutVisitCountingRules",
+];
+
+/// Returns whether the measurement policy contains a complete shared Wayland null-substrate snapshot.
+///
+/// The snapshot binds the layout and runner revisions, host-system closure, hardware/GPU/driver
+/// identity, layout release flags, and the five layout artifact digests. Repeated artifact digests
+/// must equal the digest declared by the containing measurement policy.
+#[must_use]
+pub fn layout_prequalification_identities_complete(policy: &Map<String, Value>) -> bool {
+    let Some(identities) = policy
+        .get("layoutPrequalificationIdentities")
+        .and_then(Value::as_object)
+    else {
+        return false;
+    };
+    if identities.len() != 1 {
+        return false;
+    }
+    let Some(snapshot) = identities
+        .get("waylandNullSubstrateSnapshot")
+        .and_then(Value::as_object)
+    else {
+        return false;
+    };
+    if snapshot.len() != 8 {
+        return false;
+    }
+    for field in ["layoutRevision", "runnerRevision"] {
+        if snapshot
+            .get(field)
+            .and_then(Value::as_str)
+            .is_none_or(|value| !is_sha_hex(value, 40))
+        {
+            return false;
+        }
+    }
+    for field in ["hostSystemClosureSha256", "layoutReleaseFlagsSha256"] {
+        if snapshot
+            .get(field)
+            .and_then(Value::as_str)
+            .is_none_or(|value| !is_sha_hex(value, 64))
+        {
+            return false;
+        }
+    }
+    for field in ["hardwareId", "gpuId", "driverVersion"] {
+        if snapshot
+            .get(field)
+            .and_then(Value::as_str)
+            .is_none_or(|value| value.is_empty())
+        {
+            return false;
+        }
+    }
+    let Some(artifact_digests) = snapshot
+        .get("layoutArtifactDigests")
+        .and_then(Value::as_object)
+    else {
+        return false;
+    };
+    if artifact_digests.len() != LAYOUT_ARTIFACT_DIGEST_FIELDS.len() {
+        return false;
+    }
+    LAYOUT_ARTIFACT_DIGEST_FIELDS.iter().all(|field| {
+        artifact_digests.get(*field).and_then(Value::as_str)
+            == policy.get(*field).and_then(Value::as_str)
+            && artifact_digests
+                .get(*field)
+                .and_then(Value::as_str)
+                .is_some_and(|value| is_sha_hex(value, 64))
+    })
+}
+
+fn is_sha_hex(value: &str, length: usize) -> bool {
+    value.len() == length
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
+}
 
 /// Returns the single canonical arch-qualified lock key for a short Tier 1 environment id.
 #[must_use]
@@ -589,7 +678,7 @@ pub fn candidate_implementation_report_for_environment(
     collect_measurement_policy(lock, active_external_lock, &mut blocking)?;
     collect_resolved_tools(lock, &mut blocking);
 
-    finish_report(environment, blocking).map_err(|error| error)
+    finish_report(environment, blocking)
 }
 
 /// Aggregates every per-environment candidate-implementation report in declared sequence order.
@@ -732,6 +821,9 @@ fn collect_known_unknowns(
         let known_unknown = known_unknown.as_str().ok_or(ReadinessError::InvalidLock {
             code: "pre-implementation-known-unknown",
         })?;
+        if known_unknown == SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN {
+            continue;
+        }
         let binding =
             known_unknown_binding(known_unknown).ok_or(ReadinessError::UnmappedKnownUnknown)?;
         if !required_field_is_present(lock, binding.required_field) {
@@ -907,6 +999,19 @@ fn collect_measurement_policy(
             evidence_path,
             referent,
             field.upstream_owner,
+        );
+    }
+    if policy
+        .get("layoutPrequalificationIdentities")
+        .is_some_and(|value| !value.is_null())
+        && !layout_prequalification_identities_complete(policy)
+    {
+        push_block(
+            blocking,
+            "measurementPolicy.layoutPrequalificationIdentities",
+            BlockingKind::Unresolved,
+            None,
+            Some("Stage 3"),
         );
     }
     Ok(())

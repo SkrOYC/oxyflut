@@ -285,10 +285,10 @@ impl RawMeasurement {
     }
 
     fn validate_schema_identity(&self) -> Result<(), MeasurementError> {
-        if let Some(schema) = &self.schema {
-            if schema != RAW_MEASUREMENT_SCHEMA {
-                return Err(MeasurementError::RawSchema);
-            }
+        if let Some(schema) = &self.schema
+            && schema != RAW_MEASUREMENT_SCHEMA
+        {
+            return Err(MeasurementError::RawSchema);
         }
         if self.schema_version == RAW_MEASUREMENT_SCHEMA_VERSION && self.schema.is_none() {
             return Err(MeasurementError::RawSchema);

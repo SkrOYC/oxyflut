@@ -299,7 +299,9 @@ fn validate_contract_test(
                 .ok_or_else(|| error("contract-test-location"))?;
             (identifier, Some(location))
         }
-        _ => return fail("contract-test-shape"),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) => {
+            return fail("contract-test-shape");
+        }
     };
     let test = ContractTestId::parse(identifier).map_err(|_| error("contract-test-identifier"))?;
     let Some(location) = location else {
