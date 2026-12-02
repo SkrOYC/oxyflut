@@ -171,22 +171,50 @@ fn comparative_input_bytes_are_required_only_for_two_entrant_measurement()
     write_json(&lock_path, &two_entrants)?;
     assert_eq!(run_at_root(&root, "measurement"), CommandOutcome::Success);
 
+    let mut measurement_unclaimed = two_entrants.clone();
+    let environments = measurement_unclaimed
+        .get_mut("referenceEnvironments")
+        .and_then(Value::as_object_mut)
+        .ok_or("complete lock must declare reference environments")?;
+    for environment in environments.values_mut() {
+        *environment
+            .get_mut("measurementReady")
+            .ok_or("reference environment must declare measurement readiness")? =
+            Value::Bool(false);
+    }
+    let mut wayland_measurement_claimed = measurement_unclaimed.clone();
+    *wayland_measurement_claimed
+        .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/measurementReady")
+        .ok_or("Wayland must declare measurement readiness")? = Value::Bool(true);
+    write_json(&lock_path, &wayland_measurement_claimed)?;
+    assert_eq!(
+        run_at_root(&root, "measurement"),
+        CommandOutcome::ValidButOpen
+    );
+
     for field in ["scoringAnchors", "assessors"] {
-        write_json(&lock_path, &two_entrants)?;
+        write_json(&lock_path, &wayland_measurement_claimed)?;
         let path = StagedInputRegistry::measurement_policy_path(field)
             .ok_or("comparative input must register its canonical path")?;
         let path = root.join(path);
         let bytes = fs::read(&path)?;
         fs::write(&path, b"changed comparative input")?;
-        assert!(
-            matches!(run_at_root(&root, "measurement"), CommandOutcome::Failed(_)),
-            "{field}"
-        );
+        for gate in ["candidate-implementation", "measurement"] {
+            assert_eq!(
+                run_at_root(&root, gate).exit_code(),
+                ExitCode::FAILURE,
+                "{gate} with a mismatched {field} binding"
+            );
+        }
         fs::remove_file(&path)?;
-        assert!(
-            matches!(run_at_root(&root, "measurement"), CommandOutcome::Failed(_)),
-            "{field}"
-        );
+        for gate in ["candidate-implementation", "measurement"] {
+            assert_eq!(
+                run_at_root(&root, gate).exit_code(),
+                ExitCode::FAILURE,
+                "{gate} with a missing {field} file"
+            );
+        }
+        write_json(&lock_path, &measurement_unclaimed)?;
         assert_eq!(
             run_at_root(&root, "candidate-implementation"),
             CommandOutcome::Success
