@@ -26,7 +26,7 @@
   },
   "lockProjection": {
     "path": "evidence/macos.json",
-    "sha256": "ad2480ad23866fbbbde4152ea1611adfa859f94822d2bd17cbf1aed80252280f"
+    "sha256": "9bbf870c2cec3f7328cec127320c7293c50b015925e860321355a2459e4aa72d"
   },
   "minimumVersion": {
     "status": "observed",

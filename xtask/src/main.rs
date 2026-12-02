@@ -250,7 +250,9 @@ mod tests {
     use serde::Deserialize;
 
     use super::{CommandError, CommandOutcome, CommandRoute, command_arguments_from, dispatch};
-    use crate::contracts::readiness::{candidate_input_issues_for_environment, validate_workspace};
+    use crate::contracts::readiness::{
+        candidate_input_issues_for_environment, validate_documents, validate_workspace,
+    };
 
     const WORKSPACE_MEMBERS: &[&str] = &[
         "crates/oxyflut",
@@ -341,6 +343,98 @@ mod tests {
         Ok(())
     }
 
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    struct SourceAdmission {
+        integrated_wayland_adapter: bool,
+        common_engine_bridge: bool,
+        focused_adapter: bool,
+        wayland_host: bool,
+        x11_host: bool,
+        macos_host: bool,
+        windows_host: bool,
+        shared_runtime: bool,
+    }
+
+    fn source_admission(
+        root: &Path,
+        lock: &serde_json::Value,
+        phase: &serde_json::Value,
+        registry: &oxyflut_qualification::schema::SchemaRegistry,
+    ) -> Result<SourceAdmission, Box<dyn Error>> {
+        let active_version = phase
+            .get("specificationVersion")
+            .and_then(serde_json::Value::as_str)
+            .ok_or("specification phase must declare an active version")?;
+        let wayland = environment_admission(
+            root,
+            lock,
+            active_version,
+            registry,
+            "wayland",
+            "wayland-linux-x86_64",
+        )?;
+        let x11 = environment_admission(
+            root,
+            lock,
+            active_version,
+            registry,
+            "x11",
+            "x11-linux-x86_64",
+        )?;
+        let macos =
+            environment_admission(root, lock, active_version, registry, "macos", "macos-arm64")?;
+        let windows = environment_admission(
+            root,
+            lock,
+            active_version,
+            registry,
+            "windows",
+            "windows-x86_64",
+        )?;
+        Ok(SourceAdmission {
+            integrated_wayland_adapter: wayland,
+            common_engine_bridge: wayland,
+            focused_adapter: false,
+            wayland_host: wayland,
+            x11_host: x11,
+            macos_host: macos,
+            windows_host: windows,
+            shared_runtime: phase
+                .get("permittedStage4Scopes")
+                .and_then(serde_json::Value::as_array)
+                .is_some_and(|scopes| {
+                    scopes
+                        .iter()
+                        .any(|scope| scope.as_str() == Some("shared-runtime"))
+                }),
+        })
+    }
+
+    fn environment_admission(
+        root: &Path,
+        lock: &serde_json::Value,
+        active_version: &str,
+        registry: &oxyflut_qualification::schema::SchemaRegistry,
+        environment: &'static str,
+        key: &str,
+    ) -> Result<bool, Box<dyn Error>> {
+        let claimed = lock
+            .pointer(&format!(
+                "/referenceEnvironments/{key}/candidateImplementationReady"
+            ))
+            .and_then(serde_json::Value::as_bool)
+            .ok_or("reference environment must declare candidate-implementation readiness")?;
+        let inputs_open = !candidate_input_issues_for_environment(
+            root,
+            lock,
+            active_version,
+            registry,
+            environment,
+        )?
+        .is_empty();
+        Ok(claimed && !inputs_open)
+    }
+
     #[test]
     fn candidate_and_host_implementations_follow_qualification_admission()
     -> Result<(), Box<dyn Error>> {
@@ -353,27 +447,12 @@ mod tests {
             root.join("qualification/contracts/specification-phase.json"),
         )?)?;
         let registry = crate::contracts::schema::compile_workspace(&root)?;
-        let active_version = phase
-            .get("specificationVersion")
-            .and_then(serde_json::Value::as_str)
-            .ok_or("specification phase must declare an active version")?;
-        let wayland_ready = lock
-            .pointer("/referenceEnvironments/wayland-linux-x86_64/candidateImplementationReady")
-            .and_then(serde_json::Value::as_bool)
-            == Some(true)
-            && candidate_input_issues_for_environment(
-                &root,
-                &lock,
-                active_version,
-                &registry,
-                "wayland",
-            )?
-            .is_empty();
+        let real_admission = source_admission(&root, &lock, &phase, &registry)?;
 
         let fixture_root = root.join("qualification/fixtures/contracts/readiness/ready");
-        let mut partial_wayland: serde_json::Value = serde_json::from_slice(&fs::read(
-            fixture_root.join("qualification/contracts/qualification-lock.json"),
-        )?)?;
+        let mut partial_wayland = read_readiness_fixture_json(
+            &fixture_root.join("qualification/contracts/qualification-lock.json"),
+        )?;
         for key in ["x11-linux-x86_64", "macos-arm64", "windows-x86_64"] {
             let environment = partial_wayland
                 .pointer_mut(&format!("/referenceEnvironments/{key}"))
@@ -393,51 +472,111 @@ mod tests {
             ] {
                 environment.insert(field.to_owned(), serde_json::Value::Null);
             }
+            for binding in ["projection", "inventory"] {
+                environment.insert(
+                    binding.to_owned(),
+                    serde_json::json!({"path": null, "sha256": null}),
+                );
+            }
         }
+        *partial_wayland
+            .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/measurementReady")
+            .ok_or("ready fixture must contain Wayland measurement readiness")? =
+            serde_json::json!(false);
+        *partial_wayland
+            .pointer_mut("/qualificationSequence/enteredCandidates")
+            .ok_or("ready fixture must contain entered candidates")? = serde_json::json!([]);
+        for pin in ["integratedFork", "oxyflutAdapter"] {
+            let pin = partial_wayland
+                .pointer_mut(&format!("/sourcePins/{pin}"))
+                .and_then(serde_json::Value::as_object_mut)
+                .ok_or("ready fixture must contain candidate source pins")?;
+            pin.insert("commit".to_owned(), serde_json::Value::Null);
+            pin.insert("status".to_owned(), serde_json::json!("ku-gating"));
+        }
+        *partial_wayland
+            .pointer_mut("/measurementPolicy/scoringAnchors")
+            .ok_or("ready fixture must contain scoring anchors")? = serde_json::Value::Null;
+        *partial_wayland
+            .pointer_mut("/measurementPolicy/assessors")
+            .ok_or("ready fixture must contain assessors")? = serde_json::Value::Null;
         let fixture_phase: serde_json::Value = serde_json::from_slice(&fs::read(
             fixture_root.join("qualification/contracts/specification-phase.json"),
         )?)?;
-        let fixture_version = fixture_phase
-            .get("specificationVersion")
-            .and_then(serde_json::Value::as_str)
-            .ok_or("ready fixture phase must declare an active version")?;
+        registry.validate("urn:oxyflut:schema:qualification-lock:7", &partial_wayland)?;
+        let partial_report =
+            validate_documents(&fixture_root, &partial_wayland, &fixture_phase, &registry)?;
+        let crate::contracts::readiness::GateStatus::Open(candidate_issues) =
+            &partial_report.candidate_implementation
+        else {
+            return Err(
+                "the valid partial Wayland fixture must leave candidate implementation open".into(),
+            );
+        };
         assert!(
-            candidate_input_issues_for_environment(
-                &fixture_root,
-                &partial_wayland,
-                fixture_version,
-                &registry,
-                "wayland",
-            )?
-            .is_empty(),
-            "the synthetic partial Wayland gate must admit integrated work independently"
+            !candidate_issues
+                .iter()
+                .any(|issue| issue.starts_with("wayland-")),
+            "the valid partial Wayland fixture must not report Wayland candidate issues: {candidate_issues:?}"
         );
         for environment in ["x11", "macos", "windows"] {
             assert!(
-                !candidate_input_issues_for_environment(
-                    &fixture_root,
-                    &partial_wayland,
-                    fixture_version,
-                    &registry,
-                    environment,
-                )?
-                .is_empty(),
-                "the partial Wayland gate must not admit {environment}"
+                candidate_issues
+                    .iter()
+                    .any(|issue| issue == &format!("{environment}-reference-environment-identity")),
+                "the partial Wayland fixture must retain the {environment} candidate input opening"
             );
         }
+        let crate::contracts::readiness::GateStatus::Open(measurement_issues) =
+            &partial_report.measurement
+        else {
+            return Err("the unentered candidate must leave measurement open".into());
+        };
+        assert!(
+            measurement_issues
+                .iter()
+                .any(|issue| issue == "entered-candidates"),
+            "the unentered candidate must leave measurement open for entry: {measurement_issues:?}"
+        );
+        let partial_admission =
+            source_admission(&fixture_root, &partial_wayland, &fixture_phase, &registry)?;
+        assert_eq!(
+            partial_admission,
+            SourceAdmission {
+                integrated_wayland_adapter: true,
+                common_engine_bridge: true,
+                focused_adapter: false,
+                wayland_host: true,
+                x11_host: false,
+                macos_host: false,
+                windows_host: false,
+                shared_runtime: true,
+            },
+            "the synthetic Wayland decision must admit only integrated Wayland work"
+        );
 
         // Focused entry and individual host implementations remain closed until their own
         // sequenced admission evidence exists. A verified Wayland gate independently admits the
         // integrated engine and common bridge; it does not admit the focused scaffold or other hosts.
-        for crate_path in ["crates/oxyflut-substrate-impeller", "crates/oxyflut-assets"] {
-            assert_documentation_only(&root, crate_path)?;
+        assert!(real_admission.shared_runtime);
+        assert_documentation_only(&root, "crates/oxyflut-assets")?;
+        if !real_admission.focused_adapter {
+            assert_documentation_only(&root, "crates/oxyflut-substrate-impeller")?;
         }
-        if !wayland_ready {
+        if !real_admission.integrated_wayland_adapter {
             assert_documentation_only(&root, "crates/oxyflut-substrate-engine")?;
+        }
+        if !real_admission.common_engine_bridge {
             assert_directory_contains_only_readme(&root.join("native/engine-bridge"))?;
         }
-        for directory in ["platform/macos", "platform/windows", "platform/linux"] {
-            assert_directory_contains_only_readme(&root.join(directory))?;
+        if !(real_admission.wayland_host || real_admission.x11_host) {
+            assert_directory_contains_only_readme(&root.join("platform/linux"))?;
+        }
+        if !real_admission.macos_host {
+            assert_directory_contains_only_readme(&root.join("platform/macos"))?;
+        }
+        if !real_admission.windows_host {
+            assert_directory_contains_only_readme(&root.join("platform/windows"))?;
         }
 
         Ok(())
@@ -705,6 +844,29 @@ mod tests {
             .parent()
             .map(Path::to_path_buf)
             .ok_or_else(|| "xtask must remain directly below the workspace root".into())
+    }
+
+    fn read_readiness_fixture_json(path: &Path) -> Result<serde_json::Value, Box<dyn Error>> {
+        let mut value: serde_json::Value = serde_json::from_slice(&fs::read(path)?)?;
+        let Some(tools) = value
+            .get_mut("resolvedTools")
+            .and_then(serde_json::Value::as_array_mut)
+        else {
+            return Ok(value);
+        };
+        let root = path
+            .ancestors()
+            .find(|ancestor| {
+                ancestor
+                    .join("qualification/tools/native-contract-toolchain.json")
+                    .is_file()
+            })
+            .ok_or("readiness fixture must include the staged toolchain manifest")?;
+        let manifest = crate::toolchain::ToolchainManifest::from_json(&fs::read(
+            root.join("qualification/tools/native-contract-toolchain.json"),
+        )?)?;
+        *tools = crate::toolchain::lock::resolve_fixture_rustup_paths(&manifest, tools)?;
+        Ok(value)
     }
 
     fn read_file(path: &Path) -> Result<String, Box<dyn Error>> {

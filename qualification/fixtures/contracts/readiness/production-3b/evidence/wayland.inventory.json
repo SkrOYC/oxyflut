@@ -26,7 +26,7 @@
   },
   "lockProjection": {
     "path": "evidence/wayland.json",
-    "sha256": "64633ee327533bb5688a8a2883e151b935c568429563ca40af6190dbcf32e4e1"
+    "sha256": "50fca5a559e10b3318776c5ce248f62df7ad0994d51494a72f4d315f81daec82"
   },
   "minimumVersion": {
     "status": "observed",

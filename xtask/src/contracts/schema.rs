@@ -666,6 +666,7 @@ fn migrate_qualification_lock_v6_to_v7(input: &Value) -> Option<Value> {
         "qualificationSequence".to_owned(),
         json!({
             "candidateOrder": ["integrated", "focused"],
+            "enteredCandidates": [],
             "environmentOrder": ["wayland", "x11", "macos", "windows"]
         }),
     );

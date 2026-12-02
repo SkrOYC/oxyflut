@@ -779,6 +779,20 @@ fn validate_sequence(lock: &Value) -> Result<(), ReadinessError> {
             code: "environment-order",
         });
     }
+    let entered = sequence
+        .get("enteredCandidates")
+        .and_then(Value::as_array)
+        .and_then(|values| values.iter().map(Value::as_str).collect::<Option<Vec<_>>>())
+        .ok_or(ReadinessError::InvalidLock {
+            code: "entered-candidates",
+        })?;
+    if entered.len() > QUALIFICATION_CANDIDATE_ORDER.len()
+        || entered != QUALIFICATION_CANDIDATE_ORDER[..entered.len()]
+    {
+        return Err(ReadinessError::InvalidLock {
+            code: "entered-candidates-prefix",
+        });
+    }
     Ok(())
 }
 
@@ -821,7 +835,10 @@ fn collect_known_unknowns(
         let known_unknown = known_unknown.as_str().ok_or(ReadinessError::InvalidLock {
             code: "pre-implementation-known-unknown",
         })?;
-        if known_unknown == SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN {
+        if known_unknown == SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN
+            || (known_unknown == "complete-ime-editing-geometry-and-accessibility-maps"
+                && !matches!(environment, "macos" | "windows"))
+        {
             continue;
         }
         let binding =
@@ -1320,6 +1337,9 @@ mod tests {
     fn a_verified_wayland_gate_does_not_wait_for_later_environments()
     -> Result<(), Box<dyn std::error::Error>> {
         let mut lock: Value = serde_json::from_slice(COMPLETE)?;
+        *lock
+            .pointer_mut("/qualificationSequence/enteredCandidates")
+            .ok_or("complete lock must contain entered candidates")? = Value::Array(Vec::new());
         for environment in ["x11-linux-x86_64", "macos-arm64", "windows-x86_64"] {
             let object = lock
                 .pointer_mut(&format!("/referenceEnvironments/{environment}"))
@@ -1339,6 +1359,7 @@ mod tests {
             .and_then(Value::as_array_mut)
             .ok_or("complete lock must contain KUs")?;
         *kus = [
+            "complete-ime-editing-geometry-and-accessibility-maps",
             "x11-minimum-platform-and-protocol-versions",
             "macos-minimum-platform-and-protocol-versions",
             "windows-minimum-platform-and-protocol-versions",
@@ -1360,6 +1381,15 @@ mod tests {
         let x11 =
             candidate_implementation_report_for_environment(&lock, &active_external_lock, "x11")?;
         assert_eq!(x11.status, ReadinessStatus::Open);
+        let macos =
+            candidate_implementation_report_for_environment(&lock, &active_external_lock, "macos")?;
+        assert!(
+            macos.blocking.iter().any(|blocking| {
+                blocking.field_path
+                    == "preImplementationKnownUnknowns.complete-ime-editing-geometry-and-accessibility-maps"
+            }),
+            "the macOS/Windows-scoped IME and accessibility KU must remain open in scope"
+        );
         Ok(())
     }
 

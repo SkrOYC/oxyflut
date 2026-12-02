@@ -3,6 +3,6 @@
   "gpuId": "gpu",
   "hardwareId": "hardware",
   "minimumVersion": "1.0",
-  "operatingSystem": "macOS with Xcode 26.6 build 17F113 and macOS 26.5 SDK",
+  "operatingSystem": "macos-26.5",
   "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
 }

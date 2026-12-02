@@ -76,6 +76,10 @@
       "integrated",
       "focused"
     ],
+    "enteredCandidates": [
+      "integrated",
+      "focused"
+    ],
     "environmentOrder": [
       "wayland",
       "x11",
@@ -91,14 +95,14 @@
       "hardwareId": "hardware",
       "inventory": {
         "path": "evidence/macos.inventory.json",
-        "sha256": "19c0a5409345cc90bc53a27d678d04b68c5b248509f1aeba2a662c7b0966813c"
+        "sha256": "b9b6c7b7b47a47f9107bfe844a2ca59b9b3fcae96563537254cb709e4eb3319c"
       },
       "measurementReady": true,
       "minimumVersion": "1.0",
-      "operatingSystem": "macOS with Xcode 26.6 build 17F113 and macOS 26.5 SDK",
+      "operatingSystem": "macos-26.5",
       "projection": {
         "path": "evidence/macos.json",
-        "sha256": "ad2480ad23866fbbbde4152ea1611adfa859f94822d2bd17cbf1aed80252280f"
+        "sha256": "9bbf870c2cec3f7328cec127320c7293c50b015925e860321355a2459e4aa72d"
       },
       "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
     },
@@ -109,14 +113,14 @@
       "hardwareId": "hardware",
       "inventory": {
         "path": "evidence/wayland.inventory.json",
-        "sha256": "469773c94acfede5db7d5884b67c5720244acf77a332df5e6816f77d43269cdd"
+        "sha256": "d33b34e159ca4dd89b9d86aa4007c039d8e263b3860b43e51407bbc7a7f53b3b"
       },
       "measurementReady": true,
       "minimumVersion": "1.0",
-      "operatingSystem": "Ubuntu 26.04 LTS Wayland session",
+      "operatingSystem": "ubuntu-26.04-wayland",
       "projection": {
         "path": "evidence/wayland.json",
-        "sha256": "64633ee327533bb5688a8a2883e151b935c568429563ca40af6190dbcf32e4e1"
+        "sha256": "50fca5a559e10b3318776c5ce248f62df7ad0994d51494a72f4d315f81daec82"
       },
       "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
     },
@@ -127,14 +131,14 @@
       "hardwareId": "hardware",
       "inventory": {
         "path": "evidence/windows.inventory.json",
-        "sha256": "c5c6de2b1f7e4c11312d3e9fc0c91589dfec2ec24ca3d8b73a6ece7518754ed0"
+        "sha256": "37a23dd5b7ca15151943afe5471db6f837bc21bc3cecd86b79acb1f3ee94106b"
       },
       "measurementReady": true,
       "minimumVersion": "1.0",
-      "operatingSystem": "Windows 11 25H2 with Visual Studio Build Tools 2022 17.14.39 and Windows SDK 10.0.26100.8876",
+      "operatingSystem": "windows-11-25h2",
       "projection": {
         "path": "evidence/windows.json",
-        "sha256": "88d2dae883b1a65f2221e9f5faac760811af0ffdf0ef3f1a61a2cea7ad46e55c"
+        "sha256": "3efd2ed5d9a7478a2387a03a4a977390a3384ed556df87f34240ec154a867c58"
       },
       "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
     },
@@ -145,14 +149,14 @@
       "hardwareId": "hardware",
       "inventory": {
         "path": "evidence/x11.inventory.json",
-        "sha256": "489e11a2ab465e1dbd311c98bd62345852d497f18971cfd5b6029882b953ecf9"
+        "sha256": "1a898a6b4cc874d86f546d0eeb8c3262f1a715de47b460ea1c6a4aaf8c135d85"
       },
       "measurementReady": true,
       "minimumVersion": "1.0",
-      "operatingSystem": "Ubuntu 26.04 LTS X11 session",
+      "operatingSystem": "ubuntu-26.04-x11",
       "projection": {
         "path": "evidence/x11.json",
-        "sha256": "c2bcd7e6dde3f27d8389a73a917ee0cf0ce4a897bcf80c0c8d6884f2b79cb6f0"
+        "sha256": "3476939e61d2cf28e27627cfee9de5d1f75f1e2ac6c0509b55563b7f2f8276d6"
       },
       "systemPackageLockDigest": "51f3cdf7a28db92b8e12aa67d8812f420f21d193b7dbcce5acd53b9c0e4477ad"
     }

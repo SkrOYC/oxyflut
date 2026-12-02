@@ -26,7 +26,7 @@
   },
   "lockProjection": {
     "path": "evidence/windows.json",
-    "sha256": "88d2dae883b1a65f2221e9f5faac760811af0ffdf0ef3f1a61a2cea7ad46e55c"
+    "sha256": "3efd2ed5d9a7478a2387a03a4a977390a3384ed556df87f34240ec154a867c58"
   },
   "minimumVersion": {
     "status": "observed",
