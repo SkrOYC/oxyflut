@@ -814,6 +814,8 @@ fn candidate_input_issues_scoped(
     let mut issues = string_array_field(lock, "preImplementationKnownUnknowns")?;
     issues.retain(|issue| {
         issue != SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN
+            && (matches!(scope, "macos" | "windows")
+                || issue != "complete-ime-editing-geometry-and-accessibility-maps")
             && !ordered_environments().into_iter().any(|(other, _)| {
                 other != scope
                     && (issue
