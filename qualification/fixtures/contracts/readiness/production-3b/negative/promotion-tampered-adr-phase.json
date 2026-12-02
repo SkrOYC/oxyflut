@@ -17,7 +17,7 @@
     },
     "allTier1Results": {
       "path": "evidence/all-tier1-results.json",
-      "sha256": "a1f34fd7280a50641ba0b73f9348022463d808d90376ac30172453837415de94"
+      "sha256": "0546e0596ab11ea29ec16cb7784d119f737b2a623b7ee21230844598b92587f7"
     },
     "billOfMaterials": {
       "path": "evidence/billOfMaterials.txt",
@@ -35,7 +35,7 @@
       "path": "evidence/losingCandidateRemoval.txt",
       "sha256": "eda84e96dfa02bc73aa1e974b8bef8c2c82950ccb70979233e4a7bb24b5d328b"
     },
-    "qualificationLockDigest": "f1956d35ab9e3270412bb45a4da200796a0cc56d88a6b2c04507681032055088",
+    "qualificationLockDigest": "2aae6b623ab72c4dfa4f0a96abce9e9ae315aa0de59c11d8a1abecd459dd40a4",
     "releaseQualification": {
       "path": "evidence/release-qualification.json",
       "sha256": "c3a1469acc6626addacfb8fd0f022adc50d60e8e1964f597f43bd137fd453d6b"
@@ -43,11 +43,11 @@
     "selectedCandidate": "focused",
     "selectedCandidateQualification": {
       "path": "evidence/selected-qualification.json",
-      "sha256": "a1f34fd7280a50641ba0b73f9348022463d808d90376ac30172453837415de94"
+      "sha256": "0546e0596ab11ea29ec16cb7784d119f737b2a623b7ee21230844598b92587f7"
     },
     "selectionDecision": {
       "path": "evidence/selection-decision.json",
-      "sha256": "d41e16eab21f6c2a23a3978e1009045586ae8742090b9bc91ba030ebe919f02d"
+      "sha256": "75131980211d808be249a321771c3e44987d264ca2efbbd51884efaa6a468676"
     },
     "targetMatrix": {
       "path": "evidence/targetMatrix.txt",

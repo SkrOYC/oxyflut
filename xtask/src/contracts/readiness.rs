@@ -9,9 +9,9 @@ use oxyflut_qualification::evidence::canonical_json_bytes;
 use oxyflut_qualification::hash::{Sha256Digest, hash_reader};
 use oxyflut_qualification::identifiers::{RepositoryPath, SpecificationVersion};
 use oxyflut_qualification::readiness::{
-    EXTERNAL_CONTRACT_LOCK_PATH, ExternalContractLockReadinessError,
-    SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN, external_contract_lock_referent_for_readiness,
-    layout_prequalification_identities_complete,
+    EXTERNAL_CONTRACT_LOCK_PATH, ExternalContractLockReadinessError, QUALIFICATION_CANDIDATE_ORDER,
+    QUALIFICATION_ENVIRONMENT_ORDER, SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN,
+    external_contract_lock_referent_for_readiness, layout_prequalification_identities_complete,
 };
 use oxyflut_qualification::schema::{SchemaError, SchemaRegistry};
 use serde_json::{Map, Value, json};
@@ -246,7 +246,7 @@ pub(crate) fn validate_fixture_workspace(
 }
 
 #[cfg(test)]
-fn validate_documents(
+pub(crate) fn validate_documents(
     root: &Path,
     lock: &Value,
     phase: &Value,
@@ -263,6 +263,7 @@ fn validate_documents_with_attribution(
     registry: &SchemaRegistry,
 ) -> Result<ReadinessReport, ReadinessValidationError> {
     let active_version = string_field(phase, "specificationVersion")?;
+    let entered_candidates = validate_entered_candidates(lock)?;
     validate_environment_sequence_prefix(lock, "candidateImplementationReady")?;
     validate_environment_sequence_prefix(lock, "measurementReady")?;
     validate_measurement_implies_candidate(lock)?;
@@ -289,6 +290,7 @@ fn validate_documents_with_attribution(
             environment,
             environment_candidate_claimed,
             &environment_candidate_issues,
+            &entered_candidates,
         )?;
         if environment_flag(lock, key, "measurementReady")?
             && !environment_measurement_issues.is_empty()
@@ -388,6 +390,52 @@ fn validate_measurement_implies_candidate(lock: &Value) -> Result<(), ReadinessE
     Ok(())
 }
 
+fn validate_entered_candidates(lock: &Value) -> Result<Vec<&'static str>, ReadinessError> {
+    let sequence = object_field(lock, "qualificationSequence")?;
+    let candidate_order = string_array_from_object(sequence, "candidateOrder")?;
+    if candidate_order != QUALIFICATION_CANDIDATE_ORDER {
+        return fail("candidate-order");
+    }
+    let environment_order = string_array_from_object(sequence, "environmentOrder")?;
+    if environment_order != QUALIFICATION_ENVIRONMENT_ORDER {
+        return fail("environment-order");
+    }
+
+    let values = object_value(sequence, "enteredCandidates")?
+        .as_array()
+        .ok_or_else(|| invariant("entered-candidates"))?;
+    let mut entered = Vec::with_capacity(values.len());
+    for value in values {
+        match value.as_str() {
+            Some("integrated") => entered.push("integrated"),
+            Some("focused") => entered.push("focused"),
+            Some(_) | None => return fail("entered-candidates"),
+        }
+    }
+    if entered.len() > QUALIFICATION_CANDIDATE_ORDER.len()
+        || entered.as_slice() != &QUALIFICATION_CANDIDATE_ORDER[..entered.len()]
+    {
+        return fail("entered-candidates-prefix");
+    }
+    Ok(entered)
+}
+
+fn string_array_from_object<'a>(
+    value: &'a Map<String, Value>,
+    field: &str,
+) -> Result<Vec<&'a str>, ReadinessError> {
+    object_value(value, field)?
+        .as_array()
+        .ok_or_else(|| invariant("qualification-sequence"))?
+        .iter()
+        .map(|value| {
+            value
+                .as_str()
+                .ok_or_else(|| invariant("qualification-sequence"))
+        })
+        .collect()
+}
+
 fn validate_environment_inventory_bindings(
     root: &Path,
     lock: &Value,
@@ -454,6 +502,22 @@ fn validate_environment_inventory_bindings(
                             || artifact_projection.get("sha256") != projection.get("sha256")
                         {
                             return fail("environment-inventory-binding");
+                        }
+                        let (Some(projection_path), Some(projection_digest)) = (
+                            projection.get("path").and_then(Value::as_str),
+                            projection.get("sha256").and_then(Value::as_str),
+                        ) else {
+                            return fail("environment-inventory-binding");
+                        };
+                        let verified_projection =
+                            digests::verify_reference(root, projection_path, projection_digest)?;
+                        let projection_document = read_json(&verified_projection.resolved_path)?;
+                        if !inventory_matches_projection_and_lock(
+                            &artifact,
+                            &projection_document,
+                            environment,
+                        ) {
+                            return fail("environment-inventory-projection");
                         }
                     }
                 }
@@ -551,6 +615,57 @@ fn inventory_missing_reason(value: &Value) -> Option<&str> {
     let object = value.as_object()?;
     (object.get("status").and_then(Value::as_str) == Some("missing"))
         .then(|| object.get("reason").and_then(Value::as_str))?
+}
+
+fn inventory_matches_projection_and_lock(
+    inventory: &Value,
+    projection: &Value,
+    environment: &Map<String, Value>,
+) -> bool {
+    for field in [
+        "operatingSystem",
+        "minimumVersion",
+        "hardwareId",
+        "gpuId",
+        "driverVersion",
+    ] {
+        let Some(observation) = inventory.get(field) else {
+            return false;
+        };
+        if !inventory_observation_matches_lock_value(
+            observation,
+            projection.get(field),
+            environment.get(field),
+        ) {
+            return false;
+        }
+    }
+    let Some(digest) = inventory
+        .get("systemPackageLock")
+        .and_then(Value::as_object)
+        .and_then(|package_lock| package_lock.get("digest"))
+    else {
+        return false;
+    };
+    inventory_observation_matches_lock_value(
+        digest,
+        projection.get("systemPackageLockDigest"),
+        environment.get("systemPackageLockDigest"),
+    )
+}
+
+fn inventory_observation_matches_lock_value(
+    observation: &Value,
+    projection_value: Option<&Value>,
+    lock_value: Option<&Value>,
+) -> bool {
+    if let Some(observed) = inventory_observed_value(observation) {
+        return matches!(projection_value, Some(Value::String(value)) if value == observed)
+            && matches!(lock_value, Some(Value::String(value)) if value == observed);
+    }
+    inventory_missing_reason(observation).is_some()
+        && matches!(projection_value, Some(Value::Null))
+        && matches!(lock_value, Some(Value::Null))
 }
 
 fn system_package_lock_valid(value: Option<&Value>) -> bool {
@@ -944,6 +1059,7 @@ fn verify_resolved_tools(root: &Path, tools: &[Value]) -> Result<(), ReadinessEr
         .map_err(|failure| invariant(failure.code()))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn measurement_input_issues(
     root: &Path,
     lock: &Value,
@@ -952,6 +1068,7 @@ fn measurement_input_issues(
     environment: &'static str,
     candidate_claimed: bool,
     candidate_issues: &[String],
+    entered_candidates: &[&'static str],
 ) -> Result<Vec<String>, ReadinessError> {
     let mut issues = Vec::new();
     if !candidate_claimed || !candidate_issues.is_empty() {
@@ -959,17 +1076,20 @@ fn measurement_input_issues(
             "{environment}-measurement-before-candidate-implementation"
         ));
     }
+    if entered_candidates.is_empty() {
+        issues.push("entered-candidates".to_owned());
+    }
 
     let source_pins = object_field(lock, "sourcePins")?;
-    let integrated = object_value(source_pins, "integratedFork")?;
-    let focused = object_value(source_pins, "oxyflutAdapter")?;
-    let focused_entered = source_pin_entered(focused);
-    if !source_pin_complete(integrated) || (focused_entered && !source_pin_complete(focused)) {
+    let integrated_complete = source_pin_complete(object_value(source_pins, "integratedFork")?)?;
+    let adapter_complete = source_pin_complete(object_value(source_pins, "oxyflutAdapter")?)?;
+    if !entered_candidates.is_empty() && (!integrated_complete || !adapter_complete) {
         issues.push("final-candidate-source-identity".to_owned());
     }
 
+    let two_entered = entered_candidates.len() == 2;
     let policy = object_field(lock, "measurementPolicy")?;
-    if focused_entered {
+    if two_entered {
         require_digest_or_issue(
             policy,
             "scoringAnchors",
@@ -981,9 +1101,7 @@ fn measurement_input_issues(
 
     let mut gating = string_array_field(lock, "gatingKnownUnknowns")?;
     gating.retain(|issue| {
-        (focused_entered
-            || (issue != SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN
-                && issue != "oxyflut-adapter-commit"))
+        (two_entered || issue != SCORING_ANCHORS_AND_TWO_ASSESSORS_KNOWN_UNKNOWN)
             && !ordered_environments().into_iter().any(|(other, _)| {
                 other != environment
                     && (issue
@@ -992,6 +1110,8 @@ fn measurement_input_issues(
                             "{other}-hardware-gpu-driver-and-system-package-locks"
                         )))
             })
+            && (matches!(environment, "macos" | "windows")
+                || issue != "complete-ime-editing-geometry-and-accessibility-maps")
     });
     issues.extend(gating);
 
@@ -1013,10 +1133,6 @@ fn measurement_input_issues(
         }
     }
 
-    let mut entered_candidates = vec!["integrated"];
-    if focused_entered {
-        entered_candidates.push("focused");
-    }
     validate_platform_contracts_scoped(
         root,
         policy,
@@ -1024,24 +1140,25 @@ fn measurement_input_issues(
         registry,
         &mut issues,
         environment,
-        Some(&entered_candidates),
+        Some(entered_candidates),
     )?;
 
     sort_and_deduplicate(&mut issues);
     Ok(issues)
 }
 
-fn source_pin_entered(pin: &Value) -> bool {
-    pin.get("status").and_then(Value::as_str) == Some("kk")
-        || pin.get("commit").and_then(Value::as_str).is_some()
-}
-
-fn source_pin_complete(pin: &Value) -> bool {
-    pin.get("status").and_then(Value::as_str) == Some("kk")
-        && pin
-            .get("commit")
-            .and_then(Value::as_str)
-            .is_some_and(is_sha40)
+fn source_pin_complete(pin: &Value) -> Result<bool, ReadinessError> {
+    let status = pin
+        .get("status")
+        .and_then(Value::as_str)
+        .ok_or_else(|| invariant("source-pin"))?;
+    let commit = pin.get("commit").ok_or_else(|| invariant("source-pin"))?;
+    match (status, commit) {
+        ("kk", Value::String(commit)) if is_sha40(commit) => Ok(true),
+        ("ku-gating", Value::Null) => Ok(false),
+        ("kk", Value::Null) | ("ku-gating", Value::String(_)) => fail("source-pin-status-commit"),
+        _ => fail("source-pin"),
+    }
 }
 
 fn validate_external_contract_lock(

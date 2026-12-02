@@ -14,4 +14,4 @@ Selected candidate: focused.
 
 ## Evidence
 
-- `evidence/selected-qualification.json` SHA-256: a1f34fd7280a50641ba0b73f9348022463d808d90376ac30172453837415de94
+- `evidence/selected-qualification.json` SHA-256: 0546e0596ab11ea29ec16cb7784d119f737b2a623b7ee21230844598b92587f7

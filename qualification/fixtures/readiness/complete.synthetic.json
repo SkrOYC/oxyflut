@@ -74,6 +74,9 @@
       "integrated",
       "focused"
     ],
+    "enteredCandidates": [
+      "integrated"
+    ],
     "environmentOrder": [
       "wayland",
       "x11",

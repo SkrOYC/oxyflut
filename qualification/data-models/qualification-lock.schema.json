@@ -542,49 +542,27 @@
         {
           "if": {
             "properties": {
-              "sourcePins": {
+              "qualificationSequence": {
                 "properties": {
-                  "oxyflutAdapter": {
-                    "anyOf": [
-                      {
-                        "properties": {
-                          "status": {
-                            "const": "kk"
-                          }
-                        },
-                        "required": [
-                          "status"
-                        ]
-                      },
-                      {
-                        "properties": {
-                          "commit": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "commit"
-                        ]
-                      }
-                    ]
+                  "enteredCandidates": {
+                    "contains": {
+                      "const": "focused"
+                    }
                   }
                 },
                 "required": [
-                  "oxyflutAdapter"
+                  "enteredCandidates"
                 ]
               }
             },
             "required": [
-              "sourcePins"
+              "qualificationSequence"
             ]
           },
           "then": {
             "properties": {
               "measurementPolicy": {
                 "$ref": "#/$defs/resolvedMeasurementPolicy"
-              },
-              "sourcePins": {
-                "$ref": "#/$defs/resolvedSourcePins"
               }
             }
           }
@@ -608,17 +586,20 @@
         "measurementPolicy": {
           "$ref": "#/$defs/resolvedCandidateMeasurementPolicy"
         },
+        "qualificationSequence": {
+          "properties": {
+            "enteredCandidates": {
+              "minItems": 1,
+              "type": "array"
+            }
+          }
+        },
         "resolvedTools": {
           "minItems": 1,
           "type": "array"
         },
         "sourcePins": {
-          "properties": {
-            "integratedFork": {
-              "$ref": "#/$defs/resolvedCommit"
-            }
-          },
-          "type": "object"
+          "$ref": "#/$defs/resolvedSourcePins"
         },
         "workload": {
           "$ref": "#/$defs/resolvedWorkload"
@@ -718,6 +699,20 @@
           ],
           "type": "array"
         },
+        "enteredCandidates": {
+          "items": false,
+          "maxItems": 2,
+          "minItems": 0,
+          "prefixItems": [
+            {
+              "const": "integrated"
+            },
+            {
+              "const": "focused"
+            }
+          ],
+          "type": "array"
+        },
         "environmentOrder": {
           "items": false,
           "maxItems": 4,
@@ -741,6 +736,7 @@
       },
       "required": [
         "candidateOrder",
+        "enteredCandidates",
         "environmentOrder"
       ],
       "type": "object"
@@ -1004,27 +1000,40 @@
       "type": "object"
     },
     "unresolvedCommit": {
-      "additionalProperties": false,
-      "properties": {
-        "commit": {
-          "pattern": "^[0-9a-f]{40}$",
-          "type": [
-            "string",
-            "null"
-          ]
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "commit": {
+              "type": "null"
+            },
+            "status": {
+              "const": "ku-gating"
+            }
+          },
+          "required": [
+            "status",
+            "commit"
+          ],
+          "type": "object"
         },
-        "status": {
-          "enum": [
-            "kk",
-            "ku-gating"
-          ]
+        {
+          "additionalProperties": false,
+          "properties": {
+            "commit": {
+              "$ref": "#/$defs/sha40"
+            },
+            "status": {
+              "const": "kk"
+            }
+          },
+          "required": [
+            "status",
+            "commit"
+          ],
+          "type": "object"
         }
-      },
-      "required": [
-        "status",
-        "commit"
-      ],
-      "type": "object"
+      ]
     },
     "versionCommit": {
       "additionalProperties": false,

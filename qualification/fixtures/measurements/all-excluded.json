@@ -3,7 +3,7 @@
   "schemaVersion": "2.1.0",
   "candidate": "focused",
   "environment": "macos",
-  "lockDigest": "0aa86d086e157b64df084c14b85af166906a671baeeddd1a68ea6186fdf9c828",
+  "lockDigest": "bfe56ec291b7b4eec07e421b6ae4cdc1b69b415a9f237f6ec684d1c630ec8575",
   "meterVersion": "synthetic-meter-v1",
   "samples": [
     {

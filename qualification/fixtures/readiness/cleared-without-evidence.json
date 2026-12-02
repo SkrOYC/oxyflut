@@ -91,6 +91,7 @@
       "integrated",
       "focused"
     ],
+    "enteredCandidates": [],
     "environmentOrder": [
       "wayland",
       "x11",

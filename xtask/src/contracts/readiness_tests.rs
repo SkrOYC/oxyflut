@@ -828,6 +828,210 @@ fn copy_directory(source: &Path, destination: &Path) -> Result<(), Box<dyn Error
 }
 
 #[test]
+fn entrant_declaration_requires_a_valid_prefix_and_consistent_source_pins()
+-> Result<(), Box<dyn Error>> {
+    let root = ready_fixture_root()?;
+    let registry = schema::compile_workspace(&workspace_root()?)?;
+    let phase = read_json(&root.join(super::PHASE_PATH))?;
+    for entered in [
+        json!(["focused"]),
+        json!(["focused", "integrated"]),
+        json!(["integrated", "focused", "integrated"]),
+    ] {
+        let mut lock = read_json(&root.join(super::LOCK_PATH))?;
+        *lock
+            .pointer_mut("/qualificationSequence/enteredCandidates")
+            .ok_or("ready lock must contain entered candidates")? = entered;
+        assert!(registry.validate(super::LOCK_SCHEMA, &lock).is_err());
+        assert!(matches!(
+            validate_documents(&root, &lock, &phase, &registry),
+            Err(ReadinessError::Invariant {
+                code: "entered-candidates-prefix"
+            })
+        ));
+    }
+
+    let mut absent = read_json(&root.join(super::LOCK_PATH))?;
+    absent
+        .pointer_mut("/qualificationSequence")
+        .and_then(Value::as_object_mut)
+        .ok_or("ready lock must contain a qualification sequence")?
+        .remove("enteredCandidates");
+    assert!(registry.validate(super::LOCK_SCHEMA, &absent).is_err());
+    assert!(validate_documents(&root, &absent, &phase, &registry).is_err());
+
+    let mut unsupported = read_json(&root.join(super::LOCK_PATH))?;
+    *unsupported
+        .pointer_mut("/qualificationSequence/enteredCandidates")
+        .ok_or("ready lock must contain entered candidates")? = json!(["integrated", "unknown"]);
+    assert!(registry.validate(super::LOCK_SCHEMA, &unsupported).is_err());
+    assert!(matches!(
+        validate_documents(&root, &unsupported, &phase, &registry),
+        Err(ReadinessError::Invariant {
+            code: "entered-candidates"
+        })
+    ));
+
+    let mut no_entrant = read_json(&root.join(super::LOCK_PATH))?;
+    *no_entrant
+        .pointer_mut("/qualificationSequence/enteredCandidates")
+        .ok_or("ready lock must contain entered candidates")? = json!([]);
+    assert!(registry.validate(super::LOCK_SCHEMA, &no_entrant).is_err());
+    assert!(matches!(
+        validate_documents(&root, &no_entrant, &phase, &registry),
+        Err(ReadinessError::InvalidClaim {
+            gate: "measurement"
+        })
+    ));
+
+    for (status, commit) in [("kk", Value::Null), ("ku-gating", json!("b".repeat(40)))] {
+        let mut lock = read_json(&root.join(super::LOCK_PATH))?;
+        *lock
+            .pointer_mut("/sourcePins/oxyflutAdapter/status")
+            .ok_or("ready lock must contain the adapter status")? = json!(status);
+        *lock
+            .pointer_mut("/sourcePins/oxyflutAdapter/commit")
+            .ok_or("ready lock must contain the adapter commit")? = commit;
+        assert!(registry.validate(super::LOCK_SCHEMA, &lock).is_err());
+        assert!(matches!(
+            validate_documents(&root, &lock, &phase, &registry),
+            Err(ReadinessError::Invariant {
+                code: "source-pin-status-commit"
+            })
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn digest_valid_inventory_with_a_conflicting_captured_floor_is_rejected()
+-> Result<(), Box<dyn Error>> {
+    let root = temporary_fixture_root("inventory-conflict");
+    copy_directory(&ready_fixture_root()?, &root)?;
+    let registry = schema::compile_workspace(&workspace_root()?)?;
+    let phase = read_json(&root.join(super::PHASE_PATH))?;
+    let inventory_path = root.join("evidence/wayland.inventory.json");
+    let mut inventory = read_json(&inventory_path)?;
+    *inventory
+        .pointer_mut("/driverVersion/value")
+        .ok_or("inventory must observe a driver version")? = json!("conflicting-driver");
+    fs::write(&inventory_path, serde_json::to_string_pretty(&inventory)?)?;
+    let mut lock = read_json(&root.join(super::LOCK_PATH))?;
+    *lock
+        .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/inventory/sha256")
+        .ok_or("lock must bind the Wayland inventory")? =
+        json!(hash_file(&inventory_path)?.to_string());
+    assert!(matches!(
+        validate_documents(&root, &lock, &phase, &registry),
+        Err(ReadinessError::Invariant {
+            code: "environment-inventory-projection"
+        })
+    ));
+    fs::remove_dir_all(&root)?;
+    Ok(())
+}
+
+#[test]
+fn inventory_missing_observations_match_null_projection_and_lock_values()
+-> Result<(), Box<dyn Error>> {
+    let root = temporary_fixture_root("inventory-missing");
+    copy_directory(&ready_fixture_root()?, &root)?;
+    let registry = schema::compile_workspace(&workspace_root()?)?;
+    let phase = read_json(&root.join(super::PHASE_PATH))?;
+    let projection_path = root.join("evidence/wayland.json");
+    let inventory_path = root.join("evidence/wayland.inventory.json");
+    let mut projection = read_json(&projection_path)?;
+    *projection
+        .get_mut("driverVersion")
+        .ok_or("projection must contain a driver version")? = Value::Null;
+    fs::write(&projection_path, serde_json::to_string_pretty(&projection)?)?;
+    let mut inventory = read_json(&inventory_path)?;
+    *inventory
+        .get_mut("driverVersion")
+        .ok_or("inventory must contain a driver version")? =
+        json!({"reason":"unavailable-on-host","status":"missing"});
+    *inventory
+        .pointer_mut("/lockProjection/sha256")
+        .ok_or("inventory must bind its projection")? =
+        json!(hash_file(&projection_path)?.to_string());
+    fs::write(&inventory_path, serde_json::to_string_pretty(&inventory)?)?;
+    let mut lock = read_json(&root.join(super::LOCK_PATH))?;
+    *lock
+        .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/driverVersion")
+        .ok_or("lock must contain a driver version")? = Value::Null;
+    *lock
+        .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/projection/sha256")
+        .ok_or("lock must bind the projection")? = json!(hash_file(&projection_path)?.to_string());
+    *lock
+        .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/inventory/sha256")
+        .ok_or("lock must bind the inventory")? = json!(hash_file(&inventory_path)?.to_string());
+    assert!(matches!(
+        validate_documents(&root, &lock, &phase, &registry),
+        Err(ReadinessError::InvalidClaim {
+            gate: "candidate-implementation"
+        })
+    ));
+    fs::remove_dir_all(&root)?;
+    Ok(())
+}
+
+#[test]
+fn macos_windows_ime_accessibility_ku_does_not_block_wayland_or_x11_measurement()
+-> Result<(), Box<dyn Error>> {
+    let root = ready_fixture_root()?;
+    let registry = schema::compile_workspace(&workspace_root()?)?;
+    let phase = read_json(&root.join(super::PHASE_PATH))?;
+    let active_version = phase
+        .get("specificationVersion")
+        .and_then(Value::as_str)
+        .ok_or("ready fixture phase must declare an active version")?;
+    let mut lock = read_json(&root.join(super::LOCK_PATH))?;
+    lock.get_mut("gatingKnownUnknowns")
+        .and_then(Value::as_array_mut)
+        .ok_or("ready lock must contain gating KUs")?
+        .push(json!(
+            "complete-ime-editing-geometry-and-accessibility-maps"
+        ));
+    for environment in ["wayland", "x11"] {
+        let issues = super::measurement_input_issues(
+            &root,
+            &lock,
+            active_version,
+            &registry,
+            environment,
+            true,
+            &[],
+            &["integrated", "focused"],
+        )?;
+        assert!(
+            !issues
+                .iter()
+                .any(|issue| issue == "complete-ime-editing-geometry-and-accessibility-maps"),
+            "{environment} must not inherit the macOS/Windows-only KU: {issues:?}"
+        );
+    }
+    for environment in ["macos", "windows"] {
+        let issues = super::measurement_input_issues(
+            &root,
+            &lock,
+            active_version,
+            &registry,
+            environment,
+            true,
+            &[],
+            &["integrated", "focused"],
+        )?;
+        assert!(
+            issues
+                .iter()
+                .any(|issue| issue == "complete-ime-editing-geometry-and-accessibility-maps"),
+            "{environment} must retain the in-scope KU"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn one_entrant_measurement_neither_requires_nor_fabricates_focused_scoring_evidence()
 -> Result<(), Box<dyn Error>> {
     if skip_on_unsupported_host()? {
@@ -868,11 +1072,8 @@ fn one_entrant_measurement_neither_requires_nor_fabricates_focused_scoring_evide
         .pointer_mut("/measurementPolicy/assessors")
         .ok_or("lock must contain assessors")? = Value::Null;
     *lock
-        .pointer_mut("/sourcePins/oxyflutAdapter/status")
-        .ok_or("lock must contain the adapter pin status")? = json!("ku-gating");
-    *lock
-        .pointer_mut("/sourcePins/oxyflutAdapter/commit")
-        .ok_or("lock must contain the adapter pin commit")? = Value::Null;
+        .pointer_mut("/qualificationSequence/enteredCandidates")
+        .ok_or("lock must contain entered candidates")? = json!(["integrated"]);
 
     registry.validate(super::LOCK_SCHEMA, &lock)?;
     let report = validate_documents(

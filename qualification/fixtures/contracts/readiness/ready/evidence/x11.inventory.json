@@ -26,7 +26,7 @@
   },
   "lockProjection": {
     "path": "evidence/x11.json",
-    "sha256": "c2bcd7e6dde3f27d8389a73a917ee0cf0ce4a897bcf80c0c8d6884f2b79cb6f0"
+    "sha256": "3476939e61d2cf28e27627cfee9de5d1f75f1e2ac6c0509b55563b7f2f8276d6"
   },
   "minimumVersion": {
     "status": "observed",
