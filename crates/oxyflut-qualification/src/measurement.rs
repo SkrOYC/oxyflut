@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use thiserror::Error;
 
@@ -170,7 +170,12 @@ impl RawSample {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RawMeasurement {
-    #[serde(rename = "$schema", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "$schema",
+        default,
+        deserialize_with = "deserialize_schema_identity",
+        skip_serializing_if = "Option::is_none"
+    )]
     schema: Option<String>,
     schema_version: String,
     candidate: String,
@@ -178,6 +183,13 @@ pub struct RawMeasurement {
     lock_digest: String,
     meter_version: String,
     samples: Vec<RawSample>,
+}
+
+fn deserialize_schema_identity<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    String::deserialize(deserializer).map(Some)
 }
 
 impl RawMeasurement {

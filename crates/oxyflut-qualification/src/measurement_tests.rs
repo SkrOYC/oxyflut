@@ -160,6 +160,30 @@ fn raw_v2_preserves_historical_records_and_rejects_wrong_schema_identity()
     assert_eq!(round_tripped, historical);
     assert!(round_tripped.get("$schema").is_none());
 
+    for invalid in [
+        serde_json::Value::Null,
+        serde_json::json!(2),
+        serde_json::json!(false),
+        serde_json::json!({}),
+        serde_json::json!([]),
+    ] {
+        let mut historical = historical.clone();
+        historical
+            .as_object_mut()
+            .ok_or("raw fixture must be an object")?
+            .insert("$schema".to_owned(), invalid);
+        assert!(
+            registry
+                .validate(super::RAW_MEASUREMENT_SCHEMA, &historical)
+                .is_err()
+        );
+        assert!(serde_json::from_value::<super::RawMeasurement>(historical.clone()).is_err());
+        assert!(matches!(
+            super::RawMeasurement::parse_value(historical),
+            Err(MeasurementError::Json(_))
+        ));
+    }
+
     let mut declared_historical = historical.clone();
     declared_historical
         .as_object_mut()

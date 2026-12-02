@@ -19,11 +19,11 @@
     "selectedCandidate": "focused",
     "selectionDecision": {
       "path": "evidence/selection-decision.json",
-      "sha256": "75131980211d808be249a321771c3e44987d264ca2efbbd51884efaa6a468676"
+      "sha256": "76942952af743f361dbbb55c43cfad9272b083f9e3742daccc5b35f639732871"
     },
     "selectedCandidateQualification": {
       "path": "evidence/selected-qualification.json",
-      "sha256": "0546e0596ab11ea29ec16cb7784d119f737b2a623b7ee21230844598b92587f7"
+      "sha256": "a29ef4f82445080fc07afe273569d7d181dce89f6cc7b80689d3a7d4ed02a41b"
     },
     "layoutQualification": {
       "path": "evidence/layoutQualification.txt",
@@ -31,7 +31,7 @@
     },
     "acceptedAdr0010": {
       "path": ".constitution/tech-spec/adrs/ADR-0010-production-substrate.md",
-      "sha256": "79b1a2f0aeb32a41d4a6fe0ff7a81bfadca4435bb1123c19672f1cb515db9599"
+      "sha256": "27ffdf17733d850befcf6c0b0bf4491e35165105e7b6730ff4da416e7ce3518b"
     },
     "finalContractSet": {
       "path": "evidence/finalContractSet.txt",
@@ -43,7 +43,7 @@
     },
     "allTier1Results": {
       "path": "evidence/all-tier1-results.json",
-      "sha256": "0546e0596ab11ea29ec16cb7784d119f737b2a623b7ee21230844598b92587f7"
+      "sha256": "a29ef4f82445080fc07afe273569d7d181dce89f6cc7b80689d3a7d4ed02a41b"
     },
     "losingCandidateRemoval": {
       "path": "evidence/losingCandidateRemoval.txt",

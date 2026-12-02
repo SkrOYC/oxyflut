@@ -927,6 +927,15 @@ fn digest_valid_inventory_with_a_conflicting_captured_floor_is_rejected()
             code: "environment-inventory-projection"
         })
     ));
+    *lock
+        .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/measurementReady")
+        .ok_or("Wayland must declare measurement readiness")? = json!(false);
+    assert!(matches!(
+        super::candidate_input_issues_for_environment(&root, &lock, "0.15.0", &registry, "wayland"),
+        Err(ReadinessError::Invariant {
+            code: "environment-inventory-projection"
+        })
+    ));
     fs::remove_dir_all(&root)?;
     Ok(())
 }
@@ -1111,6 +1120,47 @@ fn two_entrant_measurement_rejects_a_missing_scoring_or_assessor_digest()
 }
 
 #[test]
+fn wayland_source_admission_verifies_canonical_staged_inputs() -> Result<(), Box<dyn Error>> {
+    let root = temporary_fixture_root("wayland-staged-inputs");
+    copy_directory(&ready_fixture_root()?, &root)?;
+    let registry = schema::compile_workspace(&workspace_root()?)?;
+    let lock = read_json(&root.join(super::LOCK_PATH))?;
+    for field in [
+        "sampleValidityRules",
+        "fuzzCorpora",
+        "securityPatchRehearsal",
+    ] {
+        let path = super::staged_policy_path(field)?;
+        let staged_file = root.join(path);
+        let bytes = fs::read(&staged_file)?;
+        fs::write(&staged_file, b"changed staged bytes")?;
+        assert!(
+            matches!(
+                super::candidate_input_issues_for_environment(
+                    &root, &lock, "0.15.0", &registry, "wayland"
+                ),
+                Err(ReadinessError::Digest(DigestError::DigestMismatch { .. }))
+            ),
+            "{field}"
+        );
+
+        fs::remove_file(&staged_file)?;
+        assert!(
+            matches!(
+                super::candidate_input_issues_for_environment(
+                    &root, &lock, "0.15.0", &registry, "wayland"
+                ),
+                Err(ReadinessError::Digest(DigestError::MissingFile { .. }))
+            ),
+            "{field}"
+        );
+        fs::write(staged_file, bytes)?;
+    }
+    fs::remove_dir_all(root)?;
+    Ok(())
+}
+
+#[test]
 fn partial_wayland_claims_validate_independently_and_reject_unresolved_inventory()
 -> Result<(), Box<dyn Error>> {
     if skip_on_unsupported_host()? {
@@ -1156,19 +1206,25 @@ fn partial_wayland_claims_validate_independently_and_reject_unresolved_inventory
     ));
     assert!(matches!(report.measurement, GateStatus::Open(_)));
 
-    for field in ["path", "sha256"] {
-        lock.pointer_mut(&format!(
-            "/referenceEnvironments/wayland-linux-x86_64/inventory/{field}"
-        ))
-        .ok_or("Wayland must bind an inventory")?
-        .take();
+    *lock
+        .pointer_mut("/referenceEnvironments/wayland-linux-x86_64/measurementReady")
+        .ok_or("Wayland must declare measurement readiness")? = json!(false);
+    for binding in ["projection", "inventory"] {
+        let mut unbound = lock.clone();
+        *unbound
+            .pointer_mut(&format!(
+                "/referenceEnvironments/wayland-linux-x86_64/{binding}"
+            ))
+            .ok_or("ready Wayland environment must contain capture bindings")? =
+            json!({"path": null, "sha256": null});
+        assert!(registry.validate(super::LOCK_SCHEMA, &unbound).is_err());
+        assert!(matches!(
+            validate_documents(&root, &unbound, &phase, &registry),
+            Err(ReadinessError::Invariant {
+                code: "candidate-environment-capture-binding"
+            })
+        ));
     }
-    assert!(matches!(
-        validate_documents(&root, &lock, &phase, &registry),
-        Err(ReadinessError::InvalidClaim {
-            gate: "measurement"
-        })
-    ));
     fs::remove_dir_all(&root)?;
     Ok(())
 }
@@ -1324,6 +1380,28 @@ fn producer_inventory_value_matches_the_private_lock_reader_contract() -> Result
     assert!(!super::validate_environment_inventory_document(
         "wayland",
         &wrong_digest
+    ));
+
+    let mut empty_packages = artifact.clone();
+    let empty_records = oxyflut_qualification::evidence::canonical_json_bytes(&json!([]))?;
+    let empty_digest = oxyflut_qualification::hash::hash_reader(empty_records.as_slice())?;
+    *empty_packages
+        .get_mut("systemPackageLock")
+        .ok_or("producer inventory must contain a package lock")? = json!({
+        "digest": {"status": "observed", "value": empty_digest.to_string()},
+        "packages": [],
+    });
+    assert!(!super::validate_environment_inventory_document(
+        "wayland",
+        &empty_packages
+    ));
+    *empty_packages
+        .pointer_mut("/systemPackageLock/digest")
+        .ok_or("producer inventory must contain a package digest")? =
+        json!({"status": "missing", "reason": "not-installed"});
+    assert!(super::validate_environment_inventory_document(
+        "wayland",
+        &empty_packages
     ));
 
     let mut partial_package = artifact.clone();

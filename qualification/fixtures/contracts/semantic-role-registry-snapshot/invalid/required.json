@@ -1,7 +1,7 @@
 {
   "$schema": "urn:oxyflut:schema:semantic-role-registry-snapshot:1",
   "schemaVersion": "1.0.0",
-  "sourceRegistryPath": ".constitution/tech-spec/contracts/semantic-role-registry.json",
+  "sourceRegistryPath": "qualification/contracts/semantic-role-registry.json",
   "sourceRegistrySha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "roleEnumerationRule": "stage3-semantic-role-registry-v1",
   "roleVocabularySources": [

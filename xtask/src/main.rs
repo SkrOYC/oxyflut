@@ -601,6 +601,29 @@ mod tests {
                 },
                 "the synthetic Wayland decision must admit only integrated Wayland work"
             );
+
+            let mut unbound_wayland = partial_wayland;
+            for binding in ["projection", "inventory"] {
+                *unbound_wayland
+                    .pointer_mut(&format!(
+                        "/referenceEnvironments/wayland-linux-x86_64/{binding}"
+                    ))
+                    .ok_or("ready Wayland environment must contain capture bindings")? =
+                    serde_json::json!({"path": null, "sha256": null});
+            }
+            let result =
+                source_admission(&fixture_root, &unbound_wayland, &fixture_phase, &registry);
+            assert!(
+                matches!(
+                    result.as_ref().err().and_then(|error| {
+                        error.downcast_ref::<crate::contracts::readiness::ReadinessError>()
+                    }),
+                    Some(crate::contracts::readiness::ReadinessError::Invariant {
+                        code: "candidate-environment-capture-binding"
+                    })
+                ),
+                "{result:?}"
+            );
         }
 
         // Focused entry and individual host implementations remain closed until their own

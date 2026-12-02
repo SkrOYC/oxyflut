@@ -8,10 +8,15 @@
 use serde_json::{Map, Value};
 use thiserror::Error;
 
+use crate::hash::Sha256Digest;
+use crate::identifiers::RepositoryPath;
+
 /// The exact Tier 1 environment sequence declared by lock schema v7.
 pub const QUALIFICATION_ENVIRONMENT_ORDER: [&str; 4] = ["wayland", "x11", "macos", "windows"];
 /// The exact candidate sequence declared by lock schema v7.
 pub const QUALIFICATION_CANDIDATE_ORDER: [&str; 2] = ["integrated", "focused"];
+
+const LAYOUT_VISIT_CAP_OWNER: &str = "OXY-Q001 (Wayland reference host thinkpadp14s)";
 
 const ENVIRONMENT_FIELDS: &[&str] = &[
     "minimumVersion",
@@ -210,7 +215,7 @@ const POLICY_FIELDS: &[PolicyField] = &[
     PolicyField {
         name: "layoutVisitCap",
         evidence_path: None,
-        upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
+        upstream_owner: LAYOUT_VISIT_CAP_OWNER,
         candidate_required: true,
     },
     PolicyField {
@@ -346,7 +351,7 @@ const SHARED_KNOWN_UNKNOWN_BINDINGS: &[KnownUnknownBinding] = &[
         known_unknown: "layout-visit-cap",
         required_field: "measurementPolicy.layoutVisitCap",
         evidence_path: None,
-        upstream_owner: "macOS arm64 and Windows x86-64 reference hosts",
+        upstream_owner: LAYOUT_VISIT_CAP_OWNER,
     },
     KnownUnknownBinding {
         known_unknown: "layout-prequalification-identities",
@@ -630,6 +635,9 @@ pub enum ReadinessError {
 }
 
 /// Classifies candidate-implementation readiness for one short Tier 1 environment id.
+///
+/// This report checks the declared capture references. Callers with workspace access must also
+/// verify the referenced files and their contents before admitting candidate implementation.
 pub fn candidate_implementation_report_for_environment(
     lock: &Value,
     active_external_lock: &Value,
@@ -656,7 +664,25 @@ pub fn candidate_implementation_report_for_environment(
             code: "reference-environment",
         })?;
     match environment_value.get("candidateImplementationReady") {
-        Some(Value::Bool(true)) => {}
+        Some(Value::Bool(true)) => {
+            for field in ["projection", "inventory"] {
+                let bound = object_member(environment_value, field).is_some_and(|binding| {
+                    binding
+                        .get("path")
+                        .and_then(Value::as_str)
+                        .is_some_and(|path| RepositoryPath::parse(path).is_ok())
+                        && binding
+                            .get("sha256")
+                            .and_then(Value::as_str)
+                            .is_some_and(|digest| digest.parse::<Sha256Digest>().is_ok())
+                });
+                if !bound {
+                    return Err(ReadinessError::InvalidLock {
+                        code: "candidate-environment-capture-binding",
+                    });
+                }
+            }
+        }
         Some(Value::Bool(false)) => push_block(
             &mut blocking,
             &format!("referenceEnvironments.{lock_key}.candidateImplementationReady"),
@@ -1390,6 +1416,46 @@ mod tests {
             }),
             "the macOS/Windows-scoped IME and accessibility KU must remain open in scope"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn a_wayland_candidate_claim_requires_capture_references_before_measurement()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let lock: Value = serde_json::from_str(include_str!(
+            "../../../qualification/fixtures/contracts/qualification-lock/valid/candidate-implementation-wayland-unentered.json"
+        ))?;
+        let mut active_external_lock = active_external_contract_lock()?;
+        *active_external_lock
+            .pointer_mut("/contracts/spdx-3.0.1/epistemicStatus")
+            .ok_or("active external lock must contain SPDX status")? =
+            Value::String("kk-locked".to_owned());
+        let report = candidate_implementation_report_for_environment(
+            &lock,
+            &active_external_lock,
+            "wayland",
+        )?;
+        assert_eq!(report.status, ReadinessStatus::Ready);
+
+        for binding in ["projection", "inventory"] {
+            let mut unbound = lock.clone();
+            *unbound
+                .pointer_mut(&format!(
+                    "/referenceEnvironments/wayland-linux-x86_64/{binding}"
+                ))
+                .ok_or("ready Wayland environment must contain capture bindings")? =
+                serde_json::json!({"path": null, "sha256": null});
+            assert!(matches!(
+                candidate_implementation_report_for_environment(
+                    &unbound,
+                    &active_external_lock,
+                    "wayland",
+                ),
+                Err(super::ReadinessError::InvalidLock {
+                    code: "candidate-environment-capture-binding"
+                })
+            ));
+        }
         Ok(())
     }
 
