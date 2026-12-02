@@ -95,3 +95,14 @@ closeout:
       paths: [crates/oxyflut-platform/tests/contract_shape.rs]
       commit: e494915d1dfdc18b5a2a4fa5872a2c1716d4227f
   settled: []
+  actuals:
+    diff_lines: 3449
+    files_touched: 12
+    milestones: 2
+    review_rounds: 0
+    per_ticket:
+      - id: OXY-X007
+        diff_lines: 3449
+        review_rounds: 0
+    merged_commit: 6403bc3
+    measured_at: 2026-12-02

@@ -258,67 +258,9 @@ tickets:
         justification: The wave lead approved rebinding the ten readiness edges away from deleted v6 root flags to the v7 sequence and environment scopes. The independent review verified these edges and the other 42 mappings. EPIC-I retains authoritative traceability population.
       - files: [xtask/src/commands/baseline.rs]
         justification: The wave lead approved retaining the fixture-specific schema overlay so the baseline test reaches its intended provenance assertion. The independent review verified the base directory already supplies the rest of the schema set.
-      - files: [qualification/fixtures/contracts/migration/qualification-lock-v6-to-v7.input.sha256]
+      - files:
+          - qualification/fixtures/contracts/migration/qualification-lock-v6-to-v7.input.sha256
         justification: The named migration input has a checksum sidecar so the corpus can verify its historical source bytes before and after derivation.
-decisions:
-  - id: OD-03
-    question: Should Stage 3 adopt the compatibility forms for physical contract-test locations and typed promotion-evidence references introduced by OXY-E002?
-    blocks: [OXY-E002]
-    options:
-      - name: Adopt compatibility forms
-        pros:
-          - Preserves existing traceability entries and historical specification-phase records.
-          - Lets downstream producers name typed artifact evidence and physical Rust check locations.
-        cons:
-          - Stage 3 must confirm these forms and ownership before downstream producers rely on them.
-      - name: Define a new versioned successor
-        pros:
-          - Gives Stage 3 flexibility to select a different durable shape before producer rollout.
-        cons:
-          - Requires an additional compatibility migration and fixture updates.
-    recommendation: Adopt compatibility forms
-    closure: ruling
-    ruler: Project owner
-    waiting_on: Stage 3 alignment of the traceability and promotion-evidence sidecars before EPIC-I and EPIC-P populate their artifacts.
-    interim:
-      assumption: Adopt compatibility forms. Physical traceability entries may carry identifier and path while existing string identifiers remain valid. Specification-phase v2.1 production evidence has typed schema identities while v2.0 remains compatible with historical records.
-      applied_by:
-        - OXY-E002
-        - qualification/data-models/capability-traceability.schema.json
-        - qualification/data-models/specification-phase.schema.json
-        - xtask/src/contracts/traceability/mod.rs
-    status: proposed
-    asked: { date: 2026-12-01, in: EPIC-E }
-  - id: OD-04
-    question: Should Stage 3 adopt the v7 lock's durable spellings for environment-scoped known unknowns, companion bindings, and shared layout snapshot identities?
-    blocks: [OXY-E011]
-    options:
-      - name: Adopt v7 compatibility forms
-        pros:
-          - Keeps the active open lock reproducible from the committed v6 input and supplies stable names for subsequent producers.
-          - Represents environment attribution and the shared Wayland null-substrate snapshot required by ADR-0011.
-        cons:
-          - Stage 3 and the companion producer owners must confirm the precise field names and artifact eligibility rules.
-      - name: Version the durable forms after alignment
-        pros:
-          - Gives Stage 3 flexibility to settle a different physical interface with the downstream owners.
-        cons:
-          - Requires a new lock migration and fixture rebinding before later inputs are admitted.
-    recommendation: Adopt v7 compatibility forms
-    closure: ruling
-    ruler: Project owner
-    waiting_on: Stage 3 alignment with the owners of the Wayland/X11 captures, layout evidence, and lock admission.
-    interim:
-      assumption: Adopt v7 compatibility forms for environment-prefixed known unknowns, paired projection and inventory references, explicit ordered enteredCandidates, null-substrate layout snapshot identities, and named byte-preserving migration fixtures.
-      applied_by:
-        - OXY-E011
-        - qualification/data-models/qualification-lock.schema.json
-        - qualification/contracts/qualification-lock.json
-        - qualification/fixtures/contracts/migration/qualification-lock-v6-to-v7.expected.json
-        - crates/oxyflut-qualification/src/readiness.rs
-        - xtask/src/contracts/readiness.rs
-    status: proposed
-    asked: { date: 2026-12-01, in: EPIC-E }
 closeout:
   tickets_completed: [OXY-E001, OXY-E002, OXY-E003, OXY-E011]
   tickets_deferred: []
@@ -327,11 +269,11 @@ closeout:
   changelog_entries:
     - directory: tasks
       type: changed
-      text: Completed the foundational qualification schemas and migrated the active lock to environment-sequenced v7 with candidate order, per-environment readiness, typed bindings, and a reproducible migration corpus.
+      text: "Completed the foundational qualification schemas and migrated the active lock to environment-sequenced v7 with candidate order, per-environment readiness, typed bindings, and a reproducible migration corpus."
   candidate_terms: []
   routed_upstream:
     - stage: tech-spec
-      item: Align lock v7 binding and known-unknown spellings, the shared null-substrate layout snapshot identity, the explicit qualificationSequence.enteredCandidates convention, and the named migration fixtures with ADR-0011 and their downstream producers. See OD-04.
+      item: "Align lock v7 binding and known-unknown spellings, the shared null-substrate layout snapshot identity, the explicit qualificationSequence.enteredCandidates convention, and the named migration fixtures with ADR-0011 and their downstream producers. See OD-04."
     - stage: tech-spec
       item: Confirm compatible traceability contract-test locations and specification-phase v2.1 typed promotion reference shapes before the downstream producers populate these artifacts. See OD-03.
     - stage: tasks
@@ -339,8 +281,8 @@ closeout:
   follow_ups:
     - OXY-I012 and EPIC-I retain ownership of the authoritative traceability population. Keep the ten lock readiness pointers compatible with the v7 qualification sequence and environment gates when adding physical contract-test bindings.
     - Carry forward the synthetic baseline fixture overlay when the baseline test harness changes. Its fixture-specific schemas bind the synthetic lock and let the baseline test reach the intended provenance assertion.
-    - OXY-J010 owns the layout record, run, and suite schemas and synthetic validation. OXY-K022 supplies the layout artifact and schema digests. OXY-N015 binds these staged inputs and owns the public per-environment lock status option.
-    - OXY-L006 and OXY-R027 retain their reference capture producers and real inventory evidence. OXY-L006 must prove the complete advertised registry and preserve Nix narHash evidence. The current producer's eight-interface floor and package-list digest fixtures establish only reader compatibility. Coordinate the closure-proof companion shape with Stage 3. OXY-N015 and OXY-R027 bind the validated Wayland and X11 evidence at their respective landings.
+    - "OXY-J010 owns the layout record, run, and suite schemas and synthetic validation. OXY-K022 supplies the layout artifact and schema digests. OXY-N015 binds these staged inputs and owns the public per-environment lock status option."
+    - "OXY-L006 and OXY-R027 retain their reference capture producers and real inventory evidence. OXY-L006 must prove the complete advertised registry and preserve Nix narHash evidence. The current producer's eight-interface floor and package-list digest fixtures establish only reader compatibility. Coordinate the closure-proof companion shape with Stage 3. OXY-N015 and OXY-R027 bind the validated Wayland and X11 evidence at their respective landings."
     - OD-01 remains open under its existing ruling path. Apply the integrated-first provisional sequence while the focused entry trigger and final four-environment selection evidence remain open.
   obligation_resolutions:
     - source: "EPIC-C#follow-up:1e19572d88ee"
@@ -350,22 +292,52 @@ closeout:
         ref: crates/oxyflut-qualification/src/measurement_tests.rs
         version: 97e389801a5d226286d083fcc979f3ea093bb097
         date: 2026-12-01
-        note: Tests use the typed reader/writer to accept self-declared raw measurements, reject an incorrect schema identity, preserve historical evidence, and enforce non-decreasing time per constraint and launch. The actual raw-measurement schema declares these behaviors.
+        note: "Tests use the typed reader/writer to accept self-declared raw measurements, reject an incorrect schema identity, preserve historical evidence, and enforce non-decreasing time per constraint and launch. The actual raw-measurement schema declares these behaviors."
   code_decisions:
     - summary: Physical traceability references accept identifier and path alongside legacy string identifiers.
       kind: contract_shape
-      paths: [qualification/data-models/capability-traceability.schema.json, xtask/src/contracts/traceability/mod.rs]
+      paths:
+        - qualification/data-models/capability-traceability.schema.json
+        - xtask/src/contracts/traceability/mod.rs
       commit: ff588688841731ad81b3642890db6f11342c15e2
-    - summary: Specification-phase v2.1 types promotion evidence without minting future artifact schema identities, and raw-measurement v2.1 requires self-declared schema identity while preserving historical v2.0 records.
+    - summary: "Specification-phase v2.1 types promotion evidence without minting future artifact schema identities, and raw-measurement v2.1 requires self-declared schema identity while preserving historical v2.0 records."
       kind: contract_shape
-      paths: [qualification/data-models/specification-phase.schema.json, qualification/data-models/raw-measurement.schema.json]
+      paths:
+        - qualification/data-models/specification-phase.schema.json
+        - qualification/data-models/raw-measurement.schema.json
       commit: 97e389801a5d226286d083fcc979f3ea093bb097
-    - summary: Lock v7 scopes known unknowns to each environment, uses paired nullable artifact bindings, and assigns deterministic migration fixtures with a source digest sidecar.
+    - summary: "Lock v7 scopes known unknowns to each environment, uses paired nullable artifact bindings, and assigns deterministic migration fixtures with a source digest sidecar."
       kind: convention
-      paths: [qualification/data-models/qualification-lock.schema.json, qualification/fixtures/contracts/migration/qualification-lock-v6-to-v7.input.sha256, xtask/src/contracts/schema.rs]
+      paths:
+        - qualification/data-models/qualification-lock.schema.json
+        - qualification/fixtures/contracts/migration/qualification-lock-v6-to-v7.input.sha256
+        - xtask/src/contracts/schema.rs
       commit: 37ac2bd8aa18047ff780c3af5acc1ea219eeb867
     - summary: Lock v7 models a shared Wayland null-substrate layout snapshot and records qualificationSequence.enteredCandidates independently of the shared adapter source pin for conditional scoring.
       kind: contract_shape
-      paths: [qualification/data-models/qualification-lock.schema.json, crates/oxyflut-qualification/src/readiness.rs, xtask/src/contracts/readiness.rs]
+      paths:
+        - qualification/data-models/qualification-lock.schema.json
+        - crates/oxyflut-qualification/src/readiness.rs
+        - xtask/src/contracts/readiness.rs
       commit: 8f0d830a99fd21b2ccfa8b56413b9f2911987b95
   settled: []
+  actuals:
+    diff_lines: 5175
+    files_touched: 78
+    milestones: 3
+    review_rounds: 0
+    per_ticket:
+      - id: OXY-E001
+        diff_lines: 0
+        review_rounds: 0
+      - id: OXY-E002
+        diff_lines: 0
+        review_rounds: 0
+      - id: OXY-E003
+        diff_lines: 0
+        review_rounds: 0
+      - id: OXY-E011
+        diff_lines: 5175
+        review_rounds: 0
+    merged_commit: 6403bc3
+    measured_at: 2026-12-02

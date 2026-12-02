@@ -175,8 +175,13 @@ boundaries:
     outputs: [Machine-local records, Sampling and loss counters]
     depends_on: [User-controlled local sink]
     trust_boundary: true
-    certainty: assumed
-    assumption: Bounded local delivery can preserve privacy and loss accounting without blocking the producer.
+    certainty: settled
+    evidence:
+      kind: repository
+      ref: crates/oxyflut-diagnostics/tests/contract.rs
+      version: 68944ea4c8431565d0ec5794c0c6b503b374cf1a
+      date: 2026-12-01
+      note: "Contract tests exercise machine-local admission, bounded nonblocking loss accounting, monotonic bounded-lifetime correlation, privacy-closed scalar records, schema conformance, and all thirteen registry events."
   - id: BND-13
     name: Test and verification harness
     kind: process

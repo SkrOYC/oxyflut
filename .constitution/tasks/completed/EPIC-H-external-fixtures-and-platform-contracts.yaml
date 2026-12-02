@@ -138,10 +138,24 @@ closeout:
         - xtask/src/contracts/traceability/validation.rs
         - qualification/contracts/platform-contracts.json
       commit: fdb19bf
-    - summary: "The two docs.gtk.org X11 sidecars name the pinned GNOME GTK repository as licenseSource.repository because their LGPL evidence is the upstream GTK COPYING file rather than a file inside the documentation-page origin."
+    - summary: The two docs.gtk.org X11 sidecars name the pinned GNOME GTK repository as licenseSource.repository because their LGPL evidence is the upstream GTK COPYING file rather than a file inside the documentation-page origin.
       kind: convention
       paths:
         - qualification/fixtures/external-contracts/x11/s06-gtk4-imcontext.html.source.json
         - qualification/fixtures/external-contracts/x11/s11-gtk4-immulticontext.html.source.json
       commit: 1b97274
   settled: []
+  actuals:
+    diff_lines: 36
+    files_touched: 1
+    milestones: 1
+    review_rounds: 0
+    per_ticket:
+      - id: OXY-H005
+        diff_lines: 36
+        review_rounds: 0
+      - id: OXY-H013
+        diff_lines: 0
+        review_rounds: 0
+    merged_commit: 6403bc3
+    measured_at: 2026-12-02

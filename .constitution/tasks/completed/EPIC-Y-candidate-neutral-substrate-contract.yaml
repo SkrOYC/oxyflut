@@ -60,7 +60,7 @@ closeout:
   routed_upstream: []
   follow_ups: []
   code_decisions:
-    - summary: "The substrate crate exposes the pinned candidate-neutral contract through a mechanical module copy whose canonicalized source is required to match qualification/contracts/oxyflut-substrate.rs line-for-line."
+    - summary: The substrate crate exposes the pinned candidate-neutral contract through a mechanical module copy whose canonicalized source is required to match qualification/contracts/oxyflut-substrate.rs line-for-line.
       kind: contract_shape
       paths:
         - crates/oxyflut-substrate/src/contract.rs
@@ -81,3 +81,14 @@ closeout:
         - crates/oxyflut-substrate/tests/null_substrate.rs
       commit: b5c010199d0a4248af2c5542e063e63d8aa4d242
   settled: []
+  actuals:
+    diff_lines: 33
+    files_touched: 1
+    milestones: 1
+    review_rounds: 0
+    per_ticket:
+      - id: OXY-Y002
+        diff_lines: 33
+        review_rounds: 0
+    merged_commit: 6403bc3
+    measured_at: 2026-12-02

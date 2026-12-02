@@ -120,14 +120,24 @@ closeout:
       commit: 68944ea4c8431565d0ec5794c0c6b503b374cf1a
     - summary: "Machine-local admission revalidates canonicalized file and directory paths so symlink or junction resolution cannot bypass UNC and device-prefix rejection, and Linux rejects kernel/FUSE network filesystem types including smb3, GVFS, and KIO shares."
       kind: pattern
-      paths:
-        - crates/oxyflut-diagnostics/src/sinks/admission.rs
+      paths: [crates/oxyflut-diagnostics/src/sinks/admission.rs]
       commit: 805f5011387da50b6bc742468146a8a71dbf6065
   settled:
-    - record: architecture/boundaries.yaml#BND-12
+    - record: "architecture/boundaries.yaml#BND-12"
       evidence:
         kind: repository
         ref: crates/oxyflut-diagnostics/tests/contract.rs
         version: 68944ea4c8431565d0ec5794c0c6b503b374cf1a
         date: 2026-12-01
         note: "Contract tests exercise machine-local admission, bounded nonblocking loss accounting, monotonic bounded-lifetime correlation, privacy-closed scalar records, schema conformance, and all thirteen registry events."
+  actuals:
+    diff_lines: 5015
+    files_touched: 18
+    milestones: 5
+    review_rounds: 0
+    per_ticket:
+      - id: OXY-V005
+        diff_lines: 5015
+        review_rounds: 0
+    merged_commit: 6403bc3
+    measured_at: 2026-12-02

@@ -1,0 +1,94 @@
+date: 2026-12-02
+commit: 6403bc3
+epics: [AD, E, F, H, V, X, "Y"]
+routed:
+  - stage: tech-spec
+    item: "Align lock v7 binding and known-unknown spellings, the shared null-substrate layout snapshot identity, the explicit qualificationSequence.enteredCandidates convention, and the named migration fixtures with ADR-0011 and their downstream producers. See OD-04."
+    from: E
+  - stage: tech-spec
+    item: Confirm compatible traceability contract-test locations and specification-phase v2.1 typed promotion reference shapes before the downstream producers populate these artifacts. See OD-03.
+    from: E
+  - stage: tasks
+    item: Clarify OXY-E011 historical provenance. The actual v5-to-v6 lock transition is reproducible from d76b23a6e684f229713b321e2e3e8deb0da09e24 by replacing only schemaVersion and comparing exact committed bytes. The distinct SPK-OXY-B005 named v5-to-v6 fixture pair was proposed and never committed. The reviewed v6-to-v7 fixture uses those preserved v6 bytes.
+    from: E
+  - stage: tech-spec
+    item: "code decision (contract_shape): Physical traceability references accept identifier and path alongside legacy string identifiers. [qualification/data-models/capability-traceability.schema.json, xtask/src/contracts/traceability/mod.rs] at ff588688841731ad81b3642890db6f11342c15e2"
+    from: E
+  - stage: tech-spec
+    item: "code decision (contract_shape): Specification-phase v2.1 types promotion evidence without minting future artifact schema identities, and raw-measurement v2.1 requires self-declared schema identity while preserving historical v2.0 records. [qualification/data-models/specification-phase.schema.json, qualification/data-models/raw-measurement.schema.json] at 97e389801a5d226286d083fcc979f3ea093bb097"
+    from: E
+  - stage: tech-spec
+    item: "code decision (convention): Lock v7 scopes known unknowns to each environment, uses paired nullable artifact bindings, and assigns deterministic migration fixtures with a source digest sidecar. [qualification/data-models/qualification-lock.schema.json, qualification/fixtures/contracts/migration/qualification-lock-v6-to-v7.input.sha256, xtask/src/contracts/schema.rs] at 37ac2bd8aa18047ff780c3af5acc1ea219eeb867"
+    from: E
+  - stage: tech-spec
+    item: "code decision (contract_shape): Lock v7 models a shared Wayland null-substrate layout snapshot and records qualificationSequence.enteredCandidates independently of the shared adapter source pin for conditional scoring. [qualification/data-models/qualification-lock.schema.json, crates/oxyflut-qualification/src/readiness.rs, xtask/src/contracts/readiness.rs] at 8f0d830a99fd21b2ccfa8b56413b9f2911987b95"
+    from: E
+  - stage: tech-spec
+    item: "SPK-OXY-F001 requires Stage 3 to choose and bound the integrated runtime-replacement patch/fork strategy, or amend the governing flutter_enable_dart requirement, before OXY-Z003 integrated-bridge implementation."
+    from: F
+  - stage: tech-spec
+    item: "code decision (pattern): External fixture provenance uses exact embedded fixture identities and closed sidecar metadata so offline validation can reject missing, extra, noncanonical, or digest-mismatched captures. [xtask/src/commands/external_contracts.rs, qualification/fixtures/external-contracts/macos, qualification/fixtures/external-contracts/wayland, qualification/fixtures/external-contracts/x11] at 1b97274"
+    from: H
+  - stage: tech-spec
+    item: "code decision (contract_shape): Platform-baseline evidence under the preserved macOS, Wayland, and X11 fixture prefixes requires both digest-matching fixture bytes and a valid same-stem provenance sidecar, including evidence attached to KU rows. [xtask/src/contracts/traceability/validation.rs, qualification/contracts/platform-contracts.json] at fdb19bf"
+    from: H
+  - stage: tech-spec
+    item: "code decision (convention): The two docs.gtk.org X11 sidecars name the pinned GNOME GTK repository as licenseSource.repository because their LGPL evidence is the upstream GTK COPYING file rather than a file inside the documentation-page origin. [qualification/fixtures/external-contracts/x11/s06-gtk4-imcontext.html.source.json, qualification/fixtures/external-contracts/x11/s11-gtk4-immulticontext.html.source.json] at 1b97274"
+    from: H
+  - stage: tech-spec
+    item: "code decision (contract_shape): OXY-V005 implements crate-local OxyError, runtime/view/frame ID, destination, admission, and sink types matching the pinned public contract until OXY-AC001 publishes shared reexports. [crates/oxyflut-diagnostics/src/error.rs, crates/oxyflut-diagnostics/src/ids.rs, crates/oxyflut-diagnostics/src/sinks/mod.rs] at 5a82b797c94868118e59bb6ea155ce68a7455fa1"
+    from: V
+  - stage: tech-spec
+    item: "code decision (convention): Scoped diagnostic IDs serialize as two lowercase zero-padded sixteen-digit hexadecimal halves: correlation scope, colon, bounded generation. Runtime, view, and frame generations are process-unique and expire without reuse. [crates/oxyflut-diagnostics/src/ids.rs, crates/oxyflut-diagnostics/src/correlation.rs] at 5a82b797c94868118e59bb6ea155ce68a7455fa1"
+    from: V
+  - stage: tech-spec
+    item: "code decision (contract_shape): Diagnostic values are a closed scalar model containing only booleans, signed integers, and finite floating-point numbers; strings, bytes, paths, and user-content bodies are unrepresentable in records. [crates/oxyflut-diagnostics/src/registry.rs, crates/oxyflut-diagnostics/src/record.rs] at 5a82b797c94868118e59bb6ea155ce68a7455fa1"
+    from: V
+  - stage: tech-spec
+    item: "code decision (pattern): Registry v2.0.0 is embedded as static declarations for all thirteen events, with deterministic field ordering, exact schema versions, closed enum validation, numeric bounds, and fail-closed unknown-name handling. [crates/oxyflut-diagnostics/src/registry.rs, crates/oxyflut-diagnostics/src/record.rs] at 5a82b797c94868118e59bb6ea155ce68a7455fa1"
+    from: V
+  - stage: tech-spec
+    item: "code decision (convention): Deterministic sampling admits the first numerator positions of every per-event denominator-sized window, and diagnostics.dropped reasons are 1 queue full, 2 sink failure or unavailable, and 3 sampled out. [crates/oxyflut-diagnostics/src/sampling.rs, crates/oxyflut-diagnostics/src/counters.rs, crates/oxyflut-diagnostics/src/recorder.rs] at 5a82b797c94868118e59bb6ea155ce68a7455fa1"
+    from: V
+  - stage: tech-spec
+    item: "code decision (pattern): Machine-local file sinks use explicit user authorization or enablement, canonical path checks, a bounded nonblocking record queue, newline-delimited JSON writes on a worker after locks are released, 4096-byte records, and 1 MiB active files with one rotated backup. [crates/oxyflut-diagnostics/src/sinks/admission.rs, crates/oxyflut-diagnostics/src/sinks/file.rs, crates/oxyflut-diagnostics/src/sinks/memory.rs] at 5a82b797c94868118e59bb6ea155ce68a7455fa1"
+    from: V
+  - stage: tech-spec
+    item: "code decision (pattern): Engine-stamped monotonic timestamps are generated and reserved atomically inside the correlation-state lock, while file-sink failure drops are accounted before releasing the state lock that publishes failure. [crates/oxyflut-diagnostics/src/correlation.rs, crates/oxyflut-diagnostics/src/recorder.rs, crates/oxyflut-diagnostics/src/sinks/file.rs] at 9e3abd3dbe563c039fe96532c3ec29fea6275993"
+    from: V
+  - stage: tech-spec
+    item: "code decision (contract_shape): The pinned two-method LocalDiagnosticSink contract remains exact, while the crate-local LocalDiagnosticSinkDropCounts extension exposes exactly-once queue-full and sink-failure counters; recorders report post-ownership sink loss by subtracting a construction-time baseline. [crates/oxyflut-diagnostics/src/sinks/mod.rs, crates/oxyflut-diagnostics/src/recorder.rs, crates/oxyflut-diagnostics/src/counters.rs] at 68944ea4c8431565d0ec5794c0c6b503b374cf1a"
+    from: V
+  - stage: tech-spec
+    item: "code decision (pattern): Machine-local admission revalidates canonicalized file and directory paths so symlink or junction resolution cannot bypass UNC and device-prefix rejection, and Linux rejects kernel/FUSE network filesystem types including smb3, GVFS, and KIO shares. [crates/oxyflut-diagnostics/src/sinks/admission.rs] at 805f5011387da50b6bc742468146a8a71dbf6065"
+    from: V
+  - stage: tech-spec
+    item: "code decision (contract_shape): Crate-level mirror of the qualification-contract normalized types (ids, geometry, text, input, view metrics, frame instants, OxyError) with exact field-for-field shapes, plus inherent new/into_raw constructors for the private-field newtypes; Stage 3 alignment decides the single-source relationship with qualification/contracts/oxyflut-public.rs before OXY-AC001 publishes facade reexports. [crates/oxyflut-platform/src/contract.rs] at e494915d1dfdc18b5a2a4fa5872a2c1716d4227f"
+    from: X
+  - stage: tech-spec
+    item: "code decision (contract_shape): Normalized callback taxonomy: one NormalizedEvent enum spanning window, display, input (pointer/key/scroll/focus/IME), lifecycle, and presentation-feedback families inside a sequenced NormalizedCallback envelope, with unvalidated RawCallback mirror types and strong OwnerIdentity/OwnerGeneration/DisplayId types that are Send + Sync while granting no object access. [crates/oxyflut-platform/src/normalized.rs, crates/oxyflut-platform/src/raw.rs, crates/oxyflut-platform/src/owner.rs] at e494915d1dfdc18b5a2a4fa5872a2c1716d4227f"
+    from: X
+  - stage: tech-spec
+    item: "code decision (pattern): Bounded MPSC intake architecture: cloneable Send + Sync CallbackIntake producers carrying owner generations, a non-cloneable !Send + !Sync CallbackDrain singleton owning executor policy (register_owner, begin_teardown, finish_teardown with fresh-generation re-registration), mutex-protected wakeup-pending flag coalescing with the host hook invoked only after lock release, atomic queue detach before delivery, and drain-time owner revalidation that drops closing or stale entries. [crates/oxyflut-platform/src/queue.rs] at e494915d1dfdc18b5a2a4fa5872a2c1716d4227f"
+    from: X
+  - stage: tech-spec
+    item: "code decision (convention): Intake validation convention: finite numeric bounds with positive finite device-pixel ratio and nonnegative extents, ordered same-unit text ranges, nondecreasing monotonic timestamps scoped per clock series within one owner (window, display, input, lifecycle, presentation opportunity, and presentation state are independent series; equal timestamps valid; retrospective presentation scanout times never false-reject across series), strictly increasing IME transaction and query generations per owner generation, IME payload bounds MAX_IME_TEXT_BYTES = 16384 and MAX_IME_SEGMENTS = 256, ordering watermarks advance only on accepted submissions, and plain OxyError::ResourceLimit saturation with no operation-specific coalescing. [crates/oxyflut-platform/src/normalize.rs, crates/oxyflut-platform/src/limits.rs, crates/oxyflut-platform/src/queue.rs] at e494915d1dfdc18b5a2a4fa5872a2c1716d4227f"
+    from: X
+  - stage: tech-spec
+    item: "code decision (convention): Contract-test mechanism for crate mirrors of qualification artifacts: the authoritative artifact is compiled into the test target through a #[path] module carrying only a targeted #[allow(clippy::enum_variant_names)], and exhaustive field-by-field pin constructors make contract-shape drift a compile failure. [crates/oxyflut-platform/tests/contract_shape.rs] at e494915d1dfdc18b5a2a4fa5872a2c1716d4227f"
+    from: X
+  - stage: tech-spec
+    item: "code decision (contract_shape): The substrate crate exposes the pinned candidate-neutral contract through a mechanical module copy whose canonicalized source is required to match qualification/contracts/oxyflut-substrate.rs line-for-line. [crates/oxyflut-substrate/src/contract.rs, crates/oxyflut-substrate/tests/contract_conformance.rs] at 225f38cec32d8121a786f4cdca0466a1f11442bd"
+    from: "Y"
+  - stage: tech-spec
+    item: "code decision (pattern): Null execution-domain ownership is structural: mutable owner objects use Rc-based confinement, views are Send but not Sync through Cell-based state, callback payloads are copied into a bounded host queue, and wake requests coalesce before serialized pump delivery. [crates/oxyflut-substrate/src/null/adapter.rs, crates/oxyflut-substrate/src/null/text.rs, crates/oxyflut-substrate/tests/contract_conformance.rs, crates/oxyflut-substrate/tests/null_substrate.rs] at 225f38cec32d8121a786f4cdca0466a1f11442bd"
+    from: "Y"
+  - stage: tech-spec
+    item: "code decision (convention): The deterministic null harness reserves generation zero, requires strictly increasing frame generations, bounds copied callback payloads and IME segments, acknowledges valid platform services immediately, validates but does not rasterize non-solid-rect scene commands, and uses scalar-position test text layout rather than production shaping. [crates/oxyflut-substrate/src/null, crates/oxyflut-substrate/tests/null_substrate.rs] at b5c010199d0a4248af2c5542e063e63d8aa4d242"
+    from: "Y"
+proposed_decisions: [OD-03, OD-04]
+candidate_terms: []
+stale_owners:
+  - ".constitution/evidence/OXY-AD001/manifest.yaml: OXY-AD001"
+  - ".constitution/evidence/OXY-F001/manifest.yaml: OXY-F001"
+  - ".constitution/tech-spec/adrs/ADR-0011-environment-sequenced-readiness.md: OXY-E002"

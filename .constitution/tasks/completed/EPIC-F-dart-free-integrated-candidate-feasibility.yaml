@@ -70,3 +70,14 @@ closeout:
     - "Do not start OXY-Z003 as an unpatched upstream Flutter embedder integration; consume SPK-OXY-F001 only after the Stage 3 boundary decision. OXY-AA004 remains behind that decision and OXY-Z003."
   code_decisions: []
   settled: []
+  actuals:
+    diff_lines: 1581
+    files_touched: 10
+    milestones: 3
+    review_rounds: 0
+    per_ticket:
+      - id: OXY-F001
+        diff_lines: 1581
+        review_rounds: 0
+    merged_commit: 6403bc3
+    measured_at: 2026-12-02

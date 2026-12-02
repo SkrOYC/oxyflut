@@ -60,13 +60,13 @@ closeout:
   follow_ups: []
   settled: []
   actuals:
-    diff_lines: 285
+    diff_lines: 727
     files_touched: 7
-    milestones: 1
-    review_rounds: 1
-    merged_commit: e26849b
-    measured_at: 2026-12-01
+    milestones: 4
+    review_rounds: 0
     per_ticket:
       - id: OXY-AD001
-        diff_lines: 285
-        review_rounds: 1
+        diff_lines: 727
+        review_rounds: 0
+    merged_commit: 6403bc3
+    measured_at: 2026-12-02
